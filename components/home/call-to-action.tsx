@@ -14,10 +14,10 @@ export function CallToAction() {
         <Reveal>
           <div className="grid gap-8 rounded-[20px] border border-white/10 p-7 md:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <h2 className="display-lg text-[clamp(1.7rem,3.2vw,2.5rem)] text-white"><ShinyText>Belum yakin rusaknya di mana?</ShinyText></h2>
+              <h2 className="display-lg text-[clamp(1.7rem,3.2vw,2.5rem)] text-white"><ShinyText>Butuh informasi seputar device-mu?</ShinyText></h2>
               <p className="mt-3 max-w-[48ch] text-[16px] leading-relaxed text-dim">
-                Kirim foto dan ceritakan keluhannya. Admin akan balas dengan
-                estimasi awal pada jam buka. Diagnosa tetap gratis.
+                konsultasi atau rekomendasi seputar Device-mu? Ceritakan kebutuhanmu,
+                tim Nexora Data siap membantu memberikan saran dan solusi yang tepat.
               </p>
               <p className="mt-4 text-[14px] text-dim">
                 {site.address.line1}, {site.address.city} · {site.hours.days},{" "}
