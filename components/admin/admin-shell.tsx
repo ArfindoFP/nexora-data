@@ -26,6 +26,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
+  useRef,
   useState,
   type ComponentType,
   type ReactNode,
@@ -40,7 +41,6 @@ import {
   focusRing,
 } from "@/components/ui/app-dashboard-shell-utils/app-block-kit";
 import { RequestProgress } from "@/components/admin/request-progress";
-import { TodayLabel } from "@/components/admin/today-label";
 import { type Module, type Permissions } from "@/lib/admin/access";
 import type { StaffRole } from "@/lib/admin/types";
 import { cn } from "@/lib/cn";
@@ -362,6 +362,9 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const lastScrollY = useRef(0);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
@@ -370,6 +373,26 @@ export function AdminShell({
     };
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+
+    const onScroll = () => {
+      const currentScrollY = window.scrollY;
+      const direction = currentScrollY > lastScrollY.current ? "down" : "up";
+
+      if (direction === "down" && currentScrollY > 80) {
+        setHeaderVisible(false);
+      } else if (direction === "up") {
+        setHeaderVisible(true);
+      }
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   async function handleLogout() {
@@ -425,7 +448,15 @@ export function AdminShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col" inert={drawerOpen}>
-        <header className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-b border-[color:var(--bjork-border)] bg-[var(--bjork-bg)]/85 px-3 backdrop-blur lg:px-5">
+        <header
+        ref={headerRef}
+        className="relative z-10 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--bjork-border)] bg-[var(--bjork-bg)]/85 px-3 backdrop-blur lg:px-5"
+        style={{
+          transform: headerVisible ? "translateY(0)" : "translateY(-100%)",
+          transition: "transform 200ms ease-out",
+        }}
+      >
+        <div className="flex min-w-0 items-center gap-2">
           <IconButton
             label="Buka menu"
             onClick={() => setDrawerOpen(true)}
@@ -450,29 +481,30 @@ export function AdminShell({
               </li>
             </ol>
           </nav>
+        </div>
 
-          <TodayLabel className="ml-auto hidden text-[11.5px] text-[color:var(--bjork-text-muted)] xl:block" />
-
-          {pending > 0 ? (
-            <Link
-              href="/admin/order"
-              className={cn(
-                "relative grid size-8 place-items-center rounded-[9px] text-[color:var(--bjork-text-muted)] transition-colors hover:bg-[var(--bjork-surface-hover)] hover:text-[color:var(--bjork-text)]",
-                focusRing,
-              )}
-              aria-label={`${pending} order perlu ditangani`}
-            >
-              <Bell className="size-[17px]" aria-hidden="true" />
-              <span className="absolute right-1 top-1 grid min-w-3.5 place-items-center rounded-full bg-[var(--blk-error)] px-1 text-[9px] font-bold text-[#1b0b0b]">
+        <div className="flex items-center gap-1.5 lg:gap-2">
+          <Link
+            href="/admin/order"
+            className={cn(
+              "relative grid size-9 place-items-center rounded-[9px] text-[color:var(--bjork-text-muted)] transition-colors hover:bg-[var(--bjork-surface-hover)] hover:text-[color:var(--bjork-text)]",
+              focusRing,
+            )}
+            aria-label={pending > 0 ? `${pending} order perlu ditangani` : "Order Servis"}
+          >
+            <Bell className="size-[18px]" aria-hidden="true" />
+            {pending > 0 && (
+              <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--blk-error)] px-1 text-[9px] font-bold text-[#1b0b0b]">
                 {pending > 99 ? "99+" : pending}
               </span>
-            </Link>
-          ) : null}
+            )}
+          </Link>
 
           <span className="hidden rounded-full border border-[color:var(--bjork-border)] px-2.5 py-0.5 text-[11px] text-[color:var(--bjork-text-muted)] sm:inline">
             {isOwner ? "Owner" : "Admin"}
           </span>
           <InitialsAvatar name={displayName} size={28} />
+        </div>
         </header>
 
         <main className="@container/main relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:px-8 lg:py-8">

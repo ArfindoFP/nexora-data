@@ -4,7 +4,7 @@
  */
 export const site = {
   name: "Nexora Data",
-  url: "https://nexora-data-service.vercel.app",
+  url: "https://nexora-data.com",
   description:
     "Servis HP, laptop, PC, dan printer di Pulo Gebang, Cakung, Jakarta Timur. Diagnosa gratis, harga disepakati sebelum dikerjakan, garansi panjang.",
 

@@ -57,7 +57,6 @@ export async function Hero({ hero }: { hero: SiteHero }) {
               href="/cek-status"
               btnText="Cek status servis"
               tone="on-light"
-              className="py-3.5"
             />
           </div>
 

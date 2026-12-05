@@ -86,7 +86,7 @@ scripts/
 1. **Harga** masih berupa estimasi. Setelah migrasi `017_service_rates.sql`,
    ubah lewat `/admin/tarif`; owner menyetujui perubahan. Angka di
    `lib/content.ts` hanya cadangan.
-2. **`site.url`** di `lib/site.ts` masih `https://nexoradata.id`; sesuaikan
+2. **`site.url`** di `lib/site.ts` masih `https://nexora-data.com`; sesuaikan
    dengan domain final agar metadata dan sitemap benar.
 3. **Tahun copyright** di `components/site-footer.tsx` masih `2026`
    (dibuat statis karena `cacheComponents` melarang `new Date()` saat

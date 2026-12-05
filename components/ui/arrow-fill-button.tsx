@@ -44,12 +44,18 @@ export default function ArrowFillButton({
   ...props
 }: ArrowFillButtonProps) {
   const [pressed, setPressed] = useState(false);
+  const [isTouch, setIsTouch] = useState(false);
   const router = useRouter();
   const resetTimer = useRef<number | null>(null);
   const palette = tones[tone];
 
   useEffect(() => {
+    const mq = window.matchMedia("(hover: none)");
+    const sync = () => setIsTouch(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
     return () => {
+      mq.removeEventListener("change", sync);
       if (resetTimer.current) clearTimeout(resetTimer.current);
     };
   }, []);
@@ -57,7 +63,7 @@ export default function ArrowFillButton({
   const isExternal = /^https?:/i.test(href);
 
   const classes = cn(
-    "group relative inline-flex select-none items-center overflow-hidden rounded-full border-2 py-3 pr-6 pl-10 touch-manipulation",
+    "group relative inline-flex min-w-0 select-none items-center overflow-hidden rounded-full border-2 py-3 px-5 touch-manipulation max-w-[calc(100vw-2rem)] sm:max-w-none",
     "text-[15px] font-semibold",
     palette.border,
     className,
@@ -98,12 +104,12 @@ export default function ArrowFillButton({
           "pointer-events-none absolute inset-0",
           palette.fill,
           pressed
-            ? "[clip-path:circle(150%_at_1.5rem_50%)]"
-            : "[clip-path:circle(4px_at_1.5rem_50%)]",
+            ? "[clip-path:circle(150%_at_0.75rem_50%)]"
+            : "[clip-path:circle(4px_at_0.75rem_50%)]",
           "transition-[clip-path] duration-500 ease-out motion-reduce:transition-none",
-          "group-hover:[clip-path:circle(150%_at_1.5rem_50%)]",
-          "group-active:[clip-path:circle(150%_at_1.5rem_50%)]",
-          "group-focus-visible:[clip-path:circle(150%_at_1.5rem_50%)]",
+          !isTouch && "group-hover:[clip-path:circle(150%_at_0.75rem_50%)]",
+          !isTouch && "group-active:[clip-path:circle(150%_at_0.75rem_50%)]",
+          !isTouch && "group-focus-visible:[clip-path:circle(150%_at_0.75rem_50%)]",
         )}
       />
 
@@ -114,16 +120,16 @@ export default function ArrowFillButton({
           pressed ? palette.pressedLabel : palette.label,
         )}
       >
-        {btnText}
+        <span className="truncate">{btnText}</span>
         <span
           aria-hidden="true"
           className={cn(
             "shrink-0 overflow-hidden",
             "transition-[width,opacity] duration-300",
-            pressed ? "w-5 opacity-100" : "w-0 opacity-0",
-            "group-hover:w-5 group-hover:opacity-100",
-            "group-active:w-5 group-active:opacity-100",
-            "group-focus-visible:w-5 group-focus-visible:opacity-100",
+            "w-5 opacity-100",
+            !isTouch && "group-hover:w-6 group-hover:opacity-100",
+            !isTouch && "group-active:w-6 group-active:opacity-100",
+            !isTouch && "group-focus-visible:w-6 group-focus-visible:opacity-100",
             "motion-reduce:transition-none",
           )}
         >

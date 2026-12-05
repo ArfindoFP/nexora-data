@@ -65,6 +65,9 @@ Verifikasi = `npm test` + `tsc --noEmit` + `eslint` (+ `build` untuk perubahan s
 
 # Project Rules & Skill Usage — Nexora Data
 
+## Team docs
+Baca `TEAM.md` sebelum kerja. Update `docs/task-ledger.md` saat eksekusi. Keputusan sulit dibalik → `docs/decisions/`.
+
 ## 1. Mandatory Skill Discovery
 Sebelum mulai menulis atau mengubah kode apa pun:
 - Periksa daftar `skills` yang tersedia di sistem/lingkungan kerja ini.
