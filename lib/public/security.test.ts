@@ -57,7 +57,10 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
       const request = new Request("http://localhost/api/public/service-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticket_number: "NXD-2611-001-K9M4" }),
+        body: JSON.stringify({
+          ticket_number: "NXD-2611-001-K9M4",
+          phone: "08123456789",
+        }),
       });
 
       const res = await serviceStatusHandler(request);
@@ -71,7 +74,10 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
       const request = new Request("http://localhost/api/public/service-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticket_number: "' OR '1'='1" }),
+        body: JSON.stringify({
+          ticket_number: "' OR '1'='1",
+          phone: "08123456789",
+        }),
       });
 
       const res = await serviceStatusHandler(request);
@@ -84,15 +90,10 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
     it("TIDAK membocorkan nama pelanggan, no HP, keluhan, biaya, atau id internal", async () => {
       mockedRateLimit.mockResolvedValue({ ok: true, retryAfterSeconds: 0 });
 
-      const mockQueryBuilder = {
+      const orderQuery = {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn(),
-      };
-
-      // Mock database mengembalikan data order dengan potensi data rahasia
-      mockQueryBuilder.maybeSingle
-        .mockResolvedValueOnce({
+        maybeSingle: vi.fn().mockResolvedValue({
           data: {
             id: "order-uuid-rahasia",
             ticket_number: "NXD-2611-001-K9M4",
@@ -104,26 +105,67 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
             diagnosis: "IC Touchscreen pecah",
             total_amount: 850000,
             customer_name: "Budi Rahasia",
-            phone: "081234567890",
+            phone: "08123456789",
           },
           error: null,
-        })
-        .mockResolvedValueOnce({
+        }),
+      };
+
+      const customerQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: { phone: "08123456789", name: "Budi Rahasia" },
+          error: null,
+        }),
+      };
+
+      const deviceQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
           data: {
             device_type: "laptop",
             serial_number: "SN-RAHASIA-12345",
           },
           error: null,
-        });
+        }),
+      };
+
+      const historyQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockResolvedValue({
+          data: [
+            {
+              to_status: "dikerjakan",
+              public_note: "Ganti RAM",
+              note: "catatan internal rahasia",
+              created_at: "2026-11-20T09:00:00.000Z",
+            },
+          ],
+          error: null,
+        }),
+      };
 
       mockedAdminClient.mockReturnValue({
-        from: vi.fn().mockReturnValue(mockQueryBuilder),
+        from: vi.fn((table: string) => {
+          if (table === "service_orders") return orderQuery;
+          if (table === "customers") return customerQuery;
+          if (table === "devices") return deviceQuery;
+          if (table === "service_status_history") return historyQuery;
+          return orderQuery;
+        }),
       } as unknown as ReturnType<typeof createSupabaseAdminClient>);
 
       const request = new Request("http://localhost/api/public/service-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticket_number: "NXD-2611-001-K9M4" }),
+        body: JSON.stringify({
+          ticket_number: "NXD-2611-001-K9M4",
+          phone: "08123456789",
+        }),
       });
 
       const res = await serviceStatusHandler(request);
@@ -142,19 +184,78 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
         "total_amount",
         "serial_number",
         "device_id",
+        "note",
       ];
 
       for (const key of forbiddenKeys) {
         expect(payload.data).not.toHaveProperty(key);
       }
 
-      // Hanya 4 field publik yang diizinkan
+      // Hanya field publik + timeline yang diizinkan
       expect(Object.keys(payload.data).sort()).toEqual([
         "device_type",
         "estimated_finish_at",
         "status",
         "ticket_number",
+        "timeline",
       ]);
+      expect(payload.data.timeline).toEqual([
+        {
+          status: "dikerjakan",
+          note: "Ganti RAM",
+          created_at: "2026-11-20T09:00:00.000Z",
+        },
+      ]);
+    });
+
+    it("menolak nomor WhatsApp yang tidak cocok dengan respons yang sama seperti tiket tidak ada", async () => {
+      mockedRateLimit.mockResolvedValue({ ok: true, retryAfterSeconds: 0 });
+
+      const orderQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: {
+            id: "order-uuid-rahasia",
+            ticket_number: "NXD-2611-001-K9M4",
+            status: "dikerjakan",
+            estimated_finish_at: null,
+            device_id: "device-uuid-rahasia",
+            customer_id: "customer-uuid-rahasia",
+          },
+          error: null,
+        }),
+      };
+
+      const customerQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: { phone: "08123456789" },
+          error: null,
+        }),
+      };
+
+      mockedAdminClient.mockReturnValue({
+        from: vi.fn((table: string) =>
+          table === "service_orders" ? orderQuery : customerQuery,
+        ),
+      } as unknown as ReturnType<typeof createSupabaseAdminClient>);
+
+      const request = new Request("http://localhost/api/public/service-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticket_number: "NXD-2611-001-K9M4",
+          phone: "08199999999",
+        }),
+      });
+
+      const res = await serviceStatusHandler(request);
+      expect(res.status).toBe(404);
+
+      const payload = await res.json();
+      expect(payload.error.message).toContain("tidak ditemukan");
     });
   });
 

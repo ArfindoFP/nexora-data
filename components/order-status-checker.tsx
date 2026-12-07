@@ -25,11 +25,18 @@ type ServiceStatus =
 
 type DeviceType = "hp" | "laptop" | "pc" | "printer";
 
+type TimelineEntry = {
+  status: ServiceStatus;
+  note: string | null;
+  created_at: string;
+};
+
 type StatusResult = {
   ticket_number: string;
   device_type: DeviceType | null;
   status: ServiceStatus;
   estimated_finish_at: string | null;
+  timeline: TimelineEntry[];
 };
 
 const statusLabels: Record<ServiceStatus, string> = {
@@ -48,46 +55,6 @@ const deviceLabels: Record<DeviceType, string> = {
   laptop: "Laptop",
   pc: "PC",
   printer: "Printer",
-};
-
-const steps: { key: ServiceStatus; label: string; hint: string }[] = [
-  { key: "masuk", label: "Masuk", hint: "Perangkat diterima di toko." },
-  {
-    key: "diagnosa",
-    label: "Diagnosa",
-    hint: "Teknisi memeriksa penyebab kerusakan.",
-  },
-  {
-    key: "menunggu_persetujuan",
-    label: "Persetujuan",
-    hint: "Menunggu konfirmasi biaya dari pelanggan.",
-  },
-  {
-    key: "dikerjakan",
-    label: "Dikerjakan",
-    hint: "Perbaikan sedang berlangsung.",
-  },
-  {
-    key: "selesai",
-    label: "Selesai",
-    hint: "Perangkat siap diambil.",
-  },
-  {
-    key: "diambil",
-    label: "Diambil",
-    hint: "Perangkat sudah diterima pelanggan.",
-  },
-];
-
-const currentStepIndex: Record<ServiceStatus, number> = {
-  masuk: 0,
-  diagnosa: 1,
-  menunggu_persetujuan: 2,
-  dikerjakan: 3,
-  menunggu_sparepart: 3,
-  selesai: 4,
-  diambil: 5,
-  batal: -1,
 };
 
 const fieldClass =
@@ -112,13 +79,14 @@ type CheckOutcome =
   | { ok: true; data: StatusResult }
   | { ok: false; message: string };
 
-async function fetchStatus(ticketNumber: string): Promise<CheckOutcome> {
+async function fetchStatus(ticketNumber: string, phone: string): Promise<CheckOutcome> {
   try {
     const response = await fetch("/api/public/service-status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ticket_number: ticketNumber.trim().toUpperCase(),
+        phone,
       }),
     });
 
@@ -150,17 +118,18 @@ async function fetchStatus(ticketNumber: string): Promise<CheckOutcome> {
 
 export function OrderStatusChecker() {
   const [ticket, setTicket] = useState("");
+  const [phone, setPhone] = useState("");
   const [result, setResult] = useState<StatusResult | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const runCheck = useCallback(async (ticketValue: string) => {
+  const runCheck = useCallback(async (ticketValue: string, phoneValue: string) => {
     setBusy(true);
     setError(null);
     setResult(null);
 
-    const outcome = await fetchStatus(ticketValue);
+    const outcome = await fetchStatus(ticketValue, phoneValue);
     setBusy(false);
 
     if (!outcome.ok) {
@@ -172,30 +141,26 @@ export function OrderStatusChecker() {
     setCheckedAt(new Date().toISOString());
   }, []);
 
-  // QR pada nota membawa kode servis: langsung tampilkan statusnya.
+  // QR pada nota membawa kode servis: prefill tiket saja
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const kode = (params.get("kode") ?? "").trim().toUpperCase();
     if (!isTicketNumber(kode)) return;
 
-    // Prefill dari query string hanya bisa dibaca setelah mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill sekali dari URL, bukan cascading render
     setTicket(kode);
-    void runCheck(kode);
-  }, [runCheck]);
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void runCheck(ticket);
+    void runCheck(ticket, phone);
   }
-
-  const stepIndex = result ? currentStepIndex[result.status] : -1;
 
   return (
     <div className="border border-white/12 bg-white/[0.04] p-6 sm:p-8">
       <h2 className="font-display text-[clamp(1.4rem,2.2vw,1.8rem)] font-semibold tracking-[-0.02em] text-chrome"><ShinyText>Lacak progres perbaikan</ShinyText></h2>
       <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-dim">
-        Masukkan nomor tiket yang ada di nota servis. Data pelanggan tidak
+        Masukkan nomor tiket dan nomor WhatsApp yang terdaftar. Data pelanggan tidak
         ditampilkan.
       </p>
 
@@ -225,10 +190,33 @@ export function OrderStatusChecker() {
           />
         </div>
 
+        <div className="grid gap-2">
+          <label
+            htmlFor="phone"
+            className="text-[15px] font-medium text-dim"
+          >
+            Nomor WhatsApp terdaftar
+          </label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            required
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="08xxxxxxxxxx"
+            value={phone}
+            onChange={(event) =>
+              setPhone(event.target.value.replace(/\D/g, ""))
+            }
+            className={fieldClass}
+          />
+        </div>
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="submit"
-            disabled={busy || !isTicketNumber(ticket)}
+            disabled={busy || !isTicketNumber(ticket) || phone.length < 8}
             className="bg-electric px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Mencari…" : "Cek status"}
@@ -274,8 +262,8 @@ export function OrderStatusChecker() {
                     ? "border-red-400/40 bg-red-400/10 text-red-200"
                     : result.status === "selesai" ||
                         result.status === "diambil"
-                      ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
-                      : "border-electric/50 bg-electric/15 text-electric-soft",
+                    ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
+                    : "border-electric/50 bg-electric/15 text-electric-soft",
                 )}
               >
                 {statusLabels[result.status]}
@@ -293,72 +281,95 @@ export function OrderStatusChecker() {
                 </p>
               </div>
             ) : (
-              <ol className="mt-7">
-                {steps.map((step, index) => {
-                  const done = index < stepIndex;
-                  const active = index === stepIndex;
-                  const waitingPart =
-                    active && result.status === "menunggu_sparepart";
+              <ol className="mt-7 space-y-6">
+                {result.timeline.length > 0 ? (
+                  result.timeline.map((entry, idx) => {
+                    const done = idx < result.timeline.length - 1;
+                    const active = idx === result.timeline.length - 1;
+                    return (
+                      <li
+                        key={`${entry.status}-${entry.created_at}`}
+                        className="relative flex gap-4"
+                      >
+                        {idx < result.timeline.length - 1 ? (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-px",
+                              done ? "bg-electric" : "bg-white/15",
+                            )}
+                          />
+                        ) : null}
 
-                  return (
-                    <li
-                      key={step.key}
-                      className="relative flex gap-4 pb-6 last:pb-0"
-                    >
-                      {index < steps.length - 1 ? (
                         <span
-                          aria-hidden="true"
                           className={cn(
-                            "absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-px",
-                            done ? "bg-electric" : "bg-white/15",
-                          )}
-                        />
-                      ) : null}
-
-                      <span
-                        className={cn(
-                          "relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold",
-                          done
-                            ? "border-electric bg-electric text-white"
-                            : active
+                            "relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold",
+                            done
+                              ? "border-electric bg-electric text-white"
+                              : active
                               ? "border-electric bg-navy text-electric-soft"
                               : "border-white/20 bg-navy text-dim",
-                        )}
-                      >
-                        {done ? (
-                          <Check
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5"
-                            strokeWidth={3}
-                          />
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-
-                      <div className="min-w-0 pb-1">
-                        <p
-                          className={cn(
-                            "text-[15px] font-semibold",
-                            done || active ? "text-chrome" : "text-dim",
                           )}
                         >
-                          {step.label}
-                          {waitingPart ? (
-                            <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.1em] text-amber-200">
-                              sedang berlangsung
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="mt-0.5 text-[13px] leading-relaxed text-dim">
-                          {waitingPart
-                            ? "Perbaikan tertunda menunggu ketersediaan sparepart."
-                            : step.hint}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
+                          {done ? (
+                            <Check
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                              strokeWidth={3}
+                            />
+                          ) : (
+                            idx + 1
+                          )}
+                        </span>
+
+                        <div className="min-w-0 pb-1">
+                          <p
+                            className={cn(
+                              "text-[15px] font-semibold",
+                              done || active ? "text-chrome" : "text-dim",
+                            )}
+                          >
+                            {statusLabels[entry.status as ServiceStatus] ?? entry.status}
+                            {active ? (
+                              <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.1em] text-amber-200">
+                                berlangsung
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-dim">
+                            {formatDateTime(entry.created_at)}
+                            {entry.note ? (
+                              <> · {entry.note}</>
+                            ) : null}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })
+                ) : (
+                  <li className="relative flex gap-4">
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-px bg-white/15"
+                    />
+                    <span
+                      className="relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] font-semibold border-electric bg-navy text-electric-soft"
+                    >
+                      1
+                    </span>
+                    <div className="min-w-0 pb-1">
+                      <p className="text-[15px] font-semibold text-chrome">
+                        Unit diterima
+                        <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.1em] text-amber-200">
+                          berlangsung
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-[13px] leading-relaxed text-dim">
+                        Perkiraan masuk ke sistem, belum ada update teknisi.
+                      </p>
+                    </div>
+                  </li>
+                )}
               </ol>
             )}
 

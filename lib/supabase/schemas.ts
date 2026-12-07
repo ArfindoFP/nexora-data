@@ -467,6 +467,7 @@ const ticketNumberSchema = z
 
 export const publicServiceStatusSchema = z.strictObject({
   ticket_number: ticketNumberSchema,
+  phone: phoneSchema,
 });
 
 export const publicWarrantySchema = z.strictObject({

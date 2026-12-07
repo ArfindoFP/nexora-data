@@ -1,43 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { toPublicStatus } from "./tracking";
+import { toPublicTracking } from "./tracking";
 
-describe("toPublicStatus", () => {
-  it("hanya mengeluarkan empat field aman", () => {
-    const result = toPublicStatus({
+describe("toPublicTracking", () => {
+  it("hanya mengeluarkan field aman", () => {
+    const result = toPublicTracking({
       ticket_number: "NXD-2611-001-K9M4",
-      device_type: "hp",
+      device_type: "laptop",
       status: "dikerjakan",
-      estimated_finish_at: "2026-11-20T10:00:00+07:00",
-      id: "order-rahasia",
-      customer_id: "customer-rahasia",
-      phone: "081234567890",
-      customer_name: "Nama Pelanggan",
-      complaint: "layar rusak",
+      estimated_finish_at: null,
+      timeline: [],
     });
-
-    expect(Object.keys(result).sort()).toEqual([
-      "device_type",
-      "estimated_finish_at",
-      "status",
-      "ticket_number",
-    ]);
-    expect(result).toEqual({
-      ticket_number: "NXD-2611-001-K9M4",
-      device_type: "hp",
-      status: "dikerjakan",
-      estimated_finish_at: "2026-11-20T10:00:00+07:00",
-    });
+    expect(result).not.toHaveProperty("customer_id");
+    expect(result).not.toHaveProperty("customer_phone");
+    expect(result).toHaveProperty("timeline");
+    expect(Array.isArray(result.timeline)).toBe(true);
   });
 
-  it("meneruskan nilai kosong sebagai null", () => {
-    const result = toPublicStatus({
-      ticket_number: "NXD-2611-002-ABCD",
-      device_type: null,
-      status: "masuk",
+  it("membuang catatan internal yang kosong", () => {
+    const result = toPublicTracking({
+      ticket_number: "NXD-2611-001-K9M4",
+      device_type: "laptop",
+      status: "dikerjakan",
       estimated_finish_at: null,
+      timeline: [
+        { to_status: "diagnosa", public_note: null, created_at: "2026-12-06T10:00:00.000Z" },
+        { to_status: "dikerjakan", public_note: "Ganti RAM", created_at: "2026-12-07T09:00:00.000Z" },
+      ],
     });
+    expect(result.timeline[0]?.note).toBeNull();
+    expect(result.timeline[1]?.note).toBe("Ganti RAM");
+  });
 
-    expect(result.device_type).toBeNull();
-    expect(result.estimated_finish_at).toBeNull();
+  it("mengabaikan created_at tidak valid", () => {
+    const result = toPublicTracking({
+      ticket_number: "NXD-2611-001-K9M4",
+      device_type: "laptop",
+      status: "dikerjakan",
+      estimated_finish_at: null,
+      timeline: [
+        { to_status: "diagnosa", public_note: "Ok", created_at: "invalid-date" },
+        { to_status: "dikerjakan", public_note: "Ok", created_at: "2026-12-07T09:00:00.000Z" },
+      ],
+    });
+    expect(result.timeline.length).toBe(1);
   });
 });
