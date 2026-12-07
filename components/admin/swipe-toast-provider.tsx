@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import SwipeToast, { type SwipeToastCloseReason, type SwipeToastProps } from "@/components/ui/swipe-toast";
+import SwipeToast, { type SwipeToastProps } from "@/components/ui/swipe-toast";
 
 type ToastTone = "success" | "error" | "info";
 
@@ -46,10 +46,10 @@ export function SwipeToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((tone: ToastTone, message: string, title?: ReactNode) => {
     const config = TONE_CONFIG[tone];
     const id = nextId.current++;
-    setItems((current) => [...current, { id, tone, title, description: message, ...config, duration: 4000 }]);
+    setItems((current) => [...current, { id, tone, title, description: message, ...config, duration: 600 }]);
   }, []);
 
-  const remove = useCallback((id: number, _reason: SwipeToastCloseReason) => {
+  const remove = useCallback((id: number) => {
     setItems((current) => current.filter((item) => item.id !== id));
   }, []);
 
@@ -65,13 +65,17 @@ export function SwipeToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div aria-live="polite" className="fixed inset-0 z-[999999999] print:hidden nx-block">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-0 z-[999999999] flex flex-col items-end gap-3 p-4 max-[768px]:justify-start min-[769px]:justify-end print:hidden nx-block"
+      >
         {items.map((item) => (
           <SwipeToast
             key={item.id}
             {...item}
             open={true}
-            onClose={(reason: SwipeToastCloseReason) => remove(item.id, reason)}
+            inline={true}
+            onClose={() => remove(item.id)}
           />
         ))}
       </div>

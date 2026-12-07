@@ -84,7 +84,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
   slideMs = 400,
   settleBounce = 0.2,
   swipeDistance = 40,
-  duration = 4000,
+  duration = 600,
   fuse = "bottom",
   pauseOnHover = true,
   closeButton = false,
@@ -172,6 +172,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
       a.onfinish = null;
       a.pause();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, duration]);
   useEffect(() => {
     if (!pauseOnHover) {
@@ -279,7 +280,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
 
   return (
     <div
-      className={`group grid w-[min(var(--st-w),100%)] text-[13px] leading-normal [grid-template-rows:1fr] [color:var(--st-ink)] ${positionClass} data-[inline=true]:[transition:grid-template-rows_var(--st-slide)_cubic-bezier(0.23,1,0.32,1)] data-[inline=true]:starting:[grid-template-rows:0fr] data-[inline=true]:data-[mounted=false]:[grid-template-rows:0fr] data-[inline=true]:data-[phase=closing]:[grid-template-rows:0fr] data-[inline=true]:data-[phase=gone]:[grid-template-rows:0fr] data-[inline=true]:data-[phase=closing]:[transition-duration:calc(var(--st-slide)*0.7)] data-[inline=true]:data-[phase=gone]:[transition-duration:200ms]${className ? ` ${className}` : ""}`}
+      className={`group pointer-events-auto grid w-[min(var(--st-w),100%)] text-[13px] leading-normal [grid-template-rows:1fr] [color:var(--st-ink)] ${positionClass} data-[inline=true]:[transition:grid-template-rows_var(--st-slide)_cubic-bezier(0.23,1,0.32,1)] data-[inline=true]:starting:[grid-template-rows:0fr] data-[inline=true]:data-[mounted=false]:[grid-template-rows:0fr] data-[inline=true]:data-[phase=closing]:[grid-template-rows:0fr] data-[inline=true]:data-[phase=gone]:[grid-template-rows:0fr] data-[inline=true]:data-[phase=closing]:[transition-duration:calc(var(--st-slide)*0.7)] data-[inline=true]:data-[phase=gone]:[transition-duration:200ms]${className ? ` ${className}` : ""}`}
       data-phase={phase}
       data-inline={inline ? "true" : "false"}
       data-fuse={duration > 0 ? fuse : "none"}

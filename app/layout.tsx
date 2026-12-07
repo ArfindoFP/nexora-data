@@ -96,8 +96,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="id"
-      className={`${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
+      lang="id" suppressHydrationWarning className={`${spaceGrotesk.variable} ${jakarta.variable} h-full antialiased`}
     >
       <head>
         <script
@@ -115,15 +114,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full bg-paper text-ink">
         <MotionProvider>
-          <a
-            href="#konten"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-80 focus:bg-electric focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-white"
-          >
-            Lompat ke konten
-          </a>
           <SiteChrome>{children}</SiteChrome>
         </MotionProvider>
       </body>
     </html>
   );
 }
+
