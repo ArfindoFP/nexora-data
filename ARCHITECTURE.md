@@ -97,13 +97,14 @@ Komponen admin memakai `apiRequest()`, bukan `fetch()` langsung, agar penanganan
 
 ## Data dan migrasi
 
-`supabase/migrations/001..027` adalah sumber kebenaran skema. Tabel inti:
+`supabase/migrations/001..028` adalah sumber kebenaran skema. Tabel inti:
 
 - Operasional: `customers`, `devices`, `service_orders`, `service_status_history`, `service_bookings`.
 - Inventaris: `spareparts`, `sparepart_costs`, `stock_movements`.
 - Tagihan: `invoices`, `invoice_items`, `payments`, `service_warranties`.
 - Tarif dan konten: `service_rates`, `rate_proposals`, `site_hero`, `service_offerings`, `gallery_items`, `testimonials`.
 - Staf dan sistem: `profiles`, `staff_permissions`, `audit_logs`, `rate_limits`, `notifications`, `counters`, `service_attachments`.
+- Telegram: `staff_telegram` (binding akun staf) dan `telegram_pending` (antrean laporan menunggu catatan; hanya service role). Laporan masuk lewat webhook `app/api/telegram/webhook/route.ts` dan menulis via RPC `telegram_apply_order_status`; catatan pelanggan disimpan di `service_status_history.public_note`.
 
 Relasi utama: order mengacu ke pelanggan dan perangkat serta memiliki riwayat status, lampiran, invoice, dan garansi; booking dapat dikonversi menjadi order; invoice memiliki item dan pembayaran. Skema migrasi menentukan kardinalitas dan aksi hapus yang tepat.
 
