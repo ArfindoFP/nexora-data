@@ -90,9 +90,10 @@ export async function POST(request: Request): Promise<Response> {
     const telegramChatId = Number(message.chat?.id ?? 0);
     const text = String(message.text ?? "").trim();
 
-    // Bukan perintah → cek apakah ada pending catatan
+    // Bukan perintah → cek apakah ada pending catatan.
+    // /lewati juga masuk ke sini supaya bisa mengosongkan catatan.
     const parsedCmd = parseCommand(text);
-    if (!parsedCmd) {
+    if (!parsedCmd || parsedCmd.name === "lewati") {
       await handlePendingNote(telegramUserId, updateId, text);
       return new Response(null, { status: 200 });
     }
