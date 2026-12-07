@@ -40,7 +40,7 @@ export async function POST(_request: Request, context: Context) {
     if (error.code === "P0001") return jsonError(error.message, 409);
     if (error.code === "42501") return jsonError("Akses ditolak", 403);
     console.error("booking convert:", error);
-    return jsonError(error.message || "Gagal mengonversi booking", 500);
+    return jsonError("Gagal mengonversi booking", 500);
   }
 
   const row = (Array.isArray(data) ? data[0] : data) as ConvertedRow | null;

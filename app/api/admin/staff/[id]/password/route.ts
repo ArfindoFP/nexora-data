@@ -32,7 +32,10 @@ export async function POST(request: Request, context: Context) {
     const { error } = await admin.auth.admin.updateUserById(targetId, {
       password: body.data.password ?? "",
     });
-    if (error) return jsonError(error.message || "Gagal mengganti password.", 400);
+    if (error) {
+      console.error("staff password:", error);
+      return jsonError("Gagal mengganti password.", 400);
+    }
     return jsonOk({ updated: true, mode: "password" });
   }
 
@@ -50,8 +53,9 @@ export async function POST(request: Request, context: Context) {
   );
 
   if (error) {
+    console.error("staff password reset email:", error);
     return jsonError(
-      `Email reset gagal dikirim: ${error.message}. Periksa SMTP dan Site URL Supabase.`,
+      "Email reset gagal dikirim. Periksa SMTP dan Site URL Supabase.",
       400,
     );
   }

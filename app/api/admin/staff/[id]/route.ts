@@ -245,7 +245,8 @@ export async function DELETE(_request: Request, context: Context) {
 
   const { error } = await admin.auth.admin.deleteUser(targetId);
   if (error) {
-    return jsonError(error.message || "Gagal menghapus akun staf.", 400);
+    console.error("staff delete:", error);
+    return jsonError("Gagal menghapus akun staf.", 400);
   }
 
   return jsonOk({ deleted: true, id: targetId });

@@ -40,7 +40,10 @@ export async function POST(request: Request) {
     .from(GALLERY_BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });
 
-  if (uploadError) return jsonError(uploadError.message, 400);
+  if (uploadError) {
+    console.error("content upload:", uploadError);
+    return jsonError("Gagal mengunggah foto.", 400);
+  }
 
   const { data } = storage.storage.from(GALLERY_BUCKET).getPublicUrl(path);
 

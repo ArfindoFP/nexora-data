@@ -6,7 +6,8 @@ export async function POST() {
   const { error } = await supabase.auth.signOut();
 
   if (error) {
-    return jsonError(error.message, 400);
+    console.error("logout:", error);
+    return jsonError("Gagal logout.", 400);
   }
 
   return jsonOk({ signedOut: true });

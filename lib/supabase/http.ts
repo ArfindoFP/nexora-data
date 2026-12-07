@@ -67,7 +67,8 @@ export function parseQuery<T>(
 
 /**
  * Menerjemahkan error PostgREST/Supabase menjadi respons HTTP yang konsisten.
- * Hanya dipakai endpoint admin (pesan DB boleh terlihat oleh staf).
+ * Hanya kode yang dikenal dipetakan ke pesan Indonesia; sisanya dicatat ke log
+ * server dan klien hanya menerima pesan umum (jangan bocorkan teks DB).
  */
 export function dbErrorResponse(
   error: { message: string; code?: string | null } | null,
@@ -89,10 +90,14 @@ export function dbErrorResponse(
     return jsonError(mapped.message, mapped.status);
   }
 
-  return jsonError(error.message || "Gagal memproses data", 400);
+  console.error("[db]", error);
+  return jsonError("Gagal memproses data", 400);
 }
 
 export function getClientIp(request: Request): string {
+  // Vercel menimpa x-forwarded-for dan tidak meneruskan IP dari klien, jadi
+  // nilainya tidak bisa dipalsukan selama deploy di Vercel (ARCHITECTURE.md).
+  // Hosting lain wajib memastikan proxy tepercaya menyetel header ini sendiri.
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     return forwarded.split(",")[0]?.trim() || "unknown";

@@ -90,7 +90,10 @@ export async function POST(request: Request, context: Context) {
     .from(ATTACHMENT_BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });
 
-  if (uploadError) return jsonError(uploadError.message, 400);
+  if (uploadError) {
+    console.error("order attachment upload:", uploadError);
+    return jsonError("Gagal mengunggah foto.", 400);
+  }
 
   const { data, error } = await supabase
     .from("service_attachments")

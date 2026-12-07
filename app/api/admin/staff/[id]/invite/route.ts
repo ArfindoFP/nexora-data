@@ -38,8 +38,9 @@ export async function POST(request: Request, context: Context) {
   );
 
   if (error) {
+    console.error("staff invite email:", error);
     return jsonError(
-      `Undangan gagal dikirim: ${error.message}. Periksa SMTP dan Site URL Supabase.`,
+      "Undangan gagal dikirim. Periksa SMTP dan Site URL Supabase.",
       400,
     );
   }
