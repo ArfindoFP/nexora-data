@@ -28,17 +28,21 @@ Verifikasi = `npm test` + `tsc --noEmit` + `eslint` (+ `build` untuk perubahan s
 
 ## Arsitektur
 
-- **Halaman publik**: `app/` — beranda, `layanan`, `tarif`, `kontak`, `faq`, `tentang`, `cek-status`, `selamat-datang` (welcome gate). Konten bisnis di `lib/content.ts` + `lib/site.ts`; JSON-LD di `lib/structured-data.ts`.
-- **Admin**: `app/admin/(dashboard)/` dengan path bahasa Indonesia (`order`, `booking`, `penerimaan`, `pelanggan`, `perangkat`, `sparepart`, `invoice`, `garansi`, `tarif`, `konten`, `laporan`, `testimoni`, `staf`). Client component per modul di `components/admin/`.
+- **Halaman publik**: `app/` — beranda, `layanan`, `tarif`, `kontak`, `faq`, `tentang`, `booking`, `cek-status`, `selamat-datang` (welcome gate). Konten bisnis di `lib/content.ts` + `lib/site.ts`; JSON-LD di `lib/structured-data.ts`.
+- **Admin**: `app/admin/(dashboard)/` dengan path bahasa Indonesia (`order`, `booking`, `penerimaan`, `pelanggan`, `perangkat`, `sparepart`, `invoice`, `garansi`, `tarif`, `konten`, `laporan`, `testimoni`, `staf`). Komponen admin bersama di `components/admin/`; manager tiap modul dapat berada di direktori route-nya.
 - **`proxy.ts`** (middleware) mengurus dua hal: welcome-gate kunjungan pertama ke `/` (skip untuk bot, RSC/prefetch) dan guard sesi untuk `/admin/*`. **API admin TIDAK lewat proxy** — setiap Route Handler wajib cek sesi & permission sendiri (lihat `app/api/admin/orders/route.ts` sebagai pola).
 - **API**: `app/api/admin/*` dan `app/api/public/*`. Pola wajib: `getStaffSession()` → `requirePermission(session, module, action)` → `parseBody`/`parseQuery` (skema zod di `lib/supabase/schemas.ts`) → `dbErrorResponse`/`jsonOk`/`jsonError` dari `lib/supabase/http`.
 - **Klien → API** dari komponen admin memakai `apiRequest()` di `lib/admin/client-api.ts` (balikan `{ ok, data | message }`), bukan fetch mentah.
 - **Nota cetak**: `app/admin/nota/[id]` dan `app/admin/nota-pembayaran/[id]` (tampilan cetak, bukan modul dashboard).
 - **Galeri konten**: foto di bucket publik Supabase; `next.config.ts` mendaftarkan remote pattern dari `NEXT_PUBLIC_SUPABASE_URL` saat build — URL env baru butuh restart dev server.
+- **UI admin**: token gelap `--bjork-*`/`--blk-*` di `app/globals.css`, hanya aktif di dalam `.nx-block` (`components/ui/app-dashboard-shell-utils/app-block-kit.tsx`). Situs publik tetap terang (`--color-paper`/`--color-ink`). Sumber kebenaran visual: `DESIGN.md`. Primitive bersama ada di `components/admin/ui.tsx` (`PageHeader`, `Card`, `Panel`, `Badge`, `StatStrip`, `EmptyState`, skeleton) dan `components/admin/form-controls.tsx`.
+- **Daftar panjang**: server memakai `parseListLimit()` dari `lib/admin/list-limit.ts` dan `<LoadMore>` di `components/admin/load-more.tsx` pada order, booking, pelanggan, perangkat, invoice, garansi, dan testimoni. Limit awal 200, bertambah 200, maksimum 5000. Order dipaginasi lagi 25 baris per halaman di klien; modul lain tidak memakai page size 25 yang sama.
+- **Realtime**: `components/admin/realtime-refresher.tsx` mendengarkan perubahan `service_orders` dan `service_bookings`, lalu memanggil `router.refresh()`.
+- **Chart**: SVG tangan di `components/admin/charts.tsx` (tanpa library chart), memakai `<title>` untuk tooltip.
 
 ## Supabase
 
-- `supabase/migrations/001..023` = sumber kebenaran skema (`service_orders`, `bookings`, `service_rates`, `site_content`, `service_attachments`, `stock_movements`, `invoices`, `payments`, `service_warranties`, `staff_permissions`, `rate_limits`, `audit_logs`, dll; lihat nama file migrasi untuk daftar lengkap). RLS ada di `002` + penyesuaian di `006`/`009`/`013`. Jika mengubah skema, tulis migrasi baru — jangan ubah migrasi lama. Urutan deploy: migrasi dulu, kode sesudahnya (lihat `docs/runbooks/2026-11-13-foundation-migrations.md`).
+- `supabase/migrations/001..027` = sumber kebenaran skema. Tabel inti: `profiles`, `customers`, `devices`, `service_orders`, `service_status_history`, `service_bookings`, `service_rates`, `rate_proposals`, `spareparts`, `sparepart_costs`, `stock_movements`, `invoices`, `invoice_items`, `payments`, `service_warranties`, `testimonials`, `service_attachments`, `site_hero`/`service_offerings`/`gallery_items`, `staff_permissions`, `rate_limits`, `audit_logs`, `notifications`, `counters`. RLS di `002`, ditambah policy di `004`/`006`/`009`/`010`/`011`/`013`/`015`/`017`/`018`/`027`. Ringkasan relasi ada di `ARCHITECTURE.md`. Jika mengubah skema, tulis migrasi baru, jangan ubah migrasi lama. Urutan deploy: migrasi dulu, kode sesudahnya (lihat `docs/runbooks/2026-11-13-foundation-migrations.md`).
 - Klien Supabase di `lib/supabase/`: `server.ts` (server component/Route Handler), `client.ts` (browser), `auth.ts` (`getStaffSession`, `requirePermission`). Jangan buat instance sendiri.
 - Env di `.env.local` (di-gitignore): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Akses lewat helper `lib/supabase/env.ts` (error jelas jika kosong). Service role key **hanya server, jangan pernah `NEXT_PUBLIC_`**.
 - Rate limit endpoint publik memakai `lib/supabase/rate-limit.ts` → RPC `consume_rate_limit` (migrasi `010`), jadi batas berlaku lintas instance. Gagal query = tolak (fail closed).
@@ -46,9 +50,9 @@ Verifikasi = `npm test` + `tsc --noEmit` + `eslint` (+ `build` untuk perubahan s
 ## Aturan domain (jangan dikarang sendiri)
 
 - **Alur status order/invoice** disimpan di `lib/admin/status-flow.ts` (`ORDER_FLOW`, `INVOICE_FLOW`) sebagai satu sumber kebenaran untuk UI, API, dan trigger DB (migrasi `005`). `lunas` untuk invoice hanya dihasilkan otomatis oleh sistem pembayaran — tidak boleh dipilih staf.
-- **Kode servis** berformat `NXD-YYMM-XXX-YYYY` (contoh `NXD-2611-001-K9M4`); format lama `NXD-YYMM-XXXX` tetap diterima saat pelacakan. Validasi klien/server memakai `lib/tickets/ticket-number.ts`, generator ada di migrasi `007`.
+- **Kode servis** baru berformat `NXD-YYMM-XXX-YYYY` (contoh `NXD-2611-001-K9M4`). Constraint database di migrasi `007` masih menerima format lama `NXD-YYMM-XXXX`, tetapi validasi pelacakan publik di `lib/tickets/ticket-number.ts` hanya menerima format baru.
 - **Permission** di `lib/admin/access.ts`: modul × `view/manage/delete/viewCost`. `viewCost` menyembunyikan harga modal dari admin; modul `staf` hanya untuk owner. Guard halaman: `requireStaffPage()` / `requireOwnerPage()` di `lib/admin/guard.ts`.
-- **Role teknisi** hanya melihat order dengan `assigned_technician_id` = dirinya (RLS `009` + `lib/admin/order-access.ts`) dan hanya boleh mengubah `diagnosis`, `estimated_finish_at`, `status`; trigger DB menolak field lain dengan `ORDER_FIELD_FORBIDDEN`. Aksi sensitif dicatat lewat `lib/admin/audit.ts` ke `audit_logs`.
+- **Role teknisi** hanya melihat order dengan `assigned_technician_id` = dirinya (RLS `009` + `lib/admin/order-access.ts`). Aplikasi membatasi perubahan order ke `diagnosis`, `estimated_finish_at`, `status` (`lib/admin/order-access.ts`). Trigger `012` menolak perubahan pada `assigned_technician_id`, `customer_id`, `device_id`, `complaint`, `total_amount`, dan `equipment`; trigger ini tidak memblokir semua kolom lain. Aksi sensitif dicatat lewat `lib/admin/audit.ts` ke `audit_logs`.
 
 ## Gotcha Next.js
 
@@ -66,7 +70,7 @@ Verifikasi = `npm test` + `tsc --noEmit` + `eslint` (+ `build` untuk perubahan s
 # Project Rules & Skill Usage — Nexora Data
 
 ## Team docs
-Baca `TEAM.md` sebelum kerja. Update `docs/task-ledger.md` saat eksekusi. Keputusan sulit dibalik → `docs/decisions/`.
+`TEAM.md`, `docs/task-ledger.md`, dan `docs/decisions/` sudah dihapus (disengaja). Konteks tim sekarang ada di `AGENTS.md` (aturan kerja), `ARCHITECTURE.md` (struktur dan alur), dan `DESIGN.md` (identitas visual). Rencana dan desain fitur ada di `docs/superpowers/`.
 
 ## 1. Mandatory Skill Discovery
 Sebelum mulai menulis atau mengubah kode apa pun:
@@ -74,7 +78,8 @@ Sebelum mulai menulis atau mengubah kode apa pun:
 - Muat dan gunakan (`load`/`invoke`) semua *skill* yang relevan dengan tugas saat ini, terutama yang berkaitan dengan **Frontend Design, UI/UX Architecture, Tailwind CSS, Next.js/React, dan Web Animation/Motion**.
 - Jika ada *skill* terkait *code review* atau *accessibility*, aktifkan juga sebelum menyelesaikan tugas.
 
-## 2. Design Identity (Dark Tech Metallic)
+## 2. Identitas visual
 - Pertahankan seluruh logika bisnis, *fetching data*, *routing*, dan tautan WhatsApp yang sudah ada.
-- Gunakan tema gelap (*Obsidian Black* `#090B10`, *Carbon Slate* `#121722`) dengan aksen *Nexora Royal Blue* (`#1D56C9`), *Electric Blue* (`#3B82F6`), dan *Chrome Silver* (`#CBD5E1`).
-- Pastikan semua animasi (*motion*) menggunakan durasi `200ms–400ms` dan mendukung `prefers-reduced-motion`.
+- Ikuti `DESIGN.md`: situs publik memakai tema terang dengan navy dan biru elektrik; dashboard admin memakai tema gelap metallic yang tokennya di-scope dalam `.nx-block`. Jangan menerapkan token admin ke situs publik.
+- Pertahankan token warna yang sudah ada di `app/globals.css`; jangan memakai warna lama `#090B10`, `#121722`, `#1D56C9`, atau `#3B82F6` sebagai sumber token aktif.
+- Untuk motion baru, gunakan transisi singkat sekitar `200ms–400ms` bila sesuai konteks, dan dukung `prefers-reduced-motion`. Jangan mengubah durasi animasi yang sudah ada secara massal; beberapa reveal konten memang lebih panjang.
