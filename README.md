@@ -11,6 +11,8 @@ Dibangun dengan Next.js 16 (App Router), React 19, TypeScript, dan Tailwind CSS 
 npm install
 # buat .env.local: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 # SUPABASE_SERVICE_ROLE_KEY (service role hanya untuk server)
+# Telegram (semua server-only): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
+# TELEGRAM_BOOTSTRAP_SECRET, TELEGRAM_CHANNEL_ID
 npm run dev      # http://localhost:3000
 npm run build    # build produksi
 npm run start    # jalankan hasil build
