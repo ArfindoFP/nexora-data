@@ -109,6 +109,20 @@ describe("reportToCsv", () => {
     expect(row).toContain(",500000,200000,300000,200000,300000,200000,100000,lunas");
   });
 
+  it("menetralisir teks pelanggan yang bisa ditafsirkan sebagai formula", () => {
+    const csv = reportToCsv(
+      buildReportLines([{ ...baseInvoice, customerName: "=1+1" }]),
+    );
+    expect(csv.split("\r\n")[1]).toContain("'=1+1");
+  });
+
+  it("membiarkan angka negatif tetap numerik", () => {
+    const csv = reportToCsv(
+      buildReportLines([{ ...baseInvoice, totalAmount: -50_000 }]),
+    );
+    expect(csv.split("\r\n")[1]).toContain(",-50000,");
+  });
+
   it("mengosongkan modal dan laba bila belum tercatat", () => {
     const csv = reportToCsv(
       buildReportLines([

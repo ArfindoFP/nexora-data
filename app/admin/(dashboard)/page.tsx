@@ -5,8 +5,8 @@ import {
   serviceStatusLabels,
 } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
-import type { Invoice, Order, ServiceStatus, Sparepart } from "@/lib/admin/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { Invoice, Order, ServiceStatus, Sparepart } from "@/lib/admin/types";
 
 export const instant = false;
 
@@ -71,7 +71,7 @@ export default async function AdminDashboardPage() {
     activeCount,
     waitingApproval,
     inProgress,
-    unpaidInvoices,
+    unpaidResult,
     pendingTestimonials,
     ordersResult,
     paymentsResult,
@@ -92,10 +92,7 @@ export default async function AdminDashboardPage() {
       .from("service_orders")
       .select("id", { count: "exact", head: true })
       .eq("status", "dikerjakan"),
-    supabase
-      .from("invoices")
-      .select("id, total_amount, paid_amount", { count: "exact" })
-      .in("status", ["draft", "terkirim"]),
+    supabase.rpc("invoice_outstanding"),
     supabase
       .from("testimonials")
       .select("id", { count: "exact", head: true })
@@ -186,19 +183,15 @@ export default async function AdminDashboardPage() {
     color: STATUS_COLORS[status],
   }));
 
-  const invoices = (unpaidInvoices.data ?? []) as Array<{
-    total_amount: number;
-    paid_amount: number;
+  const outstanding = (unpaidResult.data ?? []) as Array<{
+    unpaid_count: number;
+    unpaid_total: number;
   }>;
   const paidTotal = payments.reduce(
     (total, payment) => total + Number(payment.amount),
     0,
   );
-  const unpaidTotal = invoices.reduce(
-    (total, invoice) =>
-      total + Math.max(0, Number(invoice.total_amount) - Number(invoice.paid_amount)),
-    0,
-  );
+  const unpaidTotal = Number(outstanding[0]?.unpaid_total ?? 0);
 
   const lowStock = ((sparepartsResult.data ?? []) as Sparepart[])
     .filter((item) => item.stock_quantity <= item.min_stock)
@@ -221,7 +214,7 @@ export default async function AdminDashboardPage() {
         activeOrders: activeCount.count ?? 0,
         waitingApproval: waitingApproval.count ?? 0,
         inProgress: inProgress.count ?? 0,
-        unpaidCount: unpaidInvoices.count ?? 0,
+        unpaidCount: outstanding[0]?.unpaid_count ?? 0,
         unpaidTotal,
         paidTotal,
         paidDelta,

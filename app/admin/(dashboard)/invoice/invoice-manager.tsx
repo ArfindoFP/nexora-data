@@ -44,11 +44,13 @@ const STATUSES = Object.keys(invoiceStatusLabels) as InvoiceStatus[];
 
 export function InvoiceManager({
   invoices,
+  total,
   availableOrders,
   canManage,
   canDelete,
 }: {
   invoices: Invoice[];
+  total: number;
   availableOrders: OrderOption[];
   canManage: boolean;
   canDelete: boolean;
@@ -146,7 +148,7 @@ export function InvoiceManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total invoice", value: invoices.length },
+          { label: "Total invoice", value: total },
           {
             label: "Draft",
             value: invoices.filter((invoice) => invoice.status === "draft")
@@ -174,6 +176,7 @@ export function InvoiceManager({
                 0,
               ),
             ),
+            hint: "Dari data termuat",
           },
         ]}
       />

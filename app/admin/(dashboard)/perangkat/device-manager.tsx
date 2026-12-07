@@ -33,11 +33,13 @@ const DEVICE_TYPES: DeviceType[] = ["hp", "laptop", "pc", "printer"];
 
 export function DeviceManager({
   devices,
+  total,
   customers,
   canManage,
   canDelete,
 }: {
   devices: Device[];
+  total: number;
   customers: CustomerOption[];
   canManage: boolean;
   canDelete: boolean;
@@ -150,7 +152,7 @@ export function DeviceManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total perangkat", value: devices.length },
+          { label: "Total perangkat", value: total },
           {
             label: "Punya serial",
             value: devices.filter((device) => device.serial_number).length,

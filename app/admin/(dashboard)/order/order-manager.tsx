@@ -91,6 +91,7 @@ export type OrderFilter = "all" | ServiceStatus | "pengajuan_batal";
 
 export function OrderManager({
   orders,
+  total,
   customers,
   devices,
   canDelete,
@@ -98,6 +99,7 @@ export function OrderManager({
   initialFilter = "all",
 }: {
   orders: Order[];
+  total: number;
   customers: CustomerOption[];
   devices: Device[];
   canDelete: boolean;
@@ -263,7 +265,7 @@ export function OrderManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total order", value: orders.length },
+          { label: "Total order", value: total },
           {
             label: "Aktif",
             value: orders.filter(
@@ -620,10 +622,6 @@ export function OrderManager({
         </Card>
       )}
 
-      <p className="text-xs text-[color:var(--bjork-text-muted)]">
-        Menampilkan maksimal 200 order terbaru. Gunakan pencarian atau filter
-        status untuk mempersempit data.
-      </p>
     </div>
   );
 }

@@ -22,10 +22,12 @@ import type { Customer } from "@/lib/admin/types";
 
 export function CustomerManager({
   customers,
+  total,
   canManage,
   canDelete,
 }: {
   customers: Customer[];
+  total: number;
   canManage: boolean;
   canDelete: boolean;
 }) {
@@ -129,7 +131,7 @@ export function CustomerManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total pelanggan", value: customers.length },
+          { label: "Total pelanggan", value: total },
           {
             label: "Ada email",
             value: customers.filter((customer) => customer.email).length,

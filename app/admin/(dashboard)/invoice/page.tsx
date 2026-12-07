@@ -1,6 +1,8 @@
+import { LoadMore } from "@/components/admin/load-more";
 import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/access";
 import { requireStaffPage } from "@/lib/admin/guard";
+import { parseListLimit } from "@/lib/admin/list-limit";
 import type { Invoice, OrderOption } from "@/lib/admin/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,8 +12,13 @@ export const instant = false;
 
 export const metadata = { title: "Invoice" };
 
-export default async function InvoicesPage() {
+export default async function InvoicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ batas?: string }>;
+}) {
   const session = await requireStaffPage("invoices");
+  const limit = parseListLimit((await searchParams).batas);
   const supabase = await createSupabaseServerClient();
 
   const [invoicesResult, ordersResult] = await Promise.all([
@@ -19,9 +26,10 @@ export default async function InvoicesPage() {
       .from("invoices")
       .select(
         "*, order:service_orders(ticket_number, customer:customers(full_name))",
+        { count: "exact" },
       )
       .order("issued_at", { ascending: false })
-      .limit(200),
+      .range(0, limit - 1),
     supabase
       .from("service_orders")
       .select("id, ticket_number, customer:customers(full_name)")
@@ -44,9 +52,15 @@ export default async function InvoicesPage() {
       />
       <InvoiceManager
         invoices={invoices}
+        total={invoicesResult.count ?? 0}
         availableOrders={availableOrders}
         canManage={can(session.permissions, "invoices", "manage")}
         canDelete={can(session.permissions, "invoices", "delete")}
+      />
+      <LoadMore
+        shown={invoices.length}
+        total={invoicesResult.count ?? 0}
+        href={(next) => `/admin/invoice?batas=${next}`}
       />
     </>
   );

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { unstable_noStore } from "next/cache";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { RealtimeRefresher } from "@/components/admin/realtime-refresher";
@@ -22,6 +23,7 @@ export default async function AdminDashboardLayout({
 }: {
   children: ReactNode;
 }) {
+  unstable_noStore();
   const session = await getStaffSession();
   if (!session) redirect("/admin/login");
 
@@ -64,3 +66,9 @@ export default async function AdminDashboardLayout({
     </ToastProvider>
   );
 }
+
+
+
+
+
+

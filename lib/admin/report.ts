@@ -159,8 +159,15 @@ export function technicianSummary(
     .sort((a, b) => b.total - a.total);
 }
 
+/** Teks yang diawali karakter ini bisa dieksekusi spreadsheet sebagai formula. */
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
 function csvCell(value: string | number): string {
-  const text = String(value);
+  // Angka negatif tetap numerik; hanya teks yang diberi apostrof.
+  const text =
+    typeof value === "string" && FORMULA_PREFIX.test(value)
+      ? `'${value}`
+      : String(value);
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

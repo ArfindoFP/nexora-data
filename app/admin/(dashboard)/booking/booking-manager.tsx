@@ -61,10 +61,12 @@ function defaultScheduleInput() {
 
 export function BookingManager({
   bookings,
+  total,
   canManage,
   canConvert,
 }: {
   bookings: Booking[];
+  total: number;
   canManage: boolean;
   canConvert: boolean;
 }) {
@@ -177,7 +179,7 @@ export function BookingManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total booking", value: bookings.length },
+          { label: "Total booking", value: total },
           { label: "Baru", value: count("baru"), tone: "accent" },
           {
             label: "Dijadwalkan",

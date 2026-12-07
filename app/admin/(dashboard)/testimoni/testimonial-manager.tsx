@@ -43,10 +43,12 @@ function Stars({ rating }: { rating: number }) {
 
 export function TestimonialManager({
   testimonials,
+  total,
   canManage,
   canDelete,
 }: {
   testimonials: Testimonial[];
+  total: number;
   canManage: boolean;
   canDelete: boolean;
 }) {
@@ -132,7 +134,7 @@ export function TestimonialManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total testimoni", value: testimonials.length },
+          { label: "Total testimoni", value: total },
           {
             label: "Menunggu",
             value: testimonials.filter((item) => item.status === "menunggu")
@@ -265,10 +267,11 @@ export function TestimonialManager({
         </div>
       )}
 
-      <p className="text-xs text-[color:var(--bjork-text-muted)]">
-        Menampilkan maksimal 200 testimoni terbaru. Hapus testimoni hanya
-        tersedia untuk owner.
-      </p>
+      {!canDelete ? (
+        <p className="text-xs text-[color:var(--bjork-text-muted)]">
+          Hapus testimoni hanya tersedia untuk owner.
+        </p>
+      ) : null}
     </div>
   );
 }

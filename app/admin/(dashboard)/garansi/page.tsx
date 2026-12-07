@@ -1,6 +1,8 @@
+import { LoadMore } from "@/components/admin/load-more";
 import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/access";
 import { requireStaffPage } from "@/lib/admin/guard";
+import { parseListLimit } from "@/lib/admin/list-limit";
 import type { OrderOption, Warranty } from "@/lib/admin/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,8 +12,13 @@ export const instant = false;
 
 export const metadata = { title: "Garansi" };
 
-export default async function WarrantiesPage() {
+export default async function WarrantiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ batas?: string }>;
+}) {
   const session = await requireStaffPage("warranties");
+  const limit = parseListLimit((await searchParams).batas);
   const supabase = await createSupabaseServerClient();
 
   const [warrantiesResult, ordersResult] = await Promise.all([
@@ -19,9 +26,10 @@ export default async function WarrantiesPage() {
       .from("service_warranties")
       .select(
         "*, order:service_orders(ticket_number, customer:customers(full_name))",
+        { count: "exact" },
       )
       .order("created_at", { ascending: false })
-      .limit(200),
+      .range(0, limit - 1),
     supabase
       .from("service_orders")
       .select("id, ticket_number, customer:customers(full_name)")
@@ -46,9 +54,15 @@ export default async function WarrantiesPage() {
       />
       <WarrantyManager
         warranties={warranties}
+        total={warrantiesResult.count ?? 0}
         availableOrders={availableOrders}
         canManage={can(session.permissions, "warranties", "manage")}
         canDelete={can(session.permissions, "warranties", "delete")}
+      />
+      <LoadMore
+        shown={warranties.length}
+        total={warrantiesResult.count ?? 0}
+        href={(next) => `/admin/garansi?batas=${next}`}
       />
     </>
   );

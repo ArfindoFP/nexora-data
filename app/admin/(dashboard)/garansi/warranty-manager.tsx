@@ -46,11 +46,13 @@ function daysRemaining(expiresAt: string): number {
 
 export function WarrantyManager({
   warranties,
+  total,
   availableOrders,
   canManage,
   canDelete,
 }: {
   warranties: Warranty[];
+  total: number;
   availableOrders: OrderOption[];
   canManage: boolean;
   canDelete: boolean;
@@ -175,7 +177,7 @@ export function WarrantyManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total garansi", value: warranties.length },
+          { label: "Total garansi", value: total },
           {
             label: "Masih aktif",
             value: warranties.filter((warranty) =>
