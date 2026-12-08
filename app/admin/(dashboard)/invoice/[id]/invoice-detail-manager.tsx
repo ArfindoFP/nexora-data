@@ -53,6 +53,7 @@ type PendingAction =
   | { kind: "send" }
   | { kind: "cancel" }
   | { kind: "delete-invoice" }
+  | { kind: "clear-referral" }
   | { kind: "delete-item"; item: InvoiceItem }
   | { kind: "delete-payment"; payment: Payment };
 
@@ -71,12 +72,14 @@ const emptyPaymentRow: PaymentDraft = {
 export function InvoiceDetailManager({
   invoice,
   spareparts,
+  referralCodes,
   canManage,
   canDelete,
   canDeletePayments,
 }: {
   invoice: InvoiceDetail;
   spareparts: Sparepart[];
+  referralCodes: string[];
   canManage: boolean;
   canDelete: boolean;
   canDeletePayments: boolean;
@@ -133,7 +136,9 @@ export function InvoiceDetailManager({
 
     const form = new FormData(event.currentTarget);
     const error = await patchInvoice({
-      discount_amount: parseRibuan(textValue(form.get("discount_amount"))),
+      discount_amount: invoice.referral_code
+        ? invoice.discount_amount
+        : parseRibuan(textValue(form.get("discount_amount"))),
       pph21_enabled: form.get("pph21_enabled") === "on",
       due_at: fromJakartaInput(textValue(form.get("due_at"))),
       notes: emptyToNull(form.get("notes")),
@@ -163,23 +168,6 @@ export function InvoiceDetailManager({
       return;
     }
     setReferralCode("");
-    router.refresh();
-  }
-
-  async function clearReferral() {
-    setReferralError(null);
-    setReferralBusy(true);
-
-    const result = await apiRequest<InvoiceDetail>(
-      `/api/admin/invoices/${invoice.id}/referral`,
-      { method: "DELETE" },
-    );
-    setReferralBusy(false);
-
-    if (!result.ok) {
-      setReferralError(result.message);
-      return;
-    }
     router.refresh();
   }
 
@@ -320,6 +308,12 @@ export function InvoiceDetailManager({
         { method: "DELETE" },
       );
       if (!result.ok) message = result.message;
+    } else if (pending.kind === "clear-referral") {
+      const result = await apiRequest<InvoiceDetail>(
+        `/api/admin/invoices/${invoice.id}/referral`,
+        { method: "DELETE" },
+      );
+      if (!result.ok) message = result.message;
     } else {
       const result = await apiRequest<{ deleted: boolean }>(
         `/api/admin/payments/${pending.payment.id}`,
@@ -364,6 +358,13 @@ export function InvoiceDetailManager({
           description:
             "Item dan pembayaran harus sudah dihapus. Tindakan ini tidak bisa dibatalkan.",
           confirmLabel: "Hapus permanen",
+          tone: "danger" as const,
+        };
+      case "clear-referral":
+        return {
+          title: `Lepas kode ${invoice.referral_code}?`,
+          description: `Diskon ${formatRupiah(invoice.discount_amount)} akan menjadi Rp 0. Diskon manual yang dipasang sebelum kode ini tidak bisa dikembalikan.`,
+          confirmLabel: "Lepas dan nolkan diskon",
           tone: "danger" as const,
         };
       case "delete-item":
@@ -874,13 +875,24 @@ export function InvoiceDetailManager({
           <Card>
             <h2 className="text-[13.5px] font-semibold">Pengaturan draft</h2>
             <form onSubmit={handleSettings} className="mt-4 space-y-4">
-              <Field label="Diskon (Rp)">
+              <Field
+                label="Diskon (Rp)"
+                hint={
+                  invoice.referral_code
+                    ? `Dikunci oleh kode ${invoice.referral_code}. Lepas referral untuk mengubah diskon manual.`
+                    : undefined
+                }
+              >
                 <input
                   name="discount_amount"
                   type="text"
                   inputMode="numeric"
                   autoComplete="off"
-                  className={inputClass}
+                  readOnly={Boolean(invoice.referral_code)}
+                  className={cn(
+                    inputClass,
+                    invoice.referral_code && "opacity-70",
+                  )}
                   defaultValue={formatRibuan(String(invoice.discount_amount))}
                   onChange={formatRupiahInput}
                 />
@@ -947,10 +959,9 @@ export function InvoiceDetailManager({
                   <button
                     type="button"
                     className={buttonGhost}
-                    disabled={referralBusy}
-                    onClick={clearReferral}
+                    onClick={() => setPending({ kind: "clear-referral" })}
                   >
-                    {referralBusy ? "Memproses…" : "Lepas referral"}
+                    Lepas referral
                   </button>
                 </div>
               ) : (
@@ -965,7 +976,13 @@ export function InvoiceDetailManager({
                       onChange={(event) => setReferralCode(event.target.value)}
                       placeholder="Contoh: BUDI-10"
                       autoComplete="off"
+                      list="referral-code-options"
                     />
+                    <datalist id="referral-code-options">
+                      {referralCodes.map((code) => (
+                        <option key={code} value={code} />
+                      ))}
+                    </datalist>
                   </Field>
                   <FormActions>
                     <button

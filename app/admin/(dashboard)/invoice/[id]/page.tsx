@@ -6,7 +6,8 @@ import { InvoiceStatusBadge, PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/access";
 import { formatDateTime } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
-import type { InvoiceDetail, Sparepart } from "@/lib/admin/types";
+import { referralIsActive } from "@/lib/admin/referral";
+import type { InvoiceDetail, Referral, Sparepart } from "@/lib/admin/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { InvoiceDetailManager } from "./invoice-detail-manager";
@@ -44,6 +45,18 @@ export default async function InvoiceDetailPage({ params }: Context) {
     .order("name", { ascending: true })
     .limit(500);
 
+  const { data: referralRows } = await supabase
+    .from("referral_codes")
+    .select(
+      "id, code, is_active, starts_at, ends_at, discount_type, discount_value",
+    )
+    .order("code", { ascending: true })
+    .limit(200);
+
+  const referralCodes = ((referralRows ?? []) as Referral[])
+    .filter((referral) => referralIsActive(referral))
+    .map((referral) => referral.code);
+
   const orderHref = `/admin/order/${invoice.order_id}`;
 
   return (
@@ -75,6 +88,7 @@ export default async function InvoiceDetailPage({ params }: Context) {
       <InvoiceDetailManager
         invoice={invoice}
         spareparts={(spareparts ?? []) as Sparepart[]}
+        referralCodes={referralCodes}
         canManage={can(session.permissions, "invoices", "manage")}
         canDelete={can(session.permissions, "invoices", "delete")}
         canDeletePayments={session.role === "owner"}

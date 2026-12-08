@@ -69,6 +69,7 @@ export function OrderDetailManager({
   hasInvoice,
   invoiceStatus,
   canAssign,
+  channelPosted,
   technicians,
   referrals,
 }: {
@@ -80,6 +81,7 @@ export function OrderDetailManager({
   hasInvoice: boolean;
   invoiceStatus: InvoiceStatus | null;
   canAssign: boolean;
+  channelPosted: boolean;
   technicians: { id: string; full_name: string }[];
   referrals: ReferralOption[];
 }) {
@@ -112,7 +114,7 @@ export function OrderDetailManager({
   const [rejectBusy, setRejectBusy] = useState(false);
 
   const [channelBusy, setChannelBusy] = useState(false);
-  const [channelPosted, setChannelPosted] = useState(false);
+  const [posted, setPosted] = useState(channelPosted);
   const [channelError, setChannelError] = useState<string | null>(null);
   const [channelInfo, setChannelInfo] = useState<string | null>(null);
 
@@ -280,7 +282,7 @@ export function OrderDetailManager({
       setChannelError(result.message);
       return;
     }
-    setChannelPosted(true);
+    setPosted(true);
     setChannelInfo("Postingan unit terkirim ke channel.");
   }
 
@@ -754,19 +756,19 @@ export function OrderDetailManager({
             {canAssign ? (
               <div className="mt-3 space-y-2">
                 <p className="text-[12px] text-[color:var(--bjork-text-muted)]">
-                  {channelPosted
+                  {posted
                     ? "Post unit sudah tercatat."
                     : "Kirim ringkasan order ke channel. Post yang sudah ada tidak akan dibuat ulang."}
                 </p>
                 <button
                   type="button"
                   className={buttonGhost}
-                  disabled={channelBusy || channelPosted}
+                  disabled={channelBusy || posted}
                   onClick={handleChannelPost}
                 >
                   {channelBusy
                     ? "Mengirim…"
-                    : channelPosted
+                    : posted
                       ? "Sudah terkirim"
                       : "Kirim ke channel"}
                 </button>

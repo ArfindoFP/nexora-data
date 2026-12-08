@@ -26,6 +26,7 @@ import type {
   ReferralOption,
 } from "@/lib/admin/types";
 import type { WarrantyCard } from "@/lib/admin/whatsapp";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { OrderAttachments } from "./order-attachments";
@@ -91,6 +92,22 @@ export default async function OrderDetailPage({ params }: Context) {
     canManageOrders &&
     (canAssign || order.assigned_technician_id === session.userId);
   const equipment = order.equipment ?? [];
+
+  // Tabel peta post hanya bisa dibaca service role, jadi status posting diambil
+  // di server dan dikirim sebagai prop awal.
+  let channelPosted = false;
+  if (canAssign) {
+    try {
+      const { data } = await createSupabaseAdminClient()
+        .from("order_channel_posts")
+        .select("order_id")
+        .eq("order_id", id)
+        .maybeSingle();
+      channelPosted = Boolean(data);
+    } catch (error) {
+      console.error("status post channel gagal dibaca:", error);
+    }
+  }
 
   const attachmentsResult = await supabase
     .from("service_attachments")
@@ -349,6 +366,7 @@ export default async function OrderDetailPage({ params }: Context) {
           hasInvoice={Boolean(invoice)}
           invoiceStatus={invoice?.status ?? null}
           canAssign={canAssign}
+          channelPosted={channelPosted}
           technicians={technicians}
           referrals={referrals}
         />

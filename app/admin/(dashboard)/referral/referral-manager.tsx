@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import {
   buttonGhost,
@@ -27,6 +27,7 @@ import {
   toJakartaInput,
 } from "@/lib/admin/format";
 import type { Referral, ReferralDiscountType } from "@/lib/admin/types";
+import { cn } from "@/lib/cn";
 
 export type ReferralListed = Referral & { is_current: boolean };
 
@@ -52,16 +53,36 @@ export function ReferralManager({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const [editing, setEditing] = useState<Referral | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [formBusy, setFormBusy] = useState(false);
 
   const activeCount = referrals.filter((item) => item.is_current).length;
+  const inactiveCount = referrals.filter((item) => !item.is_active).length;
+  const expiredCount = referrals.filter(
+    (item) => item.is_active && !item.is_current,
+  ).length;
   const orderCount = referrals.reduce(
     (total, item) => total + (item.order_count ?? 0),
     0,
   );
+
+  function startEdit(referral: Referral) {
+    setEditing(referral);
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+      formRef.current
+        ?.querySelector<HTMLInputElement>('input[name="code"]')
+        ?.focus();
+    });
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -160,12 +181,13 @@ export function ReferralManager({
         items={[
           { label: "Total kode", value: referrals.length },
           { label: "Berlaku sekarang", value: activeCount, tone: "success" },
-          { label: "Order lewat referral", value: orderCount },
           {
-            label: "Nonaktif",
-            value: referrals.filter((item) => !item.is_active).length,
+            label: "Tidak berlaku",
+            value: inactiveCount + expiredCount,
+            hint: `${inactiveCount} nonaktif, ${expiredCount} di luar masa aktif`,
             tone: "warning",
           },
+          { label: "Order lewat referral", value: orderCount },
         ]}
       />
 
@@ -175,6 +197,7 @@ export function ReferralManager({
             {editing ? `Edit kode ${editing.code}` : "Tambah kode referral"}
           </h2>
           <form
+            ref={formRef}
             key={editing?.id ?? "baru"}
             className="mt-4 space-y-4"
             onSubmit={handleSubmit}
@@ -218,7 +241,7 @@ export function ReferralManager({
                   onChange={formatRupiahInput}
                 />
               </Field>
-              <Field label="Mulai berlaku">
+              <Field label="Mulai berlaku" hint="Waktu Jakarta (WIB)">
                 <input
                   type="datetime-local"
                   className={inputClass}
@@ -226,7 +249,7 @@ export function ReferralManager({
                   defaultValue={toJakartaInput(editing?.starts_at)}
                 />
               </Field>
-              <Field label="Selesai berlaku">
+              <Field label="Selesai berlaku" hint="Waktu Jakarta (WIB)">
                 <input
                   type="datetime-local"
                   className={inputClass}
@@ -278,27 +301,40 @@ export function ReferralManager({
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[color:var(--bjork-border)]">
           <table className="w-full min-w-[52rem] text-left text-sm">
+            <caption className="sr-only">
+              Daftar kode referral beserta pemilik, diskon, masa aktif, dan
+              jumlah order.
+            </caption>
             <thead className="bg-[var(--bjork-surface-hover)] text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--bjork-text-muted)]">
               <tr>
-                <th className="px-4 py-3">Kode</th>
-                <th className="px-4 py-3">Pemilik</th>
-                <th className="px-4 py-3">Diskon</th>
-                <th className="px-4 py-3">Masa aktif</th>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Status</th>
-                {canManage ? <th className="px-4 py-3">Aksi</th> : null}
+                <th scope="col" className="px-4 py-3">Kode</th>
+                <th scope="col" className="px-4 py-3">Pemilik</th>
+                <th scope="col" className="px-4 py-3">Diskon</th>
+                <th scope="col" className="px-4 py-3">Masa aktif</th>
+                <th scope="col" className="px-4 py-3">Order</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                {canManage ? <th scope="col" className="px-4 py-3">Aksi</th> : null}
               </tr>
             </thead>
             <tbody>
               {referrals.map((referral) => (
                 <tr
                   key={referral.id}
-                  className="border-t border-[color:var(--bjork-border)] align-top"
+                  className={cn(
+                    "border-t border-[color:var(--bjork-border)] align-top",
+                    editing?.id === referral.id &&
+                      "bg-[var(--bjork-surface-hover)]",
+                  )}
                 >
                   <td className="px-4 py-3">
                     <p className="font-mono text-[13px] font-semibold text-[color:var(--bjork-text)]">
                       {referral.code}
                     </p>
+                    {editing?.id === referral.id ? (
+                      <div className="mt-1">
+                        <Badge tone="blue">Sedang diedit</Badge>
+                      </div>
+                    ) : null}
                     {referral.description ? (
                       <p className="mt-1 max-w-[16rem] text-xs text-[color:var(--bjork-text-muted)]">
                         {referral.description}
@@ -337,7 +373,7 @@ export function ReferralManager({
                         <button
                           type="button"
                           className={buttonSmall}
-                          onClick={() => setEditing(referral)}
+                          onClick={() => startEdit(referral)}
                         >
                           Edit
                         </button>
