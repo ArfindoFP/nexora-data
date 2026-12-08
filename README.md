@@ -21,7 +21,7 @@ npx tsc --noEmit # cek tipe
 npx eslint .     # cek gaya kode
 ```
 
-Skema database dan migrasi ada di `supabase/migrations/` (`001`–`011`), dijalankan
+Skema database dan migrasi ada di `supabase/migrations/` (`001`–`029`), dijalankan
 manual lewat Supabase SQL Editor. Urutan, verifikasi, dan rollback:
 `docs/runbooks/2026-11-13-foundation-migrations.md`.
 
@@ -34,7 +34,7 @@ app/
   cek-status/           pelacakan tiket publik
   selamat-datang/       welcome gate kunjungan pertama
   admin/                login + dashboard (order, pelanggan, perangkat,
-                        sparepart, invoice, garansi, testimoni, staf)
+                        sparepart, invoice, garansi, testimoni, referral, staf)
   api/admin/            Route Handler admin (cek sesi + izin per route)
   api/public/           testimoni + pelacakan status (rate limited)
   layout.tsx            font, metadata, header/footer, JSON-LD bisnis
