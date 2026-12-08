@@ -4,7 +4,7 @@ export const NEW_TICKET_NUMBER_PATTERN =
 
 export const TICKET_NUMBER_PATTERN = NEW_TICKET_NUMBER_PATTERN;
 
-export const TICKET_NUMBER_PLACEHOLDER = "NXD-2611-001-K9M4";
+export const TICKET_NUMBER_PLACEHOLDER = "NXD-XXXX-XXX-XXXX";
 
 export function isTicketNumber(value: string): boolean {
   return TICKET_NUMBER_PATTERN.test(value.trim().toUpperCase());
