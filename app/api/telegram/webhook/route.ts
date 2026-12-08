@@ -10,6 +10,7 @@ import {
   sendTelegramMessage,
 } from "@/lib/telegram/api";
 import { parseCommand } from "@/lib/telegram/commands";
+import { postOrderUpdate } from "@/lib/telegram/channel";
 import {
   allowedReportStatuses,
   callbackData,
@@ -20,22 +21,43 @@ import type { ServiceStatus } from "@/lib/admin/types";
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const BOOTSTRAP_SECRET = process.env.TELEGRAM_BOOTSTRAP_SECRET;
-const CHANNEL_ID = process.env.TELEGRAM_CHANNEL_ID ? Number(process.env.TELEGRAM_CHANNEL_ID) : null;
 
 function hasBootstrap(): boolean {
   return Boolean(BOOTSTRAP_SECRET && BOOTSTRAP_SECRET.length > 0);
 }
 
+type TgMessage = {
+  message_id: number;
+  from?: { id: number; is_bot?: boolean; first_name?: string };
+  chat: { id: number; type: string };
+  message_thread_id?: number;
+  is_automatic_forward?: boolean;
+  forward_from_chat?: { id: number };
+  forward_from_message_id?: number;
+  text?: string;
+};
+
 /**
- * Kirim ringkasan ke saluran (opsional, gagal tidak blokir).
+ * Post channel yang di-auto-forward ke grup diskusi membawa id post aslinya.
+ * Simpan grup + thread + id pesan supaya update berikutnya jadi komentar.
  */
-async function postToChannel(text: string): Promise<void> {
-  if (!CHANNEL_ID) return;
-  try {
-    await sendTelegramMessage({ chatId: CHANNEL_ID, text });
-  } catch {
-    // diam
-  }
+async function captureDiscussionThread(message: TgMessage): Promise<void> {
+  const channelChatId = message.forward_from_chat?.id;
+  const channelMessageId = message.forward_from_message_id;
+  if (!channelChatId || !channelMessageId) return;
+
+  const supabase = createSupabaseAdminClient();
+  const { error } = await supabase
+    .from("order_channel_posts")
+    .update({
+      discussion_chat_id: message.chat.id,
+      discussion_thread_id: message.message_thread_id ?? null,
+      discussion_message_id: message.message_id,
+    })
+    .eq("channel_chat_id", channelChatId)
+    .eq("channel_message_id", channelMessageId);
+
+  if (error) console.error("simpan grup diskusi gagal:", error);
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -52,12 +74,6 @@ export async function POST(request: Request): Promise<Response> {
     return new Response(null, { status: 200 });
   }
 
-  type TgMessage = {
-    message_id: number;
-    from?: { id: number; is_bot?: boolean; first_name?: string };
-    chat: { id: number; type: string };
-    text?: string;
-  };
   type TgCallbackQuery = {
     id: string;
     from: { id: number; is_bot?: boolean; first_name?: string };
@@ -73,8 +89,13 @@ export async function POST(request: Request): Promise<Response> {
   const update = body as TgUpdate;
   const updateId = update.update_id ?? 0;
 
-  // 2. Abaikan channel_post, edited_message, message bukan private
+  // 2. Abaikan channel_post, edited_message, message bukan private.
+  //    Auto-forward dari channel ke grup diskusi disimpan dulu sebagai peta.
   const message = update.message;
+  if (message?.is_automatic_forward) {
+    await captureDiscussionThread(message);
+    return new Response(null, { status: 200 });
+  }
   if (message) {
     if (message.chat.type !== "private") {
       return new Response(null, { status: 200 });
@@ -391,6 +412,21 @@ async function handlePendingNote(
   // /lewati = catatan kosong
   const publicNote = text === "/lewati" ? null : text.slice(0, 1000);
 
+  // Retry webhook dengan update_id sama: jangan tulis & komentari dua kali.
+  const { data: existingHistory } = await supabase
+    .from("service_status_history")
+    .select("id")
+    .eq("telegram_update_id", updateId)
+    .maybeSingle();
+  if (existingHistory) {
+    await supabase.from("telegram_pending").delete().eq("telegram_user_id", telegramUserId);
+    await sendTelegramMessage({
+      chatId: telegramUserId,
+      text: "Laporan ini sudah diproses sebelumnya.",
+    });
+    return;
+  }
+
   // Panggil RPC telegram_apply_order_status
   const { data, error } = await supabase.rpc("telegram_apply_order_status", {
     p_order_id: pending.order_id,
@@ -423,10 +459,13 @@ async function handlePendingNote(
     text: `Tersimpan: <code>${order?.ticket_number ?? pending.order_id}</code> → <b>${pending.status}</b>.`,
   });
 
-  // Kirim ringkasan ke saluran
+  // Komentar di bawah post order (order lama tanpa post → diam)
   if (order?.ticket_number) {
-    await postToChannel(
-      `UPDATE · ${order.ticket_number} · ${pending.status} · ${(publicNote ?? "-").replace(/[<>]/g, "")}`,
-    );
+    await postOrderUpdate({
+      orderId: pending.order_id,
+      ticket: order.ticket_number,
+      status: pending.status,
+      note: publicNote,
+    });
   }
 }

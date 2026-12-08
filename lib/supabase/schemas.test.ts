@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   deviceUpdateSchema,
+  invoiceReferralSchema,
+  referralCreateSchema,
+  referralUpdateSchema,
   galleryItemCreateSchema,
   galleryItemUpdateSchema,
   heroUpdateSchema,
@@ -27,6 +30,53 @@ describe("deviceUpdateSchema", () => {
       brand: "Asus",
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe("referral schemas", () => {
+  const validReferral = {
+    code: "  budi-10 ",
+    owner_name: "Budi",
+    description: null,
+    discount_type: "percent",
+    discount_value: 10,
+    starts_at: "2026-12-01T00:00:00Z",
+    ends_at: "2026-12-31T23:00:00Z",
+    is_active: true,
+  };
+
+  it("menormalkan kode dan menerima masa aktif berjam", () => {
+    const result = referralCreateSchema.safeParse(validReferral);
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.code).toBe("BUDI-10");
+  });
+
+  it("menolak diskon persen di atas 100 dan masa terbalik", () => {
+    expect(
+      referralCreateSchema.safeParse({ ...validReferral, discount_value: 101 })
+        .success,
+    ).toBe(false);
+    expect(
+      referralCreateSchema.safeParse({
+        ...validReferral,
+        ends_at: "2026-11-30T23:00:00Z",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("menolak PATCH yang mengubah diskon menjadi lebih dari 100%", () => {
+    expect(
+      referralUpdateSchema.safeParse({
+        discount_type: "percent",
+        discount_value: 101,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("kode untuk invoice dinormalkan ke huruf besar", () => {
+    const result = invoiceReferralSchema.safeParse({ code: " budi-10 " });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.code).toBe("BUDI-10");
   });
 });
 

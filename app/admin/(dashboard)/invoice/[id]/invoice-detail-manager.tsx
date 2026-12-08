@@ -104,6 +104,10 @@ export function InvoiceDetailManager({
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const [referralCode, setReferralCode] = useState("");
+  const [referralError, setReferralError] = useState<string | null>(null);
+  const [referralBusy, setReferralBusy] = useState(false);
+
   const remaining = invoice.total_amount - invoice.paid_amount;
   const isDraft = invoice.status === "draft";
   const isSent = invoice.status === "terkirim";
@@ -138,6 +142,42 @@ export function InvoiceDetailManager({
     setSettingsBusy(false);
     if (error) {
       setSettingsError(error);
+      return;
+    }
+    router.refresh();
+  }
+
+  async function applyReferral(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setReferralError(null);
+    setReferralBusy(true);
+
+    const result = await apiRequest<InvoiceDetail>(
+      `/api/admin/invoices/${invoice.id}/referral`,
+      { method: "POST", body: JSON.stringify({ code: referralCode.trim() }) },
+    );
+    setReferralBusy(false);
+
+    if (!result.ok) {
+      setReferralError(result.message);
+      return;
+    }
+    setReferralCode("");
+    router.refresh();
+  }
+
+  async function clearReferral() {
+    setReferralError(null);
+    setReferralBusy(true);
+
+    const result = await apiRequest<InvoiceDetail>(
+      `/api/admin/invoices/${invoice.id}/referral`,
+      { method: "DELETE" },
+    );
+    setReferralBusy(false);
+
+    if (!result.ok) {
+      setReferralError(result.message);
       return;
     }
     router.refresh();
@@ -893,6 +933,53 @@ export function InvoiceDetailManager({
                 </button>
               </FormActions>
             </form>
+
+            <div className="mt-4 border-t border-[color:var(--bjork-border)] pt-4">
+              <h3 className="text-[13px] font-semibold">Referral</h3>
+              {invoice.referral_code ? (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[13px] text-[color:var(--bjork-text)]">
+                    Kode aktif:{" "}
+                    <span className="font-mono font-semibold">
+                      {invoice.referral_code}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    className={buttonGhost}
+                    disabled={referralBusy}
+                    onClick={clearReferral}
+                  >
+                    {referralBusy ? "Memproses…" : "Lepas referral"}
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={applyReferral} className="mt-2 space-y-3">
+                  <Field
+                    label="Kode referral"
+                    hint="Diskon dihitung dari subtotal saat ini, bukan dihitung ulang bila item berubah."
+                  >
+                    <input
+                      className={inputClass}
+                      value={referralCode}
+                      onChange={(event) => setReferralCode(event.target.value)}
+                      placeholder="Contoh: BUDI-10"
+                      autoComplete="off"
+                    />
+                  </Field>
+                  <FormActions>
+                    <button
+                      type="submit"
+                      className={buttonPrimary}
+                      disabled={referralBusy || referralCode.trim().length === 0}
+                    >
+                      {referralBusy ? "Memproses…" : "Terapkan referral"}
+                    </button>
+                  </FormActions>
+                </form>
+              )}
+              <FormError message={referralError} />
+            </div>
           </Card>
         ) : (
           <Card>

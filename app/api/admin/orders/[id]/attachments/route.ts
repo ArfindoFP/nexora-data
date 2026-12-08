@@ -17,6 +17,7 @@ import {
 import { uuidParamSchema } from "@/lib/supabase/schemas";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ensureOrderPost } from "@/lib/telegram/channel";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -112,6 +113,13 @@ export async function POST(request: Request, context: Context) {
       .remove([path]);
     if (cleanupError) console.error("bersihkan foto gagal:", cleanupError);
     return dbErrorResponse(error) ?? jsonError("Gagal menyimpan foto", 400);
+  }
+
+  // Post unit dikirim saat foto pertama; gagal post tidak menggagalkan unggahan.
+  try {
+    await ensureOrderPost(orderId);
+  } catch (postError) {
+    console.error("post unit ke channel gagal:", postError);
   }
 
   return jsonOk(data, 201);

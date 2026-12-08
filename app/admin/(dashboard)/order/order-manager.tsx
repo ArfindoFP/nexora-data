@@ -41,6 +41,7 @@ import type {
   CustomerOption,
   Device,
   Order,
+  ReferralOption,
   ServiceStatus,
 } from "@/lib/admin/types";
 
@@ -94,6 +95,7 @@ export function OrderManager({
   total,
   customers,
   devices,
+  referrals,
   canDelete,
   canCreate,
   initialFilter = "all",
@@ -102,6 +104,7 @@ export function OrderManager({
   total: number;
   customers: CustomerOption[];
   devices: Device[];
+  referrals: ReferralOption[];
   canDelete: boolean;
   canCreate: boolean;
   initialFilter?: OrderFilter;
@@ -219,6 +222,13 @@ export function OrderManager({
         textValue(form.get("estimated_finish_at")),
       ),
       total_amount: parseRibuan(textValue(form.get("total_amount"))),
+      action_plan: emptyToNull(form.get("action_plan")),
+      device_password: emptyToNull(form.get("device_password")),
+      customer_note: emptyToNull(form.get("customer_note")),
+      pickup_scheduled_at: fromJakartaInput(
+        textValue(form.get("pickup_scheduled_at")),
+      ),
+      referral_code_id: textValue(form.get("referral_code_id")) || null,
       equipment: equipmentFromFormData(
         (name) => form.get(name),
         (name) => form.getAll(name),
@@ -444,6 +454,62 @@ export function OrderManager({
                   className={inputClass}
                 />
               </Field>
+
+              <Field label="Tindakan (opsional)" hint="Rencana perbaikan yang akan dikerjakan.">
+                <textarea
+                  name="action_plan"
+                  rows={2}
+                  maxLength={2000}
+                  className={inputClass}
+                />
+              </Field>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field
+                  label="Password perangkat (opsional)"
+                  hint="Disimpan untuk staf. Di post channel hanya tampil sebagai penanda."
+                >
+                  <input
+                    name="device_password"
+                    maxLength={200}
+                    autoComplete="off"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Jadwal pengambilan (opsional)">
+                  <input
+                    name="pickup_scheduled_at"
+                    type="datetime-local"
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Catatan pelanggan (opsional)">
+                <textarea
+                  name="customer_note"
+                  rows={2}
+                  maxLength={2000}
+                  className={inputClass}
+                />
+              </Field>
+
+              {referrals.length > 0 ? (
+                <Field label="Kode referral (opsional)">
+                  <select
+                    name="referral_code_id"
+                    className={inputClass}
+                    defaultValue=""
+                  >
+                    <option value="">Tanpa referral</option>
+                    {referrals.map((referral) => (
+                      <option key={referral.id} value={referral.id}>
+                        {referral.code}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
 
               <FormError message={error} />
 

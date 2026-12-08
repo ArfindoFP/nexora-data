@@ -27,6 +27,11 @@ describe("izin staf", () => {
     expect(PRESETS.teknisi.permissions.orders.manage).toBe(true);
   });
 
+  it("modul referral tersedia untuk preset admin operasional", () => {
+    expect(MODULES).toContain("referrals");
+    expect(PRESETS.operasional.permissions.referrals.manage).toBe(true);
+  });
+
   it("tanpa baris izin berarti semua tertutup", () => {
     const result = rowsToPermissions([]);
     for (const moduleKey of MODULES) {

@@ -197,6 +197,12 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 <span>-{formatRupiah(invoice.discount_amount)}</span>
               </div>
             ) : null}
+            {invoice.referral_code ? (
+              <div className="flex justify-between gap-2">
+                <span>Referral</span>
+                <span>{invoice.referral_code}</span>
+              </div>
+            ) : null}
             {invoice.pph21_enabled ? (
               <div className="flex justify-between gap-2">
                 <span>PPh Pasal 21 (2,5%)</span>

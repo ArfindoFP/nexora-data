@@ -143,6 +143,11 @@ export const orderCreateSchema = z.strictObject({
   estimated_finish_at: optionalTimestamp,
   total_amount: z.number().int().min(0).max(1_000_000_000_000).optional(),
   equipment: equipmentSchema.optional(),
+  action_plan: z.string().trim().max(2000).nullish(),
+  device_password: z.string().trim().max(200).nullish(),
+  customer_note: z.string().trim().max(2000).nullish(),
+  pickup_scheduled_at: optionalTimestamp,
+  referral_code_id: uuidSchema.nullish(),
 });
 
 export const orderUpdateSchema = z.strictObject({
@@ -152,6 +157,11 @@ export const orderUpdateSchema = z.strictObject({
   total_amount: z.number().int().min(0).max(1_000_000_000_000).optional(),
   assigned_technician_id: z.string().uuid().nullable().optional(),
   equipment: equipmentSchema.optional(),
+  action_plan: z.string().trim().max(2000).nullish(),
+  device_password: z.string().trim().max(200).nullish(),
+  customer_note: z.string().trim().max(2000).nullish(),
+  pickup_scheduled_at: optionalTimestamp,
+  referral_code_id: uuidSchema.nullish(),
 });
 
 export const orderStatusSchema = z.strictObject({
@@ -217,6 +227,57 @@ export const paymentUpdateSchema = z.strictObject({
   reference: z.string().trim().max(120).nullish(),
   paid_at: optionalTimestamp,
 });
+
+// ---------------------------------------------------------------------------
+// Kode referral
+// ---------------------------------------------------------------------------
+const referralCodeValue = z
+  .string()
+  .trim()
+  .min(2, "Kode minimal 2 karakter")
+  .max(40)
+  .regex(/^[A-Za-z0-9_-]+$/, "Kode hanya huruf, angka, _ dan -")
+  .transform((value) => value.toUpperCase());
+
+const referralFields = {
+  code: referralCodeValue,
+  owner_name: z.string().trim().max(120).nullish(),
+  description: z.string().trim().max(500).nullish(),
+  discount_type: z.enum(["percent", "amount"]),
+  discount_value: z.number().int().min(1).max(1_000_000_000_000),
+  starts_at: optionalTimestamp,
+  ends_at: optionalTimestamp,
+  is_active: z.boolean(),
+};
+
+export const referralCreateSchema = z
+  .strictObject(referralFields)
+  .refine(
+    (value) =>
+      value.discount_type !== "percent" || value.discount_value <= 100,
+    { path: ["discount_value"], message: "Diskon persen maksimal 100." },
+  )
+  .refine(
+    (value) => !value.starts_at || !value.ends_at || value.ends_at > value.starts_at,
+    { path: ["ends_at"], message: "Waktu selesai harus setelah waktu mulai." },
+  );
+
+export const referralUpdateSchema = z
+  .strictObject(referralFields)
+  .partial()
+  .refine(
+    (value) =>
+      value.discount_type !== "percent" ||
+      value.discount_value === undefined ||
+      value.discount_value <= 100,
+    { path: ["discount_value"], message: "Diskon persen maksimal 100." },
+  )
+  .refine(
+    (value) => !value.starts_at || !value.ends_at || value.ends_at > value.starts_at,
+    { path: ["ends_at"], message: "Waktu selesai harus setelah waktu mulai." },
+  );
+
+export const invoiceReferralSchema = z.strictObject({ code: referralCodeValue });
 
 // ---------------------------------------------------------------------------
 // Staf

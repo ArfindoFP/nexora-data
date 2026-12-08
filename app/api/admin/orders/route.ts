@@ -1,4 +1,5 @@
 import { canCreateOrders } from "@/lib/admin/order-access";
+import { referralIsActive } from "@/lib/admin/referral";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody, parseQuery } from "@/lib/supabase/http";
 import { orderCreateSchema, ordersQuerySchema } from "@/lib/supabase/schemas";
@@ -52,6 +53,24 @@ export async function POST(request: Request) {
   if ("error" in body) return body.error;
 
   const supabase = await createSupabaseServerClient();
+
+  if (body.data.referral_code_id) {
+    const { data: referral } = await supabase
+      .from("referral_codes")
+      .select("is_active, starts_at, ends_at, discount_type, discount_value")
+      .eq("id", body.data.referral_code_id)
+      .maybeSingle<{
+        is_active: boolean;
+        starts_at: string | null;
+        ends_at: string | null;
+        discount_type: "percent" | "amount";
+        discount_value: number;
+      }>();
+    if (!referral || !referralIsActive(referral)) {
+      return jsonError("Kode referral tidak ditemukan atau tidak berlaku.", 422);
+    }
+  }
+
   const { data, error } = await supabase
     .from("service_orders")
     .insert(body.data)

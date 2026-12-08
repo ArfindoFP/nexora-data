@@ -16,6 +16,7 @@ export const MODULES = [
   "warranties",
   "testimonials",
   "content",
+  "referrals",
 ] as const;
 
 export type Module = (typeof MODULES)[number];
@@ -32,6 +33,7 @@ export const MODULE_LABELS: Record<Module, string> = {
   warranties: "Garansi",
   testimonials: "Testimoni",
   content: "Konten",
+  referrals: "Referral",
 };
 
 export const MODULE_PATHS: Record<Module, string> = {
@@ -46,6 +48,7 @@ export const MODULE_PATHS: Record<Module, string> = {
   warranties: "/admin/garansi",
   testimonials: "/admin/testimoni",
   content: "/admin/konten",
+  referrals: "/admin/referral",
 };
 
 export type PermissionAction = "view" | "manage" | "delete";
@@ -143,6 +146,7 @@ export const PRESETS: Record<
       warranties: { manage: true },
       testimonials: { manage: true },
       content: { manage: true },
+      referrals: { manage: true },
     }),
   },
 };

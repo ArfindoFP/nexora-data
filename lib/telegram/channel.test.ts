@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+
+import { buildOrderCaption, maskPhone, type OrderPostData } from "./channel";
+
+function base(overrides: Partial<OrderPostData> = {}): OrderPostData {
+  return {
+    ticket_number: "NXD-2612-006-ABCD",
+    complaint: "Layar berkedip",
+    action_plan: null,
+    customer_note: null,
+    pickup_scheduled_at: null,
+    equipment: null,
+    has_password: false,
+    referral_code: null,
+    customer_name: "Budi",
+    customer_phone: "081234567849",
+    device_type: "laptop",
+    device_brand: "Asus",
+    device_model: "X441",
+    ...overrides,
+  };
+}
+
+describe("maskPhone", () => {
+  it("menyisakan 4 digit depan dan 2 digit belakang", () => {
+    expect(maskPhone("081234567849")).toBe("0812******49");
+  });
+
+  it("null bila kosong", () => {
+    expect(maskPhone(null)).toBeNull();
+  });
+});
+
+describe("buildOrderCaption", () => {
+  it("menghilangkan baris field opsional yang kosong", () => {
+    const caption = buildOrderCaption(base());
+    expect(caption).toContain("No. Tiket: NXD-2612-006-ABCD");
+    expect(caption).toContain("Unit: Laptop · Asus X441");
+    expect(caption).not.toContain("Tindakan:");
+    expect(caption).not.toContain("Catatan:");
+    expect(caption).not.toContain("Referral:");
+    expect(caption).not.toContain("Pengambilan:");
+  });
+
+  it("menampilkan password sebagai penanda, bukan isi", () => {
+    const caption = buildOrderCaption(base({ has_password: true }));
+    expect(caption).toContain("Password: ada (dashboard)");
+    expect(caption).not.toContain("123456");
+  });
+
+  it("menampilkan field opsional yang terisi", () => {
+    const caption = buildOrderCaption(
+      base({
+        action_plan: "Ganti LCD",
+        customer_note: "Titip sampai Sabtu",
+        referral_code: "BUDI10",
+        equipment: [{ label: "Charger" }, { label: "Tas" }],
+      }),
+    );
+    expect(caption).toContain("Tindakan: Ganti LCD");
+    expect(caption).toContain("Kelengkapan: Charger, Tas");
+    expect(caption).toContain("Catatan: Titip sampai Sabtu");
+    expect(caption).toContain("Referral: BUDI10");
+  });
+
+  it("memotong caption panjang sampai batas 1024 karakter", () => {
+    const caption = buildOrderCaption(
+      base({
+        customer_note: "catatan ".repeat(300),
+        complaint: "keluhan ".repeat(300),
+      }),
+    );
+    expect(caption.length).toBeLessThanOrEqual(1024);
+  });
+
+  it("meng-escape karakter HTML dari input pelanggan", () => {
+    const caption = buildOrderCaption(
+      base({ customer_name: "Budi <script> & Co" }),
+    );
+    expect(caption).toContain("Budi &lt;script&gt; &amp; Co");
+    expect(caption).not.toContain("<script>");
+  });
+});

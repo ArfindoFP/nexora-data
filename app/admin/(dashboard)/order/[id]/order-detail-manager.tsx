@@ -35,6 +35,7 @@ import {
 import type {
   InvoiceStatus,
   Order,
+  ReferralOption,
   ServiceStatus,
   Warranty,
 } from "@/lib/admin/types";
@@ -69,6 +70,7 @@ export function OrderDetailManager({
   invoiceStatus,
   canAssign,
   technicians,
+  referrals,
 }: {
   order: Order;
   warranty?: WarrantyCard | null;
@@ -79,6 +81,7 @@ export function OrderDetailManager({
   invoiceStatus: InvoiceStatus | null;
   canAssign: boolean;
   technicians: { id: string; full_name: string }[];
+  referrals: ReferralOption[];
 }) {
   const router = useRouter();
   const equipmentFormRef = useRef<HTMLFormElement>(null);
@@ -107,6 +110,11 @@ export function OrderDetailManager({
   const [requestBusy, setRequestBusy] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [rejectBusy, setRejectBusy] = useState(false);
+
+  const [channelBusy, setChannelBusy] = useState(false);
+  const [channelPosted, setChannelPosted] = useState(false);
+  const [channelError, setChannelError] = useState<string | null>(null);
+  const [channelInfo, setChannelInfo] = useState<string | null>(null);
 
   const options = nextOrderStatuses(order.status).filter(
     (status) => status !== "diambil" || canAssign,
@@ -257,6 +265,25 @@ export function OrderDetailManager({
     router.refresh();
   }
 
+  async function handleChannelPost() {
+    setChannelBusy(true);
+    setChannelError(null);
+    setChannelInfo(null);
+
+    const result = await apiRequest<{ status: string }>(
+      `/api/admin/orders/${order.id}/channel-post`,
+      { method: "POST" },
+    );
+
+    setChannelBusy(false);
+    if (!result.ok) {
+      setChannelError(result.message);
+      return;
+    }
+    setChannelPosted(true);
+    setChannelInfo("Postingan unit terkirim ke channel.");
+  }
+
   async function handleEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editOpen) return;
@@ -274,6 +301,13 @@ export function OrderDetailManager({
           total_amount: parseRibuan(textValue(form.get("total_amount"))),
           assigned_technician_id:
             textValue(form.get("assigned_technician_id")) || null,
+          action_plan: emptyToNull(form.get("action_plan")),
+          device_password: emptyToNull(form.get("device_password")),
+          customer_note: emptyToNull(form.get("customer_note")),
+          pickup_scheduled_at: fromJakartaInput(
+            textValue(form.get("pickup_scheduled_at")),
+          ),
+          referral_code_id: textValue(form.get("referral_code_id")) || null,
           equipment: equipmentFromFormData(
             (name) => form.get(name),
             (name) => form.getAll(name),
@@ -639,9 +673,111 @@ export function OrderDetailManager({
               ) : null}
 
               {canAssign ? (
+                <Field label="Tindakan (opsional)" hint="Rencana perbaikan yang akan dikerjakan.">
+                  <textarea
+                    name="action_plan"
+                    className={inputClass}
+                    rows={2}
+                    maxLength={2000}
+                    defaultValue={order.action_plan ?? ""}
+                  />
+                </Field>
+              ) : null}
+
+              {canAssign ? (
+                <Field
+                  label="Password perangkat (opsional)"
+                  hint="Disimpan untuk staf. Di post channel hanya tampil sebagai penanda."
+                >
+                  <input
+                    name="device_password"
+                    className={inputClass}
+                    maxLength={200}
+                    autoComplete="off"
+                    defaultValue={order.device_password ?? ""}
+                  />
+                </Field>
+              ) : null}
+
+              {canAssign ? (
+                <Field label="Jadwal pengambilan (opsional)">
+                  <input
+                    name="pickup_scheduled_at"
+                    type="datetime-local"
+                    className={inputClass}
+                    defaultValue={toJakartaInput(order.pickup_scheduled_at)}
+                  />
+                </Field>
+              ) : null}
+
+              {canAssign ? (
+                <Field label="Catatan pelanggan (opsional)">
+                  <textarea
+                    name="customer_note"
+                    className={inputClass}
+                    rows={2}
+                    maxLength={2000}
+                    defaultValue={order.customer_note ?? ""}
+                  />
+                </Field>
+              ) : null}
+
+              {canAssign ? (
+                <Field label="Kode referral (opsional)">
+                  <select
+                    name="referral_code_id"
+                    className={inputClass}
+                    defaultValue={order.referral_code_id ?? ""}
+                  >
+                    <option value="">Tanpa referral</option>
+                    {order.referral_code_id &&
+                    order.referral &&
+                    !referrals.some((item) => item.id === order.referral_code_id) ? (
+                      <option value={order.referral_code_id}>
+                        {order.referral.code} (tidak berlaku)
+                      </option>
+                    ) : null}
+                    {referrals.map((referral) => (
+                      <option key={referral.id} value={referral.id}>
+                        {referral.code}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+
+              {canAssign ? (
                 <EquipmentField initial={order.equipment ?? []} showReturned />
               ) : null}
             </fieldset>
+
+            {canAssign ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-[12px] text-[color:var(--bjork-text-muted)]">
+                  {channelPosted
+                    ? "Post unit sudah tercatat."
+                    : "Kirim ringkasan order ke channel. Post yang sudah ada tidak akan dibuat ulang."}
+                </p>
+                <button
+                  type="button"
+                  className={buttonGhost}
+                  disabled={channelBusy || channelPosted}
+                  onClick={handleChannelPost}
+                >
+                  {channelBusy
+                    ? "Mengirim…"
+                    : channelPosted
+                      ? "Sudah terkirim"
+                      : "Kirim ke channel"}
+                </button>
+                <FormError message={channelError} />
+                {channelInfo ? (
+                  <p role="status" className="text-xs text-[color:var(--blk-success)]">
+                    {channelInfo}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <FormError message={editError} />
 

@@ -4,6 +4,7 @@ import {
   canCreateOrders,
   orderFieldAllowed,
 } from "@/lib/admin/order-access";
+import { referralIsActive } from "@/lib/admin/referral";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
 import { orderUpdateSchema, uuidParamSchema } from "@/lib/supabase/schemas";
@@ -74,6 +75,23 @@ export async function PATCH(request: Request, context: Context) {
   );
   if (forbiddenFields.length > 0) {
     return jsonError("Field tidak boleh diubah untuk role ini.", 403);
+  }
+
+  if (body.data.referral_code_id) {
+    const { data: referral } = await supabase
+      .from("referral_codes")
+      .select("is_active, starts_at, ends_at, discount_type, discount_value")
+      .eq("id", body.data.referral_code_id)
+      .maybeSingle<{
+        is_active: boolean;
+        starts_at: string | null;
+        ends_at: string | null;
+        discount_type: "percent" | "amount";
+        discount_value: number;
+      }>();
+    if (!referral || !referralIsActive(referral)) {
+      return jsonError("Kode referral tidak ditemukan atau tidak berlaku.", 422);
+    }
   }
 
   const { data, error } = await supabase

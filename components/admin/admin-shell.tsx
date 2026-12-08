@@ -14,6 +14,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Percent,
   Smartphone,
   ShieldCheck,
   Tags,
@@ -84,6 +85,7 @@ const NAV: NavGroup[] = [
     items: [
       { href: "/admin/invoice", label: "Invoice", icon: FileText, module: "invoices" },
       { href: "/admin/tarif", label: "Tarif", icon: Tags, module: "rates" },
+      { href: "/admin/referral", label: "Referral", icon: Percent, module: "referrals" },
       { href: "/admin/sparepart", label: "Sparepart", icon: Package, module: "spareparts" },
       { href: "/admin/garansi", label: "Garansi", icon: ShieldCheck, module: "warranties" },
     ],

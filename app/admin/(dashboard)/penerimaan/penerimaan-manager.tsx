@@ -28,6 +28,7 @@ import type {
   Device,
   DeviceType,
   Order,
+  ReferralOption,
 } from "@/lib/admin/types";
 import { cn } from "@/lib/cn";
 
@@ -49,9 +50,11 @@ function StepTitle({ step, title }: { step: number; title: string }) {
 export function PenerimaanManager({
   customers: initialCustomers,
   devices: initialDevices,
+  referrals,
 }: {
   customers: CustomerOption[];
   devices: Device[];
+  referrals: ReferralOption[];
 }) {
   const [customers, setCustomers] = useState(initialCustomers);
   const [devices, setDevices] = useState(initialDevices);
@@ -170,6 +173,13 @@ export function PenerimaanManager({
           textValue(form.get("estimated_finish_at")),
         ),
         total_amount: parseRibuan(textValue(form.get("total_amount"))),
+        action_plan: emptyToNull(form.get("action_plan")),
+        device_password: emptyToNull(form.get("device_password")),
+        customer_note: emptyToNull(form.get("customer_note")),
+        pickup_scheduled_at: fromJakartaInput(
+          textValue(form.get("pickup_scheduled_at")),
+        ),
+        referral_code_id: textValue(form.get("referral_code_id")) || null,
         equipment: equipmentFromFormData(
           (name) => form.get(name),
           (name) => form.getAll(name),
@@ -446,6 +456,60 @@ export function PenerimaanManager({
                 className={inputClass}
               />
             </Field>
+
+            <Field label="Tindakan (opsional)" hint="Rencana perbaikan yang akan dikerjakan.">
+              <textarea
+                name="action_plan"
+                rows={2}
+                maxLength={2000}
+                placeholder="Contoh: ganti LCD dan cek konektor."
+                className={inputClass}
+              />
+            </Field>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Password perangkat (opsional)"
+                hint="Disimpan untuk staf. Di post channel hanya tampil sebagai penanda."
+              >
+                <input
+                  name="device_password"
+                  maxLength={200}
+                  autoComplete="off"
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Jadwal pengambilan (opsional)">
+                <input
+                  name="pickup_scheduled_at"
+                  type="datetime-local"
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+
+            <Field label="Catatan pelanggan (opsional)">
+              <textarea
+                name="customer_note"
+                rows={2}
+                maxLength={2000}
+                placeholder="Contoh: titip sampai Sabtu."
+                className={inputClass}
+              />
+            </Field>
+
+            {referrals.length > 0 ? (
+              <Field label="Kode referral (opsional)">
+                <select name="referral_code_id" className={inputClass} defaultValue="">
+                  <option value="">Tanpa referral</option>
+                  {referrals.map((referral) => (
+                    <option key={referral.id} value={referral.id}>
+                      {referral.code}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
 
             <EquipmentField initial={[]} />
 

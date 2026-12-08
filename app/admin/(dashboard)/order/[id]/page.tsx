@@ -16,11 +16,14 @@ import {
   serviceStatusLabels,
 } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
+import { referralIsActive } from "@/lib/admin/referral";
 import type {
   InvoiceStatus,
   Order,
   OrderAttachment,
   OrderHistory,
+  Referral,
+  ReferralOption,
 } from "@/lib/admin/types";
 import type { WarrantyCard } from "@/lib/admin/whatsapp";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -42,7 +45,7 @@ export default async function OrderDetailPage({ params }: Context) {
   const { data: orderData } = await supabase
     .from("service_orders")
     .select(
-      "*, customer:customers(*), device:devices(*), technician:profiles!assigned_technician_id(full_name), cancel_requester:profiles!cancel_requested_by(full_name)",
+      "*, customer:customers(*), device:devices(*), technician:profiles!assigned_technician_id(full_name), cancel_requester:profiles!cancel_requested_by(full_name), referral:referral_codes(code)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -51,7 +54,7 @@ export default async function OrderDetailPage({ params }: Context) {
 
   const order = orderData as Order;
 
-    const [historyResult, invoiceResult] = await Promise.all([
+  const [historyResult, invoiceResult] = await Promise.all([
     supabase
       .from("service_status_history")
       .select("*, staff:profiles(full_name)")
@@ -82,7 +85,7 @@ export default async function OrderDetailPage({ params }: Context) {
     warranty = (warrantyResult.data ?? null) as WarrantyCard | null;
   }
 
-const canAssign = session.role !== "teknisi";
+  const canAssign = session.role !== "teknisi";
   const canManageOrders = can(session.permissions, "orders", "manage");
   const canUpload =
     canManageOrders &&
@@ -127,6 +130,23 @@ const canAssign = session.role !== "teknisi";
           .eq("is_active", true)
           .order("full_name", { ascending: true })
       ).data ?? [])
+    : [];
+
+  const referrals: ReferralOption[] = canAssign
+    ? ((
+        await supabase
+          .from("referral_codes")
+          .select(
+            "id, code, is_active, starts_at, ends_at, discount_type, discount_value",
+          )
+          .order("code", { ascending: true })
+          .limit(200)
+      ).data ?? [])
+        .filter((referral) => referralIsActive(referral as Referral))
+        .map((referral) => ({
+          id: (referral as Referral).id,
+          code: (referral as Referral).code,
+        }))
     : [];
 
   return (
@@ -330,6 +350,7 @@ const canAssign = session.role !== "teknisi";
           invoiceStatus={invoice?.status ?? null}
           canAssign={canAssign}
           technicians={technicians}
+          referrals={referrals}
         />
       </div>
     </>

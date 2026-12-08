@@ -85,6 +85,11 @@ export type Order = {
   device_id: string;
   complaint: string;
   diagnosis: string | null;
+  action_plan: string | null;
+  device_password: string | null;
+  customer_note: string | null;
+  pickup_scheduled_at: string | null;
+  referral_code_id: string | null;
   status: ServiceStatus;
   estimated_finish_at: string | null;
   total_amount: number;
@@ -107,6 +112,7 @@ export type Order = {
     serial_number?: string | null;
     notes?: string | null;
   } | null;
+  referral?: { code: string } | null;
   technician?: { full_name: string } | null;
   cancel_requester?: { full_name: string } | null;
 };
@@ -136,6 +142,7 @@ export type Invoice = {
   status: InvoiceStatus;
   subtotal: number;
   discount_amount: number;
+  referral_code: string | null;
   pph21_amount: number;
   pph21_enabled: boolean;
   total_amount: number;
@@ -244,6 +251,25 @@ export type OrderOption = {
   ticket_number: string;
   customer?: { full_name: string } | null;
 };
+
+export type ReferralDiscountType = "percent" | "amount";
+
+export type Referral = {
+  id: string;
+  code: string;
+  owner_name: string | null;
+  description: string | null;
+  discount_type: ReferralDiscountType;
+  discount_value: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  order_count?: number;
+};
+
+export type ReferralOption = { id: string; code: string };
 
 export type RateKind = "keluhan" | "tabel";
 
