@@ -74,7 +74,10 @@ export async function sendTelegramMessage(input: {
     chat_id: input.chatId,
     text: input.text,
     reply_markup: input.replyMarkup ?? undefined,
-    reply_to_message_id: input.replyToMessageId ?? undefined,
+    reply_parameters:
+      input.replyToMessageId !== undefined
+        ? { message_id: input.replyToMessageId, allow_sending_without_reply: true }
+        : undefined,
     message_thread_id: input.messageThreadId ?? undefined,
     parse_mode: "HTML",
   });
@@ -88,12 +91,19 @@ export async function sendTelegramPhoto(input: {
   chatId: number;
   photoUrl: string;
   caption: string;
+  replyToMessageId?: number;
+  messageThreadId?: number;
 }): Promise<number | null> {
   return callMessageMethod("sendPhoto", {
     chat_id: input.chatId,
     photo: input.photoUrl,
     caption: input.caption,
     parse_mode: "HTML",
+    reply_parameters:
+      input.replyToMessageId !== undefined
+        ? { message_id: input.replyToMessageId, allow_sending_without_reply: true }
+        : undefined,
+    message_thread_id: input.messageThreadId ?? undefined,
   });
 }
 
@@ -104,6 +114,8 @@ export async function sendTelegramPhoto(input: {
 export async function sendTelegramMediaGroup(input: {
   chatId: number;
   items: { photoUrl: string; caption?: string }[];
+  replyToMessageId?: number;
+  messageThreadId?: number;
 }): Promise<number | null> {
   const result = await callMethod("sendMediaGroup", {
     chat_id: input.chatId,
@@ -113,8 +125,66 @@ export async function sendTelegramMediaGroup(input: {
       caption: item.caption,
       parse_mode: item.caption ? "HTML" : undefined,
     })),
+    reply_parameters:
+      input.replyToMessageId !== undefined
+        ? { message_id: input.replyToMessageId, allow_sending_without_reply: true }
+        : undefined,
+    message_thread_id: input.messageThreadId ?? undefined,
   });
   return Array.isArray(result) ? messageId(result[0]) : null;
+}
+
+/** Lokasi berkas Telegram, atau null bila gagal. */
+export async function getTelegramFile(fileId: string): Promise<{
+  filePath: string;
+  fileSize: number | null;
+} | null> {
+  const result = (await callMethod("getFile", { file_id: fileId })) as {
+    file_path?: unknown;
+    file_size?: unknown;
+  } | null;
+  const filePath = result?.file_path;
+  if (typeof filePath !== "string" || !filePath) return null;
+  return {
+    filePath,
+    fileSize: typeof result?.file_size === "number" ? result.file_size : null,
+  };
+}
+
+/** Unduh isi berkas Telegram. Null bila gagal. */
+export async function downloadTelegramFile(
+  filePath: string,
+): Promise<Buffer | null> {
+  try {
+    const res = await fetch(
+      `https://api.telegram.org/file/bot${getBotToken()}/${filePath}`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) {
+      console.error("unduh berkas Telegram gagal:", res.status);
+      return null;
+    }
+    return Buffer.from(await res.arrayBuffer());
+  } catch (e) {
+    console.error("unduh berkas Telegram exception:", e);
+    return null;
+  }
+}
+
+/** Ubah teks/keyboard pesan bot (dipakai toggle QC). */
+export async function editTelegramMessage(input: {
+  chatId: number;
+  messageId: number;
+  text: string;
+  replyMarkup?: unknown;
+}): Promise<void> {
+  await callMethod("editMessageText", {
+    chat_id: input.chatId,
+    message_id: input.messageId,
+    text: input.text,
+    parse_mode: "HTML",
+    reply_markup: input.replyMarkup ?? undefined,
+  });
 }
 
 /**

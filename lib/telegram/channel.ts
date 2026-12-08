@@ -286,6 +286,7 @@ export async function postOrderUpdate(input: {
   ticket: string;
   status: ServiceStatus;
   note: string | null;
+  photoUrls?: string[];
 }): Promise<void> {
   const supabase = createSupabaseAdminClient();
 
@@ -310,10 +311,22 @@ export async function postOrderUpdate(input: {
   ];
   if (input.note) lines.push(`Catatan: ${escapeHtml(input.note)}`);
 
-  await sendTelegramMessage({
+  const reply = {
     chatId: mapping.discussion_chat_id,
-    text: lines.join("\n"),
     replyToMessageId: mapping.discussion_message_id,
     messageThreadId: mapping.discussion_thread_id ?? undefined,
-  });
+  };
+
+  const media = buildChannelMedia(lines.join("\n"), input.photoUrls ?? []);
+  if (media.kind === "album") {
+    await sendTelegramMediaGroup({ ...reply, items: media.items });
+  } else if (media.kind === "photo") {
+    await sendTelegramPhoto({
+      ...reply,
+      photoUrl: media.photoUrl,
+      caption: media.caption,
+    });
+  } else {
+    await sendTelegramMessage({ ...reply, text: media.text });
+  }
 }
