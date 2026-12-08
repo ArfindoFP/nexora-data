@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildOrderCaption, maskPhone, type OrderPostData } from "./channel";
+import {
+  buildChannelMedia,
+  buildOrderCaption,
+  maskPhone,
+  type OrderPostData,
+} from "./channel";
 
 function base(overrides: Partial<OrderPostData> = {}): OrderPostData {
   return {
@@ -28,6 +33,40 @@ describe("maskPhone", () => {
 
   it("null bila kosong", () => {
     expect(maskPhone(null)).toBeNull();
+  });
+});
+
+describe("buildChannelMedia", () => {
+  it("tanpa foto mengirim teks caption", () => {
+    expect(buildChannelMedia("caption", [])).toEqual({
+      kind: "text",
+      text: "caption",
+    });
+  });
+
+  it("satu foto dikirim sebagai foto", () => {
+    expect(buildChannelMedia("caption", ["a"])).toEqual({
+      kind: "photo",
+      photoUrl: "a",
+      caption: "caption",
+    });
+  });
+
+  it("beberapa foto jadi album dengan caption hanya di item pertama", () => {
+    const media = buildChannelMedia("caption", ["a", "b", "c"]);
+    expect(media.kind).toBe("album");
+    if (media.kind !== "album") return;
+    expect(media.items).toEqual([
+      { photoUrl: "a", caption: "caption" },
+      { photoUrl: "b" },
+      { photoUrl: "c" },
+    ]);
+  });
+
+  it("memotong album di 10 foto", () => {
+    const urls = Array.from({ length: 12 }, (_, index) => `f${index}`);
+    const media = buildChannelMedia("caption", urls);
+    expect(media.kind === "album" ? media.items.length : 0).toBe(10);
   });
 });
 

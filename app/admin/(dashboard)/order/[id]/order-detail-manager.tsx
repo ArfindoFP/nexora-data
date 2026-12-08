@@ -70,6 +70,7 @@ export function OrderDetailManager({
   invoiceStatus,
   canAssign,
   channelPosted,
+  beforePhotoCount,
   technicians,
   referrals,
 }: {
@@ -82,6 +83,7 @@ export function OrderDetailManager({
   invoiceStatus: InvoiceStatus | null;
   canAssign: boolean;
   channelPosted: boolean;
+  beforePhotoCount: number;
   technicians: { id: string; full_name: string }[];
   referrals: ReferralOption[];
 }) {
@@ -114,9 +116,11 @@ export function OrderDetailManager({
   const [rejectBusy, setRejectBusy] = useState(false);
 
   const [channelBusy, setChannelBusy] = useState(false);
+  const [channelConfirm, setChannelConfirm] = useState(false);
   const [posted, setPosted] = useState(channelPosted);
   const [channelError, setChannelError] = useState<string | null>(null);
   const [channelInfo, setChannelInfo] = useState<string | null>(null);
+  const hasBeforePhoto = beforePhotoCount > 0;
 
   const options = nextOrderStatuses(order.status).filter(
     (status) => status !== "diambil" || canAssign,
@@ -278,6 +282,7 @@ export function OrderDetailManager({
     );
 
     setChannelBusy(false);
+    setChannelConfirm(false);
     if (!result.ok) {
       setChannelError(result.message);
       return;
@@ -757,20 +762,28 @@ export function OrderDetailManager({
               <div className="mt-3 space-y-2">
                 <p className="text-[12px] text-[color:var(--bjork-text-muted)]">
                   {posted
-                    ? "Post unit sudah tercatat."
-                    : "Kirim ringkasan order ke channel. Post yang sudah ada tidak akan dibuat ulang."}
+                    ? "Post sudah ada di channel."
+                    : !hasBeforePhoto
+                      ? "Unggah minimal 1 foto before dulu."
+                      : beforePhotoCount === 1
+                        ? "1 foto before akan dikirim ke channel."
+                        : `${beforePhotoCount} foto before akan dikirim sebagai album.`}
                 </p>
                 <button
                   type="button"
                   className={buttonGhost}
-                  disabled={channelBusy || posted}
-                  onClick={handleChannelPost}
+                  disabled={channelBusy || posted || !hasBeforePhoto}
+                  onClick={() => {
+                    setChannelError(null);
+                    setChannelInfo(null);
+                    setChannelConfirm(true);
+                  }}
                 >
                   {channelBusy
                     ? "Mengirim…"
                     : posted
-                      ? "Sudah terkirim"
-                      : "Kirim ke channel"}
+                      ? "Sudah diposting"
+                      : "Posting ke Telegram"}
                 </button>
                 <FormError message={channelError} />
                 {channelInfo ? (
@@ -1104,6 +1117,19 @@ export function OrderDetailManager({
           </p>
         ) : null}
       </ConfirmDialog>
+
+      <ConfirmDialog
+        open={channelConfirm}
+        title={`Posting order ${order.ticket_number} ke Telegram?`}
+        description={`${beforePhotoCount} foto before dikirim ke channel publik. Post yang sudah terkirim tidak bisa diedit dari dashboard.`}
+        confirmLabel="Posting sekarang"
+        busy={channelBusy}
+        onClose={() => {
+          if (channelBusy) return;
+          setChannelConfirm(false);
+        }}
+        onConfirm={handleChannelPost}
+      />
 
       <ConfirmDialog
         open={deleteOpen}

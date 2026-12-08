@@ -17,13 +17,13 @@ function baseUrl(): string {
 }
 
 /**
- * Panggil method Bot API dan kembalikan message_id bila ada.
+ * Panggil method Bot API dan kembalikan `result` mentah.
  * Gagal di-log saja, tidak dilempar ke pemanggil.
  */
-async function callMessageMethod(
+async function callMethod(
   method: string,
   payload: Record<string, unknown>,
-): Promise<number | null> {
+): Promise<unknown> {
   try {
     const res = await fetch(`${baseUrl()}/${method}`, {
       method: "POST",
@@ -37,13 +37,26 @@ async function callMessageMethod(
       return null;
     }
     const body = (await res.json().catch(() => null)) as {
-      result?: { message_id?: number };
+      result?: unknown;
     } | null;
-    return body?.result?.message_id ?? null;
+    return body?.result ?? null;
   } catch (e) {
     console.error(`${method} exception:`, e);
     return null;
   }
+}
+
+function messageId(result: unknown): number | null {
+  const value = (result as { message_id?: unknown } | null)?.message_id;
+  return typeof value === "number" ? value : null;
+}
+
+/** Panggil method yang mengembalikan satu message. */
+async function callMessageMethod(
+  method: string,
+  payload: Record<string, unknown>,
+): Promise<number | null> {
+  return messageId(await callMethod(method, payload));
 }
 
 /**
@@ -82,6 +95,26 @@ export async function sendTelegramPhoto(input: {
     caption: input.caption,
     parse_mode: "HTML",
   });
+}
+
+/**
+ * Kirim album foto dengan caption di item pertama.
+ * Mengembalikan message_id item pertama (dipakai untuk komentar), atau null.
+ */
+export async function sendTelegramMediaGroup(input: {
+  chatId: number;
+  items: { photoUrl: string; caption?: string }[];
+}): Promise<number | null> {
+  const result = await callMethod("sendMediaGroup", {
+    chat_id: input.chatId,
+    media: input.items.map((item) => ({
+      type: "photo",
+      media: item.photoUrl,
+      caption: item.caption,
+      parse_mode: item.caption ? "HTML" : undefined,
+    })),
+  });
+  return Array.isArray(result) ? messageId(result[0]) : null;
 }
 
 /**

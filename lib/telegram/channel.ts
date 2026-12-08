@@ -3,14 +3,18 @@
  * Semua pengiriman best-effort: kegagalan hanya di-log, tidak melempar.
  */
 
-import { ATTACHMENT_BUCKET } from "@/lib/admin/attachments";
+import { ATTACHMENT_BUCKET, MAX_ATTACHMENTS_PER_KIND } from "@/lib/admin/attachments";
 import type { EquipmentItem } from "@/lib/admin/equipment";
 import { deviceTypeLabels, serviceStatusLabels } from "@/lib/admin/format";
 import type { DeviceType, ServiceStatus } from "@/lib/admin/types";
 import { trackingUrl } from "@/lib/site";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
-import { sendTelegramMessage, sendTelegramPhoto } from "./api";
+import {
+  sendTelegramMediaGroup,
+  sendTelegramMessage,
+  sendTelegramPhoto,
+} from "./api";
 
 const MAX_CAPTION = 1024;
 const LONG_FIELDS = ["Catatan", "Keluhan", "Tindakan"] as const;
@@ -121,13 +125,41 @@ type RawOrder = {
   referral: { code: string } | null;
 };
 
+export type ChannelMedia =
+  | { kind: "text"; text: string }
+  | { kind: "photo"; photoUrl: string; caption: string }
+  | { kind: "album"; items: { photoUrl: string; caption?: string }[] };
+
+const MAX_ALBUM = 10;
+
+/**
+ * Bentuk kiriman channel dari foto: tanpa foto → teks, 1 foto → foto,
+ * lebih dari 1 → album dengan caption hanya di item pertama.
+ */
+export function buildChannelMedia(
+  caption: string,
+  photoUrls: string[],
+): ChannelMedia {
+  const urls = photoUrls.slice(0, MAX_ALBUM);
+  if (urls.length === 0) return { kind: "text", text: caption };
+  if (urls.length === 1) {
+    return { kind: "photo", photoUrl: urls[0], caption };
+  }
+  return {
+    kind: "album",
+    items: urls.map((photoUrl, index) =>
+      index === 0 ? { photoUrl, caption } : { photoUrl },
+    ),
+  };
+}
+
 /**
  * Pastikan order punya tepat satu post channel.
  * Klaim baris dulu (PK order_id), baru kirim, supaya tidak ada post ganda.
  */
 export async function ensureOrderPost(
   orderId: string,
-): Promise<"posted" | "exists" | "skipped" | "failed"> {
+): Promise<"posted" | "exists" | "skipped" | "no-photo" | "failed"> {
   const rawChannelId = process.env.TELEGRAM_CHANNEL_ID;
   if (!rawChannelId) return "skipped";
   const channelId = Number(rawChannelId);
@@ -150,6 +182,37 @@ export async function ensureOrderPost(
   }
   if (!claim) return "exists";
 
+  const { data: attachments } = await supabase
+    .from("service_attachments")
+    .select("storage_path")
+    .eq("order_id", orderId)
+    .eq("kind", "before")
+    .order("created_at", { ascending: true })
+    .limit(MAX_ATTACHMENTS_PER_KIND);
+
+  if (!attachments || attachments.length === 0) {
+    await supabase.from("order_channel_posts").delete().eq("order_id", orderId);
+    return "no-photo";
+  }
+
+  const signedUrls = await Promise.all(
+    attachments.map(async (attachment) => {
+      const { data: signed, error: signedError } = await supabase.storage
+        .from(ATTACHMENT_BUCKET)
+        .createSignedUrl(attachment.storage_path, 600);
+      if (signedError) console.error("signed URL foto gagal:", signedError);
+      return signed?.signedUrl ?? null;
+    }),
+  );
+  const photoUrls = signedUrls.filter((url): url is string => Boolean(url));
+
+  if (photoUrls.length === 0) {
+    // Foto ada tapi tidak satu pun bisa diunduh Telegram: batalkan klaim
+    // supaya percobaan berikutnya masih bisa posting.
+    await supabase.from("order_channel_posts").delete().eq("order_id", orderId);
+    return "failed";
+  }
+
   const { data: order } = await supabase
     .from("service_orders")
     .select(
@@ -161,23 +224,6 @@ export async function ensureOrderPost(
   if (!order) {
     await supabase.from("order_channel_posts").delete().eq("order_id", orderId);
     return "failed";
-  }
-
-  const { data: attachment } = await supabase
-    .from("service_attachments")
-    .select("storage_path")
-    .eq("order_id", orderId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle<{ storage_path: string }>();
-
-  let photoUrl: string | null = null;
-  if (attachment) {
-    const { data: signed, error: signedError } = await supabase.storage
-      .from(ATTACHMENT_BUCKET)
-      .createSignedUrl(attachment.storage_path, 600);
-    if (signedError) console.error("signed URL foto gagal:", signedError);
-    photoUrl = signed?.signedUrl ?? null;
   }
 
   const caption = buildOrderCaption({
@@ -196,13 +242,25 @@ export async function ensureOrderPost(
     device_model: order.device?.model ?? null,
   });
 
+  const media = buildChannelMedia(caption, photoUrls);
+
   let messageId: number | null = null;
-  if (photoUrl) {
-    messageId = await sendTelegramPhoto({ chatId: channelId, photoUrl, caption });
-  }
-  if (!messageId) {
-    // Foto ditolak/tidak ada: kirim sebagai teks biasa.
-    messageId = await sendTelegramMessage({ chatId: channelId, text: caption });
+  if (media.kind === "album") {
+    messageId = await sendTelegramMediaGroup({
+      chatId: channelId,
+      items: media.items,
+    });
+  } else if (media.kind === "photo") {
+    messageId = await sendTelegramPhoto({
+      chatId: channelId,
+      photoUrl: media.photoUrl,
+      caption: media.caption,
+    });
+  } else {
+    messageId = await sendTelegramMessage({
+      chatId: channelId,
+      text: media.text,
+    });
   }
 
   if (!messageId) {

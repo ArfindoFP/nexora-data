@@ -40,5 +40,8 @@ export async function POST(_request: Request, context: Context) {
   if (status === "skipped") {
     return jsonError("TELEGRAM_CHANNEL_ID belum diisi di server.", 422);
   }
+  if (status === "no-photo") {
+    return jsonError("Unggah minimal 1 foto before dulu.", 422);
+  }
   return jsonError("Gagal mengirim postingan ke channel.", 502);
 }

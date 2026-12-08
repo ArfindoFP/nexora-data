@@ -137,6 +137,9 @@ export default async function OrderDetailPage({ params }: Context) {
     ...row,
     url: urlByPath.get(row.storage_path) ?? null,
   }));
+  const beforePhotoCount = attachmentRows.filter(
+    (row) => row.kind === "before",
+  ).length;
 
   const technicians = canAssign
     ? ((
@@ -367,6 +370,7 @@ export default async function OrderDetailPage({ params }: Context) {
           invoiceStatus={invoice?.status ?? null}
           canAssign={canAssign}
           channelPosted={channelPosted}
+          beforePhotoCount={beforePhotoCount}
           technicians={technicians}
           referrals={referrals}
         />
