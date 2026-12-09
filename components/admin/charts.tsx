@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
@@ -77,76 +78,134 @@ export function Sparkline({
 
 export function AreaTrend({
   points,
+  secondary,
   height = 180,
   formatValue = (value: number) => String(value),
   tone = "var(--color-electric)",
+  secondaryTone = "var(--color-live)",
+  xTicks = 3,
+  ariaLabel = "Grafik tren",
   className,
 }: {
   points: Point[];
+  secondary?: Point[];
   height?: number;
   formatValue?: (value: number) => string;
   tone?: string;
+  secondaryTone?: string;
+  xTicks?: number;
+  ariaLabel?: string;
   className?: string;
 }) {
   const width = 640;
   const pad = 8;
-  const max = maxOf(points);
+  const peak = Math.max(0, ...[...points, ...(secondary ?? [])].map((p) => p.value));
+  const max = Math.max(1, peak);
   const step = points.length > 1 ? (width - pad * 2) / (points.length - 1) : width;
-  const coords = points.map((point, index) => {
-    const x = pad + index * step;
-    const y = height - 22 - (point.value / max) * (height - 36);
-    return { x, y, point };
-  });
+  const toCoords = (series: Point[]) =>
+    series.map((point, index) => ({
+      x: pad + index * step,
+      y: height - 22 - (point.value / max) * (height - 36),
+      point,
+    }));
+  const coords = toCoords(points);
+  const secondaryCoords = secondary ? toCoords(secondary) : [];
   const line = coords
+    .map(({ x, y }, index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ");
+  const secondaryLine = secondaryCoords
     .map(({ x, y }, index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
     .join(" ");
   const area = `${line} L${coords[coords.length - 1]?.x ?? width} ${height} L${pad} ${height} Z`;
   const gradientId = `nx-area-${tone.replace(/[^a-z0-9]/gi, "")}`;
 
+  const tickIndexes: number[] = [];
+  if (points.length > 0) {
+    for (let index = 0; index < xTicks; index += 1) {
+      const position =
+        xTicks > 1 ? Math.round((index * (points.length - 1)) / (xTicks - 1)) : 0;
+      if (!tickIndexes.includes(position)) tickIndexes.push(position);
+    }
+  }
+
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className={cn("h-auto w-full", className)}
-      role="img"
-      aria-label="Grafik tren"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={tone} stopOpacity="0.35" />
-          <stop offset="100%" stopColor={tone} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[0.25, 0.5, 0.75].map((ratio) => (
-        <line
-          key={ratio}
-          x1={pad}
-          x2={width - pad}
-          y1={height - 22 - ratio * (height - 36)}
-          y2={height - 22 - ratio * (height - 36)}
-          stroke="var(--bjork-border)"
-          strokeDasharray="4 6"
+    <div className={className}>
+      {peak > 0 ? (
+        <p className="mb-1 text-right text-[10.5px] text-[color:var(--bjork-text-faint)]">
+          Puncak {formatValue(peak)}
+        </p>
+      ) : null}
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-auto w-full"
+        role="img"
+        aria-label={ariaLabel}
+        preserveAspectRatio="none"
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={tone} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={tone} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((ratio) => (
+          <line
+            key={ratio}
+            x1={pad}
+            x2={width - pad}
+            y1={height - 22 - ratio * (height - 36)}
+            y2={height - 22 - ratio * (height - 36)}
+            stroke="var(--bjork-border)"
+            strokeDasharray="4 6"
+          />
+        ))}
+        <path d={area} fill={`url(#${gradientId})`} />
+        <path
+          d={line}
+          fill="none"
+          stroke={tone}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
         />
-      ))}
-      <path d={area} fill={`url(#${gradientId})`} />
-      <path
-        d={line}
-        fill="none"
-        stroke={tone}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      {coords.map(({ x, y, point }) => (
-        <g key={point.label}>
-          <circle cx={x} cy={y} r={2.6} fill={tone} />
-          <circle cx={x} cy={y} r={9} fill="transparent">
+        {secondaryLine ? (
+          <path
+            d={secondaryLine}
+            fill="none"
+            stroke={secondaryTone}
+            strokeWidth={2}
+            strokeDasharray="6 5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ) : null}
+        {coords.map(({ x, y, point }) => (
+          <g key={point.label}>
+            <circle cx={x} cy={y} r={2.6} fill={tone} />
+            <circle cx={x} cy={y} r={9} fill="transparent">
+              <title>{`${point.label}: ${formatValue(point.value)}`}</title>
+            </circle>
+          </g>
+        ))}
+        {secondaryCoords.map(({ x, y, point }) => (
+          <circle key={`second-${point.label}`} cx={x} cy={y} r={9} fill="transparent">
             <title>{`${point.label}: ${formatValue(point.value)}`}</title>
           </circle>
-        </g>
-      ))}
-    </svg>
+        ))}
+      </svg>
+      {tickIndexes.length > 0 ? (
+        <div
+          aria-hidden="true"
+          className="mt-1 flex justify-between text-[9.5px] leading-none text-[color:var(--bjork-text-faint)]"
+        >
+          {tickIndexes.map((index) => (
+            <span key={index}>{points[index].label}</span>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -155,42 +214,122 @@ export function BarSeries({
   height = 140,
   tone = "var(--color-electric)",
   formatValue = (value: number) => String(value),
+  ariaLabel = "Grafik batang",
   className,
 }: {
   points: Point[];
   height?: number;
   tone?: string;
   formatValue?: (value: number) => string;
+  ariaLabel?: string;
   className?: string;
 }) {
-  const max = maxOf(points);
+  const peak = Math.max(0, ...points.map((point) => point.value));
+  const max = Math.max(1, peak);
   return (
-    <div
-      className={cn("flex items-end gap-1.5", className)}
-      style={{ height }}
-      role="img"
-      aria-label="Grafik batang"
-    >
-      {points.map((point) => (
-        <div
-          key={point.label}
-          className="group flex h-full min-w-0 flex-1 flex-col justify-end gap-1"
-          title={`${point.label}: ${formatValue(point.value)}`}
-        >
+    <div className={className}>
+      {peak > 0 ? (
+        <p className="mb-1 text-right text-[10.5px] text-[color:var(--bjork-text-faint)]">
+          Puncak {formatValue(peak)}
+        </p>
+      ) : null}
+      <div
+        className="flex items-end gap-1.5"
+        style={{ height }}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        {points.map((point) => (
           <div
-            className="w-full rounded-[3px] transition-opacity duration-150 group-hover:opacity-80"
-            style={{
-              height: `${Math.max(2, (point.value / max) * 100)}%`,
-              backgroundColor: tone,
-              opacity: point.value === 0 ? 0.18 : 1,
-            }}
-          />
-          <span className="truncate text-center text-[9.5px] leading-none text-[color:var(--bjork-text-faint)]">
-            {point.label}
-          </span>
-        </div>
-      ))}
+            key={point.label}
+            className="group flex h-full min-w-0 flex-1 flex-col justify-end gap-1"
+            title={`${point.label}: ${formatValue(point.value)}`}
+          >
+            <div
+              className="w-full rounded-[3px] transition-opacity duration-150 group-hover:opacity-80"
+              style={{
+                height: `${Math.max(2, (point.value / max) * 100)}%`,
+                backgroundColor: tone,
+                opacity: point.value === 0 ? 0.18 : 1,
+              }}
+            />
+            <span className="truncate text-center text-[9.5px] leading-none text-[color:var(--bjork-text-faint)]">
+              {point.label}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
+  );
+}
+
+export type RankItem = {
+  label: string;
+  value: number;
+  hint?: string;
+  href?: string;
+};
+
+export function RankBars({
+  items,
+  formatValue = (value: number) => String(value),
+  tone = "var(--color-electric)",
+  ariaLabel,
+  className,
+}: {
+  items: RankItem[];
+  formatValue?: (value: number) => string;
+  tone?: string;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  const max = Math.max(1, ...items.map((item) => item.value));
+  return (
+    <ul aria-label={ariaLabel} className={cn("space-y-2.5", className)}>
+      {items.map((item) => {
+        const body = (
+          <>
+            <span className="flex items-baseline justify-between gap-2 text-[12px]">
+              <span className="min-w-0 truncate text-[color:var(--bjork-text-medium)]">
+                {item.label}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">
+                {formatValue(item.value)}
+              </span>
+            </span>
+            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--bjork-surface-active)]">
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${Math.max(2, (item.value / max) * 100)}%`,
+                  backgroundColor: tone,
+                }}
+              />
+            </span>
+            {item.hint ? (
+              <span className="mt-0.5 block text-[10.5px] text-[color:var(--bjork-text-faint)]">
+                {item.hint}
+              </span>
+            ) : null}
+          </>
+        );
+
+        return (
+          <li key={item.label}>
+            {item.href ? (
+              <Link
+                href={item.href}
+                className="block rounded-md transition-colors hover:bg-[var(--bjork-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bjork-accent)]"
+              >
+                {body}
+              </Link>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -339,7 +478,13 @@ export function ProgressBar({
   );
 }
 
-export function StatDelta({ value }: { value: number | null }) {
+export function StatDelta({
+  value,
+  compareLabel = "periode sebelumnya",
+}: {
+  value: number | null;
+  compareLabel?: string;
+}) {
   if (value === null || !Number.isFinite(value)) {
     return (
       <span className="text-[11px] text-[color:var(--bjork-text-faint)]">
@@ -355,7 +500,7 @@ export function StatDelta({ value }: { value: number | null }) {
         positive ? "text-[var(--color-live)]" : "text-[var(--blk-error)]",
       )}
     >
-      {positive ? "▲" : "▼"} {Math.abs(value).toFixed(0)}% vs minggu lalu
+      {positive ? "▲" : "▼"} {Math.abs(value).toFixed(0)}% vs {compareLabel}
     </span>
   );
 }

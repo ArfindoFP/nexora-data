@@ -1,4 +1,5 @@
 import type {
+  BookingStatus,
   DeviceType,
   InvoiceStatus,
   PaymentMethod,
@@ -38,6 +39,13 @@ export const paymentMethodLabels: Record<PaymentMethod, string> = {
   qris: "QRIS",
   kartu: "Kartu",
   lainnya: "Lainnya",
+};
+
+export const bookingStatusLabels: Record<BookingStatus, string> = {
+  baru: "Baru",
+  dikonfirmasi: "Dikonfirmasi",
+  dijadwalkan: "Dijadwalkan",
+  dibatalkan: "Dibatalkan",
 };
 
 export const stockMovementLabels: Record<StockMovementType, string> = {
