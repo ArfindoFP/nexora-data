@@ -26,6 +26,20 @@ it("custom tidak valid jatuh ke 30", () => {
   expect(resolvePeriod({ dari: "bukan-tanggal", sampai: "2026-12-01" }, now).days).toBe(30);
 });
 
+it("tanggal kalender mustahil ditolak", () => {
+  expect(resolvePeriod({ dari: "2026-02-31", sampai: "2026-03-05" }, now).days).toBe(30);
+  expect(resolvePeriod({ dari: "2026-04-31", sampai: "2026-05-10" }, now).days).toBe(30);
+  expect(resolvePeriod({ dari: "2026-04-10", sampai: "2026-04-31" }, now).days).toBe(30);
+});
+
+it("rentang historis memakai bulan terakhir pilihan", () => {
+  const period = resolvePeriod({ dari: "2025-01-01", sampai: "2025-12-31" }, now);
+  const keys = bucketKeys(period);
+  expect(period.bucket).toBe("bulan");
+  expect(keys.at(-1)).toBe("2025-12");
+  expect(keys).not.toContain("2026-12");
+});
+
 it("custom sah memakai tanggal pilihan", () => {
   const period = resolvePeriod({ dari: "2026-11-01", sampai: "2026-11-30" }, now);
   expect(period.days).toBe(30);

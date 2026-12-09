@@ -19,6 +19,8 @@ export type Period = {
   days: number;
   bucket: Bucket;
   label: string;
+  /** Nilai `?periode=` yang aktif, null untuk rentang custom. */
+  preset: number | null;
 };
 
 export type PeriodParams = {
@@ -36,6 +38,12 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 function dayKeyToUtcMidnight(key: string): Date {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day));
+}
+
+/** Tanggal harus bulat balik; `2026-02-31` dinormalisasi jadi Maret dan ditolak. */
+function isCalendarKey(key: string): boolean {
+  if (!DATE_KEY.test(key)) return false;
+  return dayKeyToUtcMidnight(key).toISOString().slice(0, 10) === key;
 }
 
 function shiftKey(key: string, deltaDays: number): string {
@@ -67,7 +75,12 @@ function pickLabel(days: number): string {
   return `${Math.round(days / 365)} tahun terakhir`;
 }
 
-function build(startKey: string, endKey: string, now: Date): Period {
+function build(
+  startKey: string,
+  endKey: string,
+  now: Date,
+  preset: number | null,
+): Period {
   const days = daysBetweenKeys(startKey, endKey) + 1;
   return {
     start: jakartaDayStart(startKey),
@@ -79,19 +92,20 @@ function build(startKey: string, endKey: string, now: Date): Period {
     days,
     bucket: pickBucket(days),
     label: pickLabel(days),
+    preset,
   };
 }
 
 function parseCustom(params: PeriodParams, now: Date): Period | null {
   const { dari, sampai } = params;
   if (!dari || !sampai) return null;
-  if (!DATE_KEY.test(dari) || !DATE_KEY.test(sampai)) return null;
+  if (!isCalendarKey(dari) || !isCalendarKey(sampai)) return null;
   if (dari > sampai) return null;
 
   const days = daysBetweenKeys(dari, sampai) + 1;
   if (days < 1 || days > MAX_DAYS) return null;
 
-  return build(dari, sampai, now);
+  return build(dari, sampai, now, null);
 }
 
 export function resolvePeriod(params: PeriodParams, now: Date): Period {
@@ -102,10 +116,10 @@ export function resolvePeriod(params: PeriodParams, now: Date): Period {
   const days = (ALLOWED_DAYS as readonly number[]).includes(requested)
     ? requested
     : DEFAULT_DAYS;
-  const endKey = jakartaDateKey(now);
+  const endKey = jakartaDateKey(now.toISOString());
   const startKey = shiftKey(endKey, -(days - 1));
 
-  return build(startKey, endKey, now);
+  return build(startKey, endKey, now, days);
 }
 
 export function bucketKeys(period: Period): string[] {
@@ -122,7 +136,7 @@ export function bucketKeys(period: Period): string[] {
 
   const keys: string[] = [];
   const [startYear, startMonth] = jakartaMonthKey(period.start).split("-").map(Number);
-  const [endYear, endMonth] = jakartaMonthKey(period.end).split("-").map(Number);
+  const [endYear, endMonth] = period.endKey.split("-").map(Number);
   let year = startYear;
   let month = startMonth;
   while (year < endYear || (year === endYear && month <= endMonth)) {
