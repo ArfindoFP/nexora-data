@@ -19,6 +19,7 @@ import {
   sendTelegramMessage,
 } from "@/lib/telegram/api";
 import { parseCommand } from "@/lib/telegram/commands";
+import { channelOrigin } from "@/lib/telegram/discussion";
 import { postOrderUpdate } from "@/lib/telegram/channel";
 import {
   addPendingMedia,
@@ -58,6 +59,11 @@ type TgMessage = {
   chat: { id: number; type: string };
   message_thread_id?: number;
   is_automatic_forward?: boolean;
+  forward_origin?: {
+    type?: string;
+    chat?: { id: number };
+    message_id?: number;
+  };
   forward_from_chat?: { id: number };
   forward_from_message_id?: number;
   text?: string;
@@ -87,9 +93,9 @@ type PendingRow = {
  * Simpan grup + thread + id pesan supaya update berikutnya jadi komentar.
  */
 async function captureDiscussionThread(message: TgMessage): Promise<void> {
-  const channelChatId = message.forward_from_chat?.id;
-  const channelMessageId = message.forward_from_message_id;
-  if (!channelChatId || !channelMessageId) return;
+  const origin = channelOrigin(message);
+  if (!origin) return;
+  const { channelChatId, channelMessageId } = origin;
 
   const supabase = createSupabaseAdminClient();
   const { error } = await supabase
