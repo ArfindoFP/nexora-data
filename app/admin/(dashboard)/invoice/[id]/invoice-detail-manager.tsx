@@ -964,31 +964,37 @@ export function InvoiceDetailManager({
                     Lepas referral
                   </button>
                 </div>
+              ) : referralCodes.length === 0 ? (
+                <p className="mt-2 text-[13px] text-[color:var(--bjork-text-muted)]">
+                  Belum ada kode referral aktif.
+                </p>
               ) : (
                 <form onSubmit={applyReferral} className="mt-2 space-y-3">
                   <Field
                     label="Kode referral"
-                    hint="Diskon dihitung dari subtotal saat ini, bukan dihitung ulang bila item berubah."
+                    hint="Diskon persen mengikuti subtotal terbaru. Diskon nominal tetap."
                   >
-                    <input
+                    <select
                       className={inputClass}
                       value={referralCode}
                       onChange={(event) => setReferralCode(event.target.value)}
-                      placeholder="Contoh: BUDI-10"
-                      autoComplete="off"
-                      list="referral-code-options"
-                    />
-                    <datalist id="referral-code-options">
+                      required
+                    >
+                      <option value="" disabled>
+                        Pilih kode referral
+                      </option>
                       {referralCodes.map((code) => (
-                        <option key={code} value={code} />
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
                       ))}
-                    </datalist>
+                    </select>
                   </Field>
                   <FormActions>
                     <button
                       type="submit"
                       className={buttonPrimary}
-                      disabled={referralBusy || referralCode.trim().length === 0}
+                      disabled={referralBusy}
                     >
                       {referralBusy ? "Memproses…" : "Terapkan referral"}
                     </button>
