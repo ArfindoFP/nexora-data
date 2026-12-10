@@ -716,7 +716,9 @@ export function SparepartManager({
                       <td className="whitespace-nowrap px-5 py-3">
                         <span
                           className={
-                            delta >= 0 ? "text-emerald-200" : "text-red-200"
+                            delta >= 0
+                              ? "text-[color:var(--blk-success)]"
+                              : "text-[color:var(--blk-error)]"
                           }
                         >
                           {delta > 0 ? `+${delta}` : delta}

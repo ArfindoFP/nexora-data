@@ -14,7 +14,6 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import {
-  Badge,
   Card,
   EmptyState,
   StatStrip,
@@ -336,7 +335,9 @@ export function DeviceManager({
                       ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge>{deviceTypeLabels[device.device_type]}</Badge>
+                      <span className="text-xs text-[color:var(--bjork-text-muted)]">
+                        {deviceTypeLabels[device.device_type]}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-[color:var(--bjork-text-muted)]">
                       {device.customer?.full_name ?? "—"}

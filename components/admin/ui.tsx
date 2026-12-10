@@ -10,7 +10,7 @@ import {
 import type { InvoiceStatus, ServiceStatus, TestimonialStatus } from "@/lib/admin/types";
 
 const panelClass =
-  "rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] shadow-[var(--bjork-shadow-surface)]";
+  "rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)]";
 
 export function PageHeader({
   title,
@@ -144,7 +144,7 @@ export function StatCard({
   href?: string;
 }) {
   const body = (
-    <div className="h-full rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-5 shadow-[var(--bjork-shadow-surface)] transition-colors hover:border-[color:var(--bjork-border-strong)] hover:bg-[var(--bjork-surface-hover)]">
+    <div className="h-full rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-5 transition-colors hover:border-[color:var(--bjork-border-strong)] hover:bg-[var(--bjork-surface-hover)]">
       <p className="text-[10.5px] uppercase tracking-[0.14em] text-[color:var(--bjork-text-soft)]">
         {label}
       </p>

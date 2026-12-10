@@ -270,8 +270,6 @@ html.js [data-reveal].is-in {
   --bjork-accent-soft: rgba(30, 94, 255, 0.16);
 
   --bjork-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --bjork-shadow-surface:
-    inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 14px 20px -12px rgba(0, 0, 0, 0.5);
 
   --blk-accent-ink: #4f8bff;
   --blk-accent-fill: #1e5eff;

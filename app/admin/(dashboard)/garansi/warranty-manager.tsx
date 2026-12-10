@@ -232,7 +232,7 @@ export function WarrantyManager({
       </div>
 
       {availableOrders.length === 0 ? (
-        <p className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs text-amber-200">
+        <p className="rounded-lg border border-[var(--blk-warning)]/30 bg-[var(--blk-warning-soft)] px-3 py-2 text-xs text-[color:var(--blk-warning)]">
           Semua order sudah punya garansi. Satu order hanya boleh punya satu
           catatan garansi.
         </p>

@@ -82,7 +82,7 @@ function PeriodBar({ period }: { period: Period }) {
   return (
     <section
       aria-label="Pilih periode chart"
-      className="rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-3 shadow-[var(--bjork-shadow-surface)]"
+      className="rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-3"
     >
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-wrap gap-1" role="group" aria-label="Periode cepat">
@@ -159,7 +159,7 @@ function Metric({
     <Link
       href={href}
       className={cn(
-        "group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-4 shadow-[var(--bjork-shadow-surface)] transition-colors duration-150 hover:border-[color:var(--bjork-border-strong)] hover:bg-[var(--bjork-surface-hover)]",
+        "group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-4 transition-colors duration-150 hover:border-[color:var(--bjork-border-strong)] hover:bg-[var(--bjork-surface-hover)]",
         linkRing,
       )}
     >
@@ -211,7 +211,7 @@ function Panel({
     <section
       aria-label={title}
       className={cn(
-        "min-w-0 rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] shadow-[var(--bjork-shadow-surface)]",
+        "min-w-0 rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)]",
         className,
       )}
     >

@@ -452,7 +452,7 @@ export function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col" inert={drawerOpen}>
         <header
         ref={headerRef}
-        className="relative z-10 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--bjork-border)] bg-[var(--bjork-bg)]/85 px-3 backdrop-blur lg:px-5"
+        className="relative z-10 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--bjork-border)] bg-[var(--bjork-bg)] px-3 lg:px-5"
         style={{
           transform: headerVisible ? "translateY(0)" : "translateY(-100%)",
           transition: "transform 200ms ease-out",
@@ -512,7 +512,7 @@ export function AdminShell({
         <main className="@container/main relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 lg:px-8 lg:py-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(60%_100%_at_70%_0%,rgba(30,94,255,0.14),transparent_70%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(30,94,255,0.5),transparent)]"
           />
           <div className="relative mx-auto w-full max-w-7xl space-y-6">{children}</div>
         </main>
