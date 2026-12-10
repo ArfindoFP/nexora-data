@@ -8,7 +8,7 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
  * dialihkan: beranda harus tetap bisa diindeks dan menampilkan og:image.
  */
 const BOTS =
-  /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|twitter|linkedin|embedly|lighthouse/i;
+  /bot|crawl|spider|slurp|inspectiontool|googleother|preview|facebookexternalhit|whatsapp|telegram|twitter|linkedin|embedly|lighthouse/i;
 
 /**
  * Kunjungan pertama ke "/" diarahkan ke halaman selamat datang. Cookie diset
