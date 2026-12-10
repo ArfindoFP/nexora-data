@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { referralIsActive } from "@/lib/admin/referral";
 import type { InvoiceDetail, Referral, Sparepart } from "@/lib/admin/types";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { InvoiceDetailManager } from "./invoice-detail-manager";
@@ -45,15 +46,23 @@ export default async function InvoiceDetailPage({ params }: Context) {
     .order("name", { ascending: true })
     .limit(500);
 
-  const { data: referralRows } = await supabase
-    .from("referral_codes")
-    .select(
-      "id, code, is_active, starts_at, ends_at, discount_type, discount_value",
-    )
-    .order("code", { ascending: true })
-    .limit(200);
+  // RLS referral_codes mensyaratkan izin referrals.view, sedangkan staf invoice
+  // tetap boleh memakai kode. Baca lewat service role, validasi tetap di server.
+  let referralRows: Referral[] = [];
+  try {
+    const { data } = await createSupabaseAdminClient()
+      .from("referral_codes")
+      .select(
+        "id, code, is_active, starts_at, ends_at, discount_type, discount_value",
+      )
+      .order("code", { ascending: true })
+      .limit(200);
+    referralRows = (data ?? []) as Referral[];
+  } catch (error) {
+    console.error("daftar kode referral gagal dibaca:", error);
+  }
 
-  const referralCodes = ((referralRows ?? []) as Referral[])
+  const referralCodes = referralRows
     .filter((referral) => referralIsActive(referral))
     .map((referral) => referral.code);
 
