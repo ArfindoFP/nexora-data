@@ -46,7 +46,7 @@ export function SwipeToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((tone: ToastTone, message: string, title?: ReactNode) => {
     const config = TONE_CONFIG[tone];
     const id = nextId.current++;
-    setItems((current) => [...current, { id, tone, title, description: message, ...config, duration: 600 }]);
+    setItems((current) => [...current, { id, tone, title, description: message, ...config, duration: 5000 }]);
   }, []);
 
   const remove = useCallback((id: number) => {
