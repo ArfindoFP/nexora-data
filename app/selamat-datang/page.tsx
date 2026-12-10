@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Selamat Datang",
   description: `Selamat datang di ${site.name}. ${site.description}`,
   alternates: { canonical: "/selamat-datang" },
+  robots: { index: false, follow: true },
 };
 
 export default function WelcomePage() {
