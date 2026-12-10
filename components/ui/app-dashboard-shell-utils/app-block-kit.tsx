@@ -20,7 +20,7 @@ export const blockRoot =
   "nx-block flex w-full overflow-hidden bg-[var(--bjork-bg)] text-[color:var(--bjork-text)]";
 
 export const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bjork-accent)]";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bjork-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bjork-bg)]";
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   /** Accessible name; icon buttons have no visible text. */

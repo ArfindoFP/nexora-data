@@ -206,6 +206,7 @@ export function BookingManager({
             <button
               key={item.value}
               type="button"
+              aria-pressed={filter === item.value}
               onClick={() => setFilter(item.value)}
               className={
                 filter === item.value

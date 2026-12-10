@@ -31,12 +31,12 @@ const STATUSES = Object.keys(testimonialStatusLabels) as TestimonialStatus[];
 function Stars({ rating }: { rating: number }) {
   const filled = Math.min(Math.max(rating, 0), 5);
   return (
-    <span
-      className="text-sm text-amber-200"
-      aria-label={`Rating ${filled} dari 5`}
-    >
-      {"★".repeat(filled)}
-      <span className="text-white/20">{"★".repeat(5 - filled)}</span>
+    <span className="text-sm text-[color:var(--blk-warning)]">
+      <span aria-hidden>
+        {"★".repeat(filled)}
+        <span className="text-white/20">{"★".repeat(5 - filled)}</span>
+      </span>
+      <span className="sr-only">Rating {filled} dari 5</span>
     </span>
   );
 }
