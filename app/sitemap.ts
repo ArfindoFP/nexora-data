@@ -18,6 +18,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${site.url}/tarif`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: `${site.url}/booking`,
       lastModified,
       changeFrequency: "monthly",
@@ -28,12 +34,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "yearly",
       priority: 0.8,
-    },
-    {
-      url: `${site.url}/cek-status`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.7,
     },
     {
       url: `${site.url}/faq`,
