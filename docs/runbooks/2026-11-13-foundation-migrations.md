@@ -158,3 +158,29 @@ Rollback `014` butuh membuat ulang `change_order_status` versi 3 argumen dari
    teknisi hanya melihat order miliknya, tidak bisa mengubah biaya, dan tidak
    bisa membuka menu invoice/testimoni.
 4. Pantau `audit_logs` dan `rate_limits` beberapa hari pertama.
+
+## Migrasi referral (031)
+
+| Urutan | File | Isi |
+|---|---|---|
+| 9 | `031_recalculate_invoice_referral_discount.sql` | `recalc_invoice_totals()` versi baru: diskon persen dihitung dari subtotal terbaru saat item invoice berubah |
+
+**Sudah diterapkan di Supabase produksi 2026-12-10**, sebelum kode terkait dirilis.
+Migrasi ini hanya `create or replace` satu fungsi trigger, jadi aman diulang.
+
+Verifikasi:
+
+```sql
+-- 031: fungsi recalc memuat cabang diskon persen
+select prosrc like '%discount_type = ''percent''%' as recalc_persen
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'recalc_invoice_totals';
+-- Harus true.
+
+-- Uji regresi (database disposable yang sudah punya 001–030):
+-- psql -v ON_ERROR_STOP=1 -f supabase/tests/031_recalculate_invoice_referral_discount.sql
+-- Sebelum 031 pemeriksaan referral persen gagal; sesudah 031 semua lulus.
+```
+
+Rollback: jalankan ulang definisi `recalc_invoice_totals()` dari `023_invoice_pph21.sql`.
+Invoice yang sudah dihitung ulang tidak kembali ke nilai lama; hitung ulang manual bila perlu.
