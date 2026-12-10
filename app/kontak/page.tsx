@@ -26,7 +26,7 @@ export default function KontakPage() {
         <div className="container-page grid gap-12 md:grid-cols-12 md:gap-x-14">
           <div className="md:col-span-7">
             <Reveal>
-              <h1 className="display-xl text-[clamp(2.9rem,8vw,7.5rem)] text-chrome"><ShinyText>Kontak</ShinyText></h1>
+              <h1 className="display-xl text-[clamp(2.9rem,8vw,7.5rem)] text-chrome"><ShinyText>Kontak</ShinyText><span className="sr-only"> &amp; lokasi Nexora Data di Pulo Gebang</span></h1>
             </Reveal>
 
             <Reveal delay={80}>
