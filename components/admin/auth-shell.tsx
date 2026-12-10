@@ -36,7 +36,7 @@ export function AuthShell({
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#061024]/85 via-[#061024]/25 to-[#061024]/65"
+        className="absolute inset-0 bg-gradient-to-t from-[#09090b]/85 via-[#09090b]/25 to-[#09090b]/65"
       />
 
       <div className="relative h-full overflow-y-auto overscroll-contain">

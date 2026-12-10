@@ -239,7 +239,7 @@ function SidebarContent({
               (collapsed ? (
                 <div aria-hidden="true" className="mx-auto mb-2 h-px w-6 bg-[var(--bjork-border)]" />
               ) : (
-                <h2 className="mb-1.5 px-2.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[color:var(--bjork-text-soft)]">
+                <h2 className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                   {group.label}
                 </h2>
               ))}
@@ -259,15 +259,15 @@ function SidebarContent({
                         "group relative flex h-9 items-center gap-2.5 rounded-[9px] text-[13.5px] transition-colors duration-150",
                         collapsed ? "justify-center px-0" : "px-2.5",
                         active
-                          ? "bg-[var(--bjork-surface)] font-medium text-[color:var(--bjork-text)] shadow-[var(--bjork-shadow-soft),0_0_0_1px_var(--bjork-border)]"
-                          : "text-[color:var(--bjork-text-medium)] hover:bg-[var(--bjork-surface-hover)] hover:text-[color:var(--bjork-text)]",
+                          ? "bg-white/10 font-medium text-white"
+                          : "text-[color:var(--bjork-text-medium)] hover:bg-white/[0.04] hover:text-white",
                         focusRing,
                       )}
                     >
                       {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute -left-2.5 top-2 h-5 w-[3px] rounded-r-full bg-[var(--bjork-accent)]"
+                          className="absolute -left-2.5 top-2 h-5 w-[3px] rounded-r-full bg-blue-500"
                         />
                       )}
                       <Icon
@@ -285,7 +285,7 @@ function SidebarContent({
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       )}
                       {!collapsed && count !== null ? (
-                        <span className="shrink-0 rounded-full border border-[color:var(--bjork-border)] bg-[var(--bjork-panel)] px-1.5 text-[10.5px] font-semibold tabular-nums text-[color:var(--bjork-text-muted)]">
+                        <span className="shrink-0 rounded-full border border-[color:var(--bjork-border)] bg-white/[0.06] px-1.5 text-[10.5px] font-semibold tabular-nums text-[color:var(--bjork-text-muted)]">
                           {count}
                         </span>
                       ) : null}
@@ -304,44 +304,47 @@ function SidebarContent({
           collapsed && "px-2",
         )}
       >
-        <div
-          className={cn("flex items-center gap-2.5 p-1.5", collapsed && "justify-center")}
-          title={collapsed ? displayName : undefined}
-        >
-          <InitialsAvatar name={displayName} size={28} />
-          {!collapsed && (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12.5px] font-medium leading-tight">
-                {displayName}
-              </span>
-              <span className="block truncate text-[11.5px] leading-tight text-[color:var(--bjork-text-muted)]">
-                {isOwner ? "Owner" : "Admin"}
-                {user.email ? ` · ${user.email}` : ""}
-              </span>
-            </span>
-          )}
-        </div>
-        <div className={cn("mt-1 flex items-center gap-1", collapsed && "flex-col")}>
-          <IconButton
-            label={loggingOut ? "Keluar…" : "Keluar"}
-            size="sm"
-            onClick={onLogout}
-            disabled={loggingOut}
-            className="hover:text-[color:var(--blk-error)]"
+        <div className="rounded-lg border border-[color:var(--bjork-border)] bg-white/[0.03] p-2">
+          <div
+            className={cn("flex items-center gap-2.5", collapsed && "justify-center")}
+            title={collapsed ? displayName : undefined}
           >
-            <LogOut />
-          </IconButton>
-          {mode === "rail" && (
+            <InitialsAvatar name={displayName} size={28} />
+            {!collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12.5px] font-medium leading-tight">
+                  {displayName}
+                </span>
+                <span className="block truncate text-[11.5px] leading-tight text-[color:var(--bjork-text-muted)]">
+                  {isOwner ? "Owner" : "Admin"}
+                  {user.email ? ` · ${user.email}` : ""}
+                </span>
+              </span>
+            )}
+          </div>
+          {!collapsed && <div className="my-2 h-px bg-[color:var(--bjork-border)]" />}
+          <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
             <IconButton
-              label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+              label={loggingOut ? "Keluar…" : "Keluar"}
               size="sm"
-              onClick={onToggleCollapsed}
-              aria-expanded={!collapsed}
-              className="ml-auto max-lg:hidden"
+              onClick={onLogout}
+              disabled={loggingOut}
+              className="hover:text-[color:var(--blk-error)]"
             >
-              {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+              <LogOut />
             </IconButton>
-          )}
+            {mode === "rail" && (
+              <IconButton
+                label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+                size="sm"
+                onClick={onToggleCollapsed}
+                aria-expanded={!collapsed}
+                className="ml-auto max-lg:hidden"
+              >
+                {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+              </IconButton>
+            )}
+          </div>
         </div>
       </div>
     </>
@@ -442,7 +445,7 @@ export function AdminShell({
       <aside
         aria-label="Navigasi utama"
         className={cn(
-          "relative z-20 hidden h-full shrink-0 flex-col border-r border-[color:var(--bjork-border)] bg-[var(--bjork-panel)] transition-[width] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:flex",
+          "relative z-20 hidden h-full shrink-0 flex-col border-r border-[color:var(--bjork-border)] bg-[var(--bjork-panel)] backdrop-blur-sm transition-[width] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:flex",
           collapsed ? "w-[64px]" : "w-[244px]",
         )}
       >

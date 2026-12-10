@@ -17,7 +17,7 @@ export function formatRupiahInput(event: ChangeEvent<HTMLInputElement>) {
 }
 
 export const buttonPrimary = cn(
-  "inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--blk-accent-fill)] px-4 py-2 text-sm font-semibold text-[color:var(--blk-accent-fill-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[filter,opacity] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--blk-accent-fill)] px-4 py-2 text-sm font-semibold text-[color:var(--blk-accent-fill-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] shadow-sm shadow-blue-500/20 transition-[filter,opacity] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
   focus,
 );
 

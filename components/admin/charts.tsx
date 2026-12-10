@@ -9,10 +9,10 @@ import { cn } from "@/lib/cn";
  */
 
 const DEFAULT_COLORS = [
-  "var(--color-electric)",
-  "var(--color-live)",
+  "var(--bjork-chart-primary)",
+  "var(--bjork-chart-secondary)",
   "var(--blk-warning)",
-  "var(--color-electric-soft)",
+  "var(--blk-accent-ink)",
   "var(--blk-error)",
   "var(--color-dim)",
 ];
@@ -26,7 +26,7 @@ function maxOf(points: Point[]): number {
 export function Sparkline({
   points,
   className,
-  tone = "var(--color-electric)",
+  tone = "var(--bjork-chart-primary)",
 }: {
   points: Point[];
   className?: string;
@@ -81,8 +81,8 @@ export function AreaTrend({
   secondary,
   height = 180,
   formatValue = (value: number) => String(value),
-  tone = "var(--color-electric)",
-  secondaryTone = "var(--color-live)",
+  tone = "var(--bjork-chart-primary)",
+  secondaryTone = "var(--bjork-chart-secondary)",
   xTicks = 3,
   ariaLabel = "Grafik tren",
   className,
@@ -144,7 +144,7 @@ export function AreaTrend({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={tone} stopOpacity="0.35" />
+            <stop offset="0%" stopColor={tone} stopOpacity="0.25" />
             <stop offset="100%" stopColor={tone} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -155,7 +155,7 @@ export function AreaTrend({
             x2={width - pad}
             y1={height - 22 - ratio * (height - 36)}
             y2={height - 22 - ratio * (height - 36)}
-            stroke="var(--bjork-border)"
+            stroke="rgba(255,255,255,0.06)"
             strokeDasharray="4 6"
           />
         ))}
@@ -212,7 +212,7 @@ export function AreaTrend({
 export function BarSeries({
   points,
   height = 140,
-  tone = "var(--color-electric)",
+  tone = "var(--bjork-chart-primary)",
   formatValue = (value: number) => String(value),
   ariaLabel = "Grafik batang",
   className,
@@ -273,7 +273,7 @@ export type RankItem = {
 export function RankBars({
   items,
   formatValue = (value: number) => String(value),
-  tone = "var(--color-electric)",
+  tone = "var(--bjork-chart-primary)",
   ariaLabel,
   className,
 }: {
@@ -452,7 +452,7 @@ export function Donut({
 export function ProgressBar({
   value,
   max,
-  tone = "var(--color-electric)",
+  tone = "var(--bjork-chart-primary)",
   label,
 }: {
   value: number;
@@ -497,7 +497,7 @@ export function StatDelta({
     <span
       className={cn(
         "inline-flex items-center gap-1 text-[11px] font-medium tabular-nums",
-        positive ? "text-[var(--color-live)]" : "text-[var(--blk-error)]",
+        positive ? "text-[var(--blk-success)]" : "text-[var(--blk-error)]",
       )}
     >
       {positive ? "▲" : "▼"} {Math.abs(value).toFixed(0)}% vs {compareLabel}

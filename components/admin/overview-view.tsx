@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown, Package, Wallet } from "lucide-react";
+import { Activity, ChevronDown, Clock, MessageSquareQuote, Package, TrendingUp, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -82,58 +82,61 @@ function PeriodBar({ period }: { period: Period }) {
   return (
     <section
       aria-label="Pilih periode chart"
-      className="rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-3"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-zinc-900/70 px-3 py-2"
     >
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Periode cepat">
-          {PERIOD_PRESETS.map((preset) => {
-            const active = period.preset === preset.value;
-            return (
-              <Link
-                key={preset.value}
-                href={`/admin?periode=${preset.value}`}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-colors",
-                  active
-                    ? "border-[color:var(--blk-accent-ink)] bg-[var(--blk-accent-fill)] text-[color:var(--blk-accent-fill-ink)]"
-                    : "border-[color:var(--bjork-border-strong)] text-[color:var(--bjork-text-medium)] hover:bg-[var(--bjork-surface-hover)]",
-                  linkRing,
-                )}
-              >
-                {preset.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <form method="get" className="flex flex-wrap items-end gap-2">
-          <label className="grid gap-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[color:var(--bjork-text-muted)]">
-            Dari
-            <input
-              type="date"
-              name="dari"
-              defaultValue={period.startKey}
-              className={cn(inputClass, "w-auto")}
-            />
-          </label>
-          <label className="grid gap-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[color:var(--bjork-text-muted)]">
-            Sampai
-            <input
-              type="date"
-              name="sampai"
-              defaultValue={period.endKey}
-              className={cn(inputClass, "w-auto")}
-            />
-          </label>
-          <button type="submit" className={buttonPrimary}>
-            Terapkan
-          </button>
-          <span className="text-[11.5px] text-[color:var(--bjork-text-muted)]">
-            Aktif: {period.label}
-          </span>
-        </form>
+      <div
+        className="flex flex-wrap items-center gap-1 rounded-lg bg-white/[0.03] p-1"
+        role="group"
+        aria-label="Periode cepat"
+      >
+        {PERIOD_PRESETS.map((preset) => {
+          const active = period.preset === preset.value;
+          return (
+            <Link
+              key={preset.value}
+              href={`/admin?periode=${preset.value}`}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                active
+                  ? "bg-blue-500 text-white shadow-sm shadow-blue-500/20"
+                  : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100",
+                linkRing,
+              )}
+            >
+              {preset.label}
+            </Link>
+          );
+        })}
       </div>
+
+      <form method="get" className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+          Dari
+          <input
+            type="date"
+            name="dari"
+            defaultValue={period.startKey}
+            className={cn(inputClass, "w-auto py-1.5 text-xs")}
+          />
+        </label>
+        <label className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+          Sampai
+          <input
+            type="date"
+            name="sampai"
+            defaultValue={period.endKey}
+            className={cn(inputClass, "w-auto py-1.5 text-xs")}
+          />
+        </label>
+        <button
+          type="submit"
+          className={cn(buttonPrimary, "min-h-0 px-2.5 py-1.5 text-xs")}
+        >
+          Terapkan
+        </button>
+        <span className="text-[11px] text-zinc-500">Aktif: {period.label}</span>
+      </form>
     </section>
   );
 }
@@ -146,6 +149,7 @@ function Metric({
   delta,
   series,
   icon,
+  iconClass,
 }: {
   label: string;
   value: string | number;
@@ -153,27 +157,31 @@ function Metric({
   href: string;
   delta?: number | null;
   series?: Point[];
-  icon?: ReactNode;
+  icon: ReactNode;
+  iconClass: string;
 }) {
   return (
     <Link
       href={href}
       className={cn(
-        "group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)] p-4 transition-colors duration-150 hover:border-[color:var(--bjork-border-strong)] hover:bg-[var(--bjork-surface-hover)]",
+        "group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900/70 p-5 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.04]",
         linkRing,
       )}
     >
-      <span className="flex items-start justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-[color:var(--bjork-text-muted)]">
-          {icon}
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0 text-[13px] font-medium text-zinc-400">
           {label}
         </span>
-        <ArrowUpRight
-          aria-hidden="true"
-          className="size-4 shrink-0 text-[color:var(--bjork-text-faint)] transition-colors group-hover:text-[color:var(--blk-accent-ink)]"
-        />
+        <span
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-lg [&_svg]:size-4",
+            iconClass,
+          )}
+        >
+          {icon}
+        </span>
       </span>
-      <span className="mt-3 truncate font-display text-[26px] font-bold leading-none tracking-[-0.03em] tabular-nums">
+      <span className="mt-3 truncate font-display text-[26px] font-bold leading-none tracking-tight tabular-nums text-zinc-50">
         {value}
       </span>
       {delta !== undefined ? (
@@ -211,15 +219,15 @@ function Panel({
     <section
       aria-label={title}
       className={cn(
-        "min-w-0 rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-surface)]",
+        "min-w-0 rounded-xl border border-white/10 bg-zinc-900/50",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
+      <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-5">
         <div className="min-w-0">
           <h2 className="text-[13.5px] font-semibold">{title}</h2>
           {description ? (
-            <p className="mt-0.5 text-[12px] text-[color:var(--bjork-text-muted)]">
+            <p className="mt-0.5 text-[12px] text-zinc-400">
               {description}
             </p>
           ) : null}
@@ -255,11 +263,11 @@ function Section({
   return (
     <details
       open={defaultOpen}
-      className="group rounded-2xl border border-[color:var(--bjork-border)] bg-[var(--bjork-bg)]/40"
+      className="group rounded-xl border border-[color:var(--bjork-border)] bg-white/[0.02]"
     >
       <summary
         className={cn(
-          "flex cursor-pointer list-none items-start justify-between gap-3 rounded-2xl px-4 py-3 hover:bg-[var(--bjork-surface-hover)]",
+          "flex cursor-pointer list-none items-start justify-between gap-3 rounded-xl px-4 py-3 hover:bg-white/[0.04]",
           linkRing,
         )}
       >
@@ -301,28 +309,24 @@ export function OverviewView({
           <p className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[color:var(--blk-accent-ink)]">
             {data.today}
           </p>
-          <h1 className="font-display text-[26px] font-bold leading-none tracking-[-0.03em] @3xl/main:text-[30px]">
+          <h1 className="font-display text-[24px] font-bold leading-none tracking-[-0.03em]">
             Halo, {data.name || "Staf"}
           </h1>
-          <p className="mt-2 max-w-2xl text-[13px] text-[color:var(--bjork-text-muted)]">
-            Ringkasan operasional {period.label}. Chart tren mengikuti periode
-            yang dipilih, chart kondisi memakai data saat ini.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/order"
             className={cn(
-              "rounded-[9px] bg-[var(--blk-accent-fill)] px-3.5 py-2 text-[13px] font-semibold text-[color:var(--blk-accent-fill-ink)] transition-opacity hover:opacity-90",
+              "inline-flex items-center gap-1 rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 transition-colors hover:bg-blue-400",
               linkRing,
             )}
           >
-            Order servis
+            <span aria-hidden="true">+</span> Order servis
           </Link>
           <Link
             href="/admin/invoice"
             className={cn(
-              "rounded-[9px] border border-[color:var(--bjork-border-strong)] px-3.5 py-2 text-[13px] font-medium transition-colors hover:bg-[var(--bjork-surface-hover)]",
+              "inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.04]",
               linkRing,
             )}
           >
@@ -351,7 +355,7 @@ export function OverviewView({
 
       <section
         aria-label="Angka utama"
-        className="grid grid-cols-2 gap-2.5 @3xl/main:grid-cols-4 @3xl/main:gap-3"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         <Metric
           label="Order aktif"
@@ -360,18 +364,24 @@ export function OverviewView({
           href="/admin/order"
           delta={data.orderDelta}
           series={data.activeOrdersTrend}
+          icon={<Wrench aria-hidden="true" />}
+          iconClass="bg-blue-500/10 text-blue-400"
         />
         <Metric
           label="Menunggu persetujuan"
           value={data.waitingApproval}
           hint="Perlu konfirmasi pelanggan"
           href="/admin/order"
+          icon={<Clock aria-hidden="true" />}
+          iconClass="bg-amber-500/10 text-amber-400"
         />
         <Metric
           label="Belum lunas"
           value={data.unpaidCount}
           hint={`Sisa ${formatRupiah(data.unpaidTotal)}`}
           href="/admin/invoice"
+          icon={<Wallet aria-hidden="true" />}
+          iconClass="bg-rose-500/10 text-rose-400"
         />
         <Metric
           label="Pendapatan"
@@ -380,7 +390,8 @@ export function OverviewView({
           href="/admin/invoice"
           delta={data.paidDelta}
           series={data.revenueTrend}
-          icon={<Wallet aria-hidden="true" className="size-3.5" />}
+          icon={<TrendingUp aria-hidden="true" />}
+          iconClass="bg-emerald-500/10 text-emerald-400"
         />
       </section>
 
@@ -394,7 +405,7 @@ export function OverviewView({
           description={`Jumlah order baru per ${bucketWord}. Cari lonjakan atau hari kosong untuk mengatur jadwal penerimaan.`}
           action={{ href: "/admin/order", label: "Lihat semua" }}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {hasValue(data.ordersTrend) ? (
               <AreaTrend
                 points={data.ordersTrend}
@@ -411,7 +422,7 @@ export function OverviewView({
           title="Booking vs order"
           description="Booking yang masuk dibanding order yang benar-benar dibuat. Garis putus-putus adalah order."
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {hasValue(data.bookingsTrend) || hasValue(data.ordersTrend) ? (
               <>
                 <AreaTrend
@@ -422,11 +433,11 @@ export function OverviewView({
                 />
                 <div className="mt-2 flex flex-wrap gap-3 text-[10.5px] text-[color:var(--bjork-text-muted)]">
                   <span className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-[var(--color-electric)]" />
+                    <span className="size-2 rounded-full bg-[var(--bjork-chart-primary)]" />
                     Booking
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-0.5 w-4 bg-[var(--color-live)]" />
+                    <span className="h-0.5 w-4 bg-[var(--bjork-chart-secondary)]" />
                     Order
                   </span>
                 </div>
@@ -444,11 +455,11 @@ export function OverviewView({
           description={`Pembayaran tercatat per ${bucketWord}, dasar rekonsiliasi kas.`}
           action={{ href: "/admin/invoice", label: "Invoice" }}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {hasValue(data.revenueTrend) ? (
               <BarSeries
                 points={data.revenueTrend}
-                tone="var(--color-live)"
+                tone="var(--bjork-chart-secondary)"
                 formatValue={(value) => formatRupiah(value)}
                 ariaLabel={`Pendapatan per ${bucketWord} pada ${period.label}`}
               />
@@ -465,7 +476,7 @@ export function OverviewView({
             title="Lama servis"
             description={`Rata-rata hari dari order masuk sampai selesai per ${bucketWord}. Angka naik berarti operasi melambat.`}
           >
-            <div className="px-4 pb-4">
+            <div className="px-6 pb-6">
               {hasValue(data.turnaround) ? (
                 <AreaTrend
                   points={data.turnaround}
@@ -486,7 +497,7 @@ export function OverviewView({
             title="SLA terlambat"
             description={`Persen order selesai yang melewati estimasi, per ${bucketWord}. Minggu tinggi berarti janji estimasi meleset.`}
           >
-            <div className="px-4 pb-4">
+            <div className="px-6 pb-6">
               {hasValue(data.latePercent) ? (
                 <BarSeries
                   points={data.latePercent}
@@ -507,7 +518,7 @@ export function OverviewView({
           title="Komposisi perangkat"
           description={`Jumlah order per jenis perangkat pada ${period.label}. Dasar stok part dan pembagian keahlian.`}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {hasValue(data.deviceMix) ? (
               <Donut
                 segments={data.deviceMix}
@@ -529,12 +540,12 @@ export function OverviewView({
           title="Metode bayar"
           description={`Total rupiah per metode pada ${period.label}. Siapkan kembalian dan QRIS sesuai porsi nyata.`}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {hasValue(data.paymentMix) ? (
               <RankBars
                 items={data.paymentMix}
                 formatValue={(value) => formatRupiah(value)}
-                tone="var(--color-live)"
+                tone="var(--bjork-chart-secondary)"
                 ariaLabel={`Total pembayaran per metode pada ${period.label}`}
               />
             ) : (
@@ -550,7 +561,7 @@ export function OverviewView({
           description={`Total qty keluar per sparepart, top 5, pada ${period.label}. Daftar restock berdasarkan pemakaian nyata.`}
           action={{ href: "/admin/sparepart", label: "Kelola" }}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.stockUsage.length > 0 ? (
               <RankBars
                 items={data.stockUsage}
@@ -570,7 +581,7 @@ export function OverviewView({
           title="Konversi booking"
           description={`Booking yang menjadi order dibagi total booking per metode pada ${period.label}. Booking batal tidak dihitung.`}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.conversion.length > 0 ? (
               <RankBars
                 items={data.conversion}
@@ -595,7 +606,7 @@ export function OverviewView({
           description="Order yang masih berjalan, dihitung dari status saat ini."
           action={{ href: "/admin/order", label: "Kelola" }}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.statusBreakdown.length > 0 ? (
               <Donut
                 segments={data.statusBreakdown}
@@ -613,7 +624,7 @@ export function OverviewView({
           description="Antrean booking berdasarkan status saat ini."
           action={{ href: "/admin/booking", label: "Kelola" }}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.bookingStatus.length > 0 ? (
               <RankBars
                 items={data.bookingStatus}
@@ -634,7 +645,7 @@ export function OverviewView({
               : "Jumlah order aktif per teknisi. Pindahkan order ke teknisi yang kosong."
           }
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.technicianLoad.length > 0 ? (
               <RankBars
                 items={data.technicianLoad}
@@ -651,7 +662,7 @@ export function OverviewView({
           title="Funnel tahap servis (90 hari terakhir)"
           description="Median jam per tahap. Tahap paling lama adalah tempat perbaikan paling menguntungkan."
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.funnel.length > 0 ? (
               <RankBars
                 items={data.funnel}
@@ -677,7 +688,7 @@ export function OverviewView({
           action={{ href: "/admin/invoice", label: "Invoice" }}
           className="@4xl/main:col-span-2"
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.aging.some((bucket) => bucket.value > 0) ? (
               <RankBars
                 items={data.aging}
@@ -703,7 +714,7 @@ export function OverviewView({
           className="@4xl/main:col-span-2"
         >
           {data.recentOrders.length === 0 ? (
-            <div className="px-4 pb-4">
+            <div className="px-6 pb-6">
               <EmptyState
                 title="Belum ada order"
                 description="Buat order pertama dari menu Order Servis."
@@ -719,7 +730,7 @@ export function OverviewView({
                   <Link
                     href={`/admin/order/${order.id}`}
                     className={cn(
-                      "flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[var(--bjork-surface-hover)]",
+                      "flex items-center justify-between gap-3 px-6 py-2.5 transition-colors hover:bg-[var(--bjork-surface-hover)]",
                       linkRing,
                     )}
                   >
@@ -747,9 +758,9 @@ export function OverviewView({
           description="Stok aktif yang menyentuh batas minimum."
           action={{ href: "/admin/sparepart", label: "Kelola" }}
         >
-          <div className="px-4 pb-4">
+          <div className="px-6 pb-6">
             {data.lowStock.length === 0 ? (
-              <p className="rounded-[10px] border border-[var(--color-live)]/30 bg-[var(--blk-success-soft)] px-3 py-2 text-[13px] text-[color:var(--blk-success)]">
+              <p className="rounded-[10px] border border-[var(--blk-success)]/30 bg-[var(--blk-success-soft)] px-3 py-2 text-[13px] text-[color:var(--blk-success)]">
                 Semua stok sparepart masih di atas batas minimum.
               </p>
             ) : (
@@ -806,7 +817,7 @@ export function OverviewView({
                   <Link
                     href={`/admin/invoice/${invoice.id}`}
                     className={cn(
-                      "flex items-start justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[var(--bjork-surface-hover)]",
+                      "flex items-start justify-between gap-3 px-6 py-2.5 transition-colors hover:bg-[var(--bjork-surface-hover)]",
                       linkRing,
                     )}
                   >
@@ -832,24 +843,30 @@ export function OverviewView({
         </Panel>
       </Section>
 
-      <div className="grid grid-cols-1 gap-2.5 @3xl/main:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Metric
           label="Sedang dikerjakan"
           value={data.inProgress}
           hint="Order di meja teknisi"
           href="/admin/order"
+          icon={<Activity aria-hidden="true" />}
+          iconClass="bg-white/[0.06] text-zinc-400"
         />
         <Metric
           label="Testimoni menunggu"
           value={data.pendingTestimonials}
           hint="Belum dimoderasi"
           href="/admin/testimoni"
+          icon={<MessageSquareQuote aria-hidden="true" />}
+          iconClass="bg-white/[0.06] text-zinc-400"
         />
         <Metric
           label="Total order aktif"
           value={data.activeOrders}
           hint="Masuk sampai menunggu sparepart"
           href="/admin/order"
+          icon={<Package aria-hidden="true" />}
+          iconClass="bg-white/[0.06] text-zinc-400"
         />
       </div>
     </>

@@ -30,30 +30,33 @@ Situs publik memakai latar terang dengan bidang navy untuk hero atau bagian yang
 
 Warna kontekstual seperti merah untuk error dan hijau untuk keberhasilan hanya dipakai untuk makna statusnya, bukan dekorasi.
 
-### Dashboard admin: dark tech metallic
+### Dashboard admin: dark SaaS zinc
 
 Token dashboard berada di `.nx-block` pada `app/globals.css`, disediakan untuk shell melalui `components/ui/app-dashboard-shell-utils/app-block-kit.tsx`. Scope ini menjaga situs publik tetap memakai tema terang.
 
 | Peran | Token CSS | Nilai |
 |---|---|---|
-| Latar utama | `--bjork-bg` | `#061024` |
-| Panel | `--bjork-panel` | `#0a1730` |
-| Permukaan | `--bjork-surface` | `#0c1932` |
-| Permukaan hover | `--bjork-surface-hover` | `#102140` |
-| Permukaan aktif | `--bjork-surface-active` | `#162a52` |
-| Teks utama | `--bjork-text` | `#e8edf4` |
-| Teks sekunder | `--bjork-text-medium` | `rgba(232, 237, 244, 0.78)` |
-| Teks redup | `--bjork-text-muted` | `#93a1b5` |
+| Latar utama | `--bjork-bg` | `#09090b` |
+| Panel | `--bjork-panel` | `#111113` |
+| Permukaan | `--bjork-surface` | `rgba(24, 24, 27, 0.7)` |
+| Permukaan hover | `--bjork-surface-hover` | `rgba(255, 255, 255, 0.04)` |
+| Permukaan aktif | `--bjork-surface-active` | `rgba(255, 255, 255, 0.07)` |
+| Teks utama | `--bjork-text` | `#fafafa` |
+| Teks sekunder | `--bjork-text-medium` | `#d4d4d8` |
+| Teks redup | `--bjork-text-muted` | `#a1a1aa` |
 | Batas | `--bjork-border` | `rgba(255, 255, 255, 0.1)` |
-| Batas kuat | `--bjork-border-strong` | `rgba(255, 255, 255, 0.2)` |
-| Aksen | `--bjork-accent` | `#1e5eff` |
-| Isi aksen tombol | `--blk-accent-fill` | `#1e5eff` |
+| Batas kuat | `--bjork-border-strong` | `rgba(255, 255, 255, 0.16)` |
+| Aksen | `--bjork-accent` | `#3b82f6` |
+| Aksen teks | `--blk-accent-ink` | `#60a5fa` |
+| Isi aksen tombol | `--blk-accent-fill` | `#3b82f6` |
 | Teks tombol aksen | `--blk-accent-fill-ink` | `#ffffff` |
+| Seri chart utama | `--bjork-chart-primary` | `#3b82f6` |
+| Seri chart pembanding | `--bjork-chart-secondary` | `#10b981` |
 | Status berhasil | `--blk-success` | `#a7f3d0` |
 | Status peringatan | `--blk-warning` | `#fde68a` |
 | Status error | `--blk-error` | `#fecaca` |
 
-Aturan tema: identitas dark metallic di dashboard berasal dari latar navy, panel berlapis, batas halus, dan aksen biru yang dipakai untuk fokus atau aksi utama. Jangan mengganti nilai token terpusat dengan warna ad hoc tanpa kebutuhan yang jelas.
+Aturan tema: identitas dark SaaS di dashboard berasal dari latar zinc netral, panel berlapis, batas halus, dan aksen biru elektrik yang dipakai untuk fokus atau aksi utama. Jangan mengganti nilai token terpusat dengan warna ad hoc tanpa kebutuhan yang jelas.
 
 ## Tipografi
 

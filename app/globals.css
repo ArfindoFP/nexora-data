@@ -250,29 +250,32 @@ html.js [data-reveal].is-in {
 .nx-block {
   color-scheme: dark;
 
-  --bjork-bg: #061024;
-  --bjork-panel: #0a1730;
-  --bjork-surface: #0c1932;
-  --bjork-surface-hover: #102140;
-  --bjork-surface-active: #162a52;
-  --bjork-menu: rgba(10, 23, 48, 0.98);
+  --bjork-bg: #09090b;
+  --bjork-panel: #111113;
+  --bjork-surface: rgba(24, 24, 27, 0.7);
+  --bjork-surface-hover: rgba(255, 255, 255, 0.04);
+  --bjork-surface-active: rgba(255, 255, 255, 0.07);
+  --bjork-menu: rgba(17, 17, 19, 0.98);
 
-  --bjork-text: #e8edf4;
-  --bjork-text-medium: rgba(232, 237, 244, 0.78);
-  --bjork-text-muted: #93a1b5;
-  --bjork-text-soft: rgba(147, 161, 181, 0.78);
-  --bjork-text-faint: rgba(147, 161, 181, 0.8);
+  --bjork-text: #fafafa;
+  --bjork-text-medium: #d4d4d8;
+  --bjork-text-muted: #a1a1aa;
+  --bjork-text-soft: rgba(161, 161, 170, 0.8);
+  --bjork-text-faint: #71717a;
 
   --bjork-border: rgba(255, 255, 255, 0.1);
-  --bjork-border-strong: rgba(255, 255, 255, 0.2);
+  --bjork-border-strong: rgba(255, 255, 255, 0.16);
 
-  --bjork-accent: #1e5eff;
-  --bjork-accent-soft: rgba(30, 94, 255, 0.16);
+  --bjork-accent: #3b82f6;
+  --bjork-accent-soft: rgba(59, 130, 246, 0.16);
 
-  --bjork-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --bjork-chart-primary: #3b82f6;
+  --bjork-chart-secondary: #10b981;
 
-  --blk-accent-ink: #4f8bff;
-  --blk-accent-fill: #1e5eff;
+  --bjork-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --blk-accent-ink: #60a5fa;
+  --blk-accent-fill: #3b82f6;
   --blk-accent-fill-ink: #ffffff;
   --blk-success: #a7f3d0;
   --blk-success-soft: rgba(110, 231, 183, 0.12);
