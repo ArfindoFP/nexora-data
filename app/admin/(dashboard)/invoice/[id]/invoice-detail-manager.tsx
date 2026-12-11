@@ -1047,6 +1047,13 @@ export function InvoiceDetailManager({
         title={pendingCopy?.title ?? ""}
         description={pendingCopy?.description}
         confirmLabel={pendingCopy?.confirmLabel}
+        confirmMode={
+          pending?.kind === "delete-invoice" ||
+          pending?.kind === "delete-item" ||
+          pending?.kind === "delete-payment"
+            ? "hold"
+            : "click"
+        }
         tone={pendingCopy?.tone}
         busy={actionBusy}
         onClose={() => {

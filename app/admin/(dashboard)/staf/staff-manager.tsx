@@ -866,6 +866,7 @@ export function StaffManager({
         title={pendingCopy?.title ?? ""}
         description={pendingCopy?.description}
         confirmLabel={pendingCopy?.confirmLabel}
+        confirmMode={pending?.kind === "delete" ? "hold" : "click"}
         tone={pendingCopy?.tone}
         busy={actionBusy}
         onClose={() => {

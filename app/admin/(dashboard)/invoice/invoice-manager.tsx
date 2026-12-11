@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -64,6 +65,7 @@ export function InvoiceManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -120,14 +122,6 @@ export function InvoiceManager({
   }
 
   async function handleDelete(invoice: Invoice) {
-    if (
-      !window.confirm(
-        `Hapus invoice ${invoice.invoice_number}? Pembayaran dan item terkait juga harus sudah dihapus.`,
-      )
-    ) {
-      return;
-    }
-
     setBusyId(invoice.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/invoices/${invoice.id}`,
@@ -137,9 +131,11 @@ export function InvoiceManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(`Invoice ${invoice.invoice_number} dihapus.`);
     router.refresh();
   }
@@ -389,7 +385,7 @@ export function InvoiceManager({
                               type="button"
                               className={buttonSmallDanger}
                               disabled={busyId === invoice.id}
-                              onClick={() => handleDelete(invoice)}
+                              onClick={() => setPendingDelete(invoice)}
                             >
                               {busyId === invoice.id ? "…" : "Hapus"}
                             </button>
@@ -404,6 +400,20 @@ export function InvoiceManager({
           </div>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus invoice ${pendingDelete?.invoice_number ?? ""}?`}
+        description="Pembayaran dan item terkait juga harus sudah dihapus."
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

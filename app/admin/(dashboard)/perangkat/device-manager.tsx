@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -53,6 +54,7 @@ export function DeviceManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Device | null>(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -129,7 +131,6 @@ export function DeviceManager({
 
   async function handleDelete(device: Device) {
     const label = `${device.brand} ${device.model}`.trim();
-    if (!window.confirm(`Hapus perangkat "${label}"?`)) return;
 
     setBusyId(device.id);
     const result = await apiRequest<{ deleted: boolean }>(
@@ -140,9 +141,11 @@ export function DeviceManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(`Perangkat "${label}" dihapus.`);
     router.refresh();
   }
@@ -364,7 +367,7 @@ export function DeviceManager({
                             type="button"
                             className={buttonSmallDanger}
                             disabled={busyId === device.id}
-                            onClick={() => handleDelete(device)}
+                            onClick={() => setPendingDelete(device)}
                           >
                             {busyId === device.id ? "…" : "Hapus"}
                           </button>
@@ -378,6 +381,19 @@ export function DeviceManager({
           </div>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus perangkat "${pendingDelete ? `${pendingDelete.brand} ${pendingDelete.model}`.trim() : ""}"?`}
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

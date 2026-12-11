@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -40,6 +41,7 @@ export function CustomerManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Customer | null>(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -109,8 +111,6 @@ export function CustomerManager({
   }
 
   async function handleDelete(customer: Customer) {
-    if (!window.confirm(`Hapus pelanggan "${customer.full_name}"?`)) return;
-
     setBusyId(customer.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/customers/${customer.id}`,
@@ -120,9 +120,11 @@ export function CustomerManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(`Pelanggan "${customer.full_name}" dihapus.`);
     router.refresh();
   }
@@ -295,7 +297,7 @@ export function CustomerManager({
                             type="button"
                             className={buttonSmallDanger}
                             disabled={busyId === customer.id}
-                            onClick={() => handleDelete(customer)}
+                            onClick={() => setPendingDelete(customer)}
                           >
                             {busyId === customer.id ? "…" : "Hapus"}
                           </button>
@@ -315,6 +317,19 @@ export function CustomerManager({
           Menghapus pelanggan butuh izin hapus dari owner.
         </p>
       ) : null}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus pelanggan "${pendingDelete?.full_name ?? ""}"?`}
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

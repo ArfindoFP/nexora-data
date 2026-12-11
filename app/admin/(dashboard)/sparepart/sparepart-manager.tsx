@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -73,6 +74,7 @@ export function SparepartManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Sparepart | null>(null);
 
   const [stockTargetId, setStockTargetId] = useState<string | null>(null);
   const [stockType, setStockType] = useState<StockMovementType>("masuk");
@@ -189,8 +191,6 @@ export function SparepartManager({
   }
 
   async function handleDelete(sparepart: Sparepart) {
-    if (!window.confirm(`Hapus sparepart "${sparepart.name}"?`)) return;
-
     setBusyId(sparepart.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/spareparts/${sparepart.id}`,
@@ -200,9 +200,11 @@ export function SparepartManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(`Sparepart "${sparepart.name}" dihapus.`);
     router.refresh();
   }
@@ -635,7 +637,7 @@ export function SparepartManager({
                               type="button"
                               className={buttonSmallDanger}
                               disabled={busyId === sparepart.id}
-                              onClick={() => handleDelete(sparepart)}
+                              onClick={() => setPendingDelete(sparepart)}
                             >
                               {busyId === sparepart.id ? "…" : "Hapus"}
                             </button>
@@ -741,6 +743,19 @@ export function SparepartManager({
           </div>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus sparepart "${pendingDelete?.name ?? ""}"?`}
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

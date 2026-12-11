@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
+import { HoldDeleteButton } from "./hold-delete-button";
+
 /**
  * Dialog konfirmasi aksesibel. Dipakai untuk setiap perubahan status order,
  * pengiriman/pembatalan invoice, dan aksi destruktif lain.
@@ -14,6 +16,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Lanjutkan",
   cancelLabel = "Batal",
+  confirmMode = "click",
   tone = "default",
   busy = false,
   confirmDisabled = false,
@@ -26,6 +29,7 @@ export function ConfirmDialog({
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  confirmMode?: "click" | "hold";
   tone?: "default" | "danger";
   busy?: boolean;
   confirmDisabled?: boolean;
@@ -115,20 +119,28 @@ export function ConfirmDialog({
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            data-autofocus
-            onClick={onConfirm}
-            disabled={busy || confirmDisabled}
-            className={cn(
-              "inline-flex min-h-9 items-center justify-center rounded-lg px-4 text-[13px] font-semibold transition-[filter,opacity] disabled:opacity-60",
-              tone === "danger"
-                ? "bg-[var(--blk-error)] text-[#1b0b0b] hover:brightness-110"
-                : "bg-[var(--blk-accent-fill)] text-[color:var(--blk-accent-fill-ink)] hover:brightness-110",
-            )}
-          >
-            {busy ? "Memproses…" : confirmLabel}
-          </button>
+          {confirmMode === "hold" ? (
+            <HoldDeleteButton
+              onHold={onConfirm}
+              disabled={busy || confirmDisabled}
+              autoFocus={true}
+            />
+          ) : (
+            <button
+              type="button"
+              data-autofocus
+              onClick={onConfirm}
+              disabled={busy || confirmDisabled}
+              className={cn(
+                "inline-flex min-h-9 items-center justify-center rounded-lg px-4 text-[13px] font-semibold transition-[filter,opacity] disabled:opacity-60",
+                tone === "danger"
+                  ? "bg-[var(--blk-error)] text-[#1b0b0b] hover:brightness-110"
+                  : "bg-[var(--blk-accent-fill)] text-[color:var(--blk-accent-fill-ink)] hover:brightness-110",
+              )}
+            >
+              {busy ? "Memproses…" : confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </div>

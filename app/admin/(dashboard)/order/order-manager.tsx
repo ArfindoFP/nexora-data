@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -125,6 +126,7 @@ export function OrderManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Order | null>(null);
 
   const customerDevices = useMemo(
     () => devices.filter((device) => device.customer_id === customerId),
@@ -253,8 +255,6 @@ export function OrderManager({
   }
 
   async function handleDelete(order: Order) {
-    if (!window.confirm(`Hapus order ${order.ticket_number}?`)) return;
-
     setBusyId(order.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/orders/${order.id}`,
@@ -264,9 +264,11 @@ export function OrderManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(`Order ${order.ticket_number} dihapus.`);
     router.refresh();
   }
@@ -648,7 +650,7 @@ export function OrderManager({
                             type="button"
                             className={buttonSmallDanger}
                             disabled={busyId === order.id}
-                            onClick={() => handleDelete(order)}
+                            onClick={() => setPendingDelete(order)}
                           >
                             {busyId === order.id ? "…" : "Hapus"}
                           </button>
@@ -688,6 +690,18 @@ export function OrderManager({
         </Card>
       )}
 
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus order ${pendingDelete?.ticket_number ?? ""}?`}
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

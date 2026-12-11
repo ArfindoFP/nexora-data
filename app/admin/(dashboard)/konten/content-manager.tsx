@@ -538,6 +538,7 @@ function ServicesPanel({
         title="Hapus baris layanan?"
         description="Foto yang hanya dipakai baris ini ikut dihapus dari Storage."
         confirmLabel="Hapus"
+        confirmMode="hold"
         tone="danger"
         busy={busyKey !== null}
         onConfirm={() => pendingDelete && remove(pendingDelete)}
@@ -938,6 +939,7 @@ function GalleryPanel({
         title="Hapus kasus galeri?"
         description="Kedua fotonya ikut dihapus dari Storage bila tidak dipakai konten lain."
         confirmLabel="Hapus"
+        confirmMode="hold"
         tone="danger"
         busy={busyKey !== null}
         onConfirm={() => pendingDelete && remove(pendingDelete)}

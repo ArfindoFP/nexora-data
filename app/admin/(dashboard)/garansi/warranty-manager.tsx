@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -67,6 +68,7 @@ export function WarrantyManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Warranty | null>(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -147,14 +149,6 @@ export function WarrantyManager({
   }
 
   async function handleDelete(warranty: Warranty) {
-    if (
-      !window.confirm(
-        `Hapus garansi untuk ${warranty.order?.ticket_number ?? "order ini"}?`,
-      )
-    ) {
-      return;
-    }
-
     setBusyId(warranty.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/warranties/${warranty.id}`,
@@ -164,9 +158,11 @@ export function WarrantyManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(
       `Garansi ${warranty.order?.ticket_number ?? "order ini"} dihapus.`,
     );
@@ -425,7 +421,7 @@ export function WarrantyManager({
                               type="button"
                               className={buttonSmallDanger}
                               disabled={busyId === warranty.id}
-                              onClick={() => handleDelete(warranty)}
+                              onClick={() => setPendingDelete(warranty)}
                             >
                               {busyId === warranty.id ? "…" : "Hapus"}
                             </button>
@@ -440,6 +436,19 @@ export function WarrantyManager({
           </div>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus garansi untuk ${pendingDelete?.order?.ticket_number ?? "order ini"}?`}
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

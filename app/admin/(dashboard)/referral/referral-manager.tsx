@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonGhost,
   buttonPrimary,
@@ -56,6 +57,7 @@ export function ReferralManager({
   const formRef = useRef<HTMLFormElement>(null);
   const [editing, setEditing] = useState<Referral | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Referral | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [formBusy, setFormBusy] = useState(false);
 
@@ -151,14 +153,6 @@ export function ReferralManager({
   }
 
   async function handleDelete(referral: Referral) {
-    if (
-      !window.confirm(
-        `Hapus kode ${referral.code}? Kode yang sudah dipakai order tidak bisa dihapus.`,
-      )
-    ) {
-      return;
-    }
-
     setBusyId(referral.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/referrals/${referral.id}`,
@@ -168,8 +162,10 @@ export function ReferralManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
+    setPendingDelete(null);
     toast.success(`Kode ${referral.code} dihapus.`);
     if (editing?.id === referral.id) setEditing(null);
     router.refresh();
@@ -390,7 +386,7 @@ export function ReferralManager({
                             type="button"
                             className={buttonSmallDanger}
                             disabled={busyId === referral.id}
-                            onClick={() => handleDelete(referral)}
+                            onClick={() => setPendingDelete(referral)}
                           >
                             Hapus
                           </button>
@@ -404,6 +400,20 @@ export function ReferralManager({
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus kode ${pendingDelete?.code ?? ""}?`}
+        description="Kode yang sudah dipakai order tidak bisa dihapus."
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonSmall,
   buttonSmallDanger,
@@ -59,6 +60,7 @@ export function TestimonialManager({
     "all" | TestimonialStatus
   >("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Testimonial | null>(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -106,14 +108,6 @@ export function TestimonialManager({
   }
 
   async function handleDelete(testimonial: Testimonial) {
-    if (
-      !window.confirm(
-        `Hapus testimoni dari "${testimonial.customer_name}"? Tindakan ini permanen.`,
-      )
-    ) {
-      return;
-    }
-
     setBusyId(testimonial.id);
     const result = await apiRequest<{ deleted: boolean }>(
       `/api/admin/testimonials/${testimonial.id}`,
@@ -123,9 +117,11 @@ export function TestimonialManager({
 
     if (!result.ok) {
       toast.error(result.message);
+      setPendingDelete(null);
       return;
     }
 
+    setPendingDelete(null);
     toast.success(`Testimoni ${testimonial.customer_name} dihapus.`);
     router.refresh();
   }
@@ -256,7 +252,7 @@ export function TestimonialManager({
                     type="button"
                     className={buttonSmall}
                     disabled={busyId === testimonial.id}
-                    onClick={() => handleDelete(testimonial)}
+                    onClick={() => setPendingDelete(testimonial)}
                   >
                     {busyId === testimonial.id ? "…" : "Hapus"}
                   </button>
@@ -272,6 +268,20 @@ export function TestimonialManager({
           Hapus testimoni hanya tersedia untuk owner.
         </p>
       ) : null}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus testimoni dari "${pendingDelete?.customer_name ?? ""}"?`}
+        description="Tindakan ini permanen."
+        confirmLabel="Hapus permanen"
+        confirmMode="hold"
+        tone="danger"
+        busy={pendingDelete ? busyId === pendingDelete.id : false}
+        onClose={() => {
+          if (busyId === null) setPendingDelete(null);
+        }}
+        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
+      />
     </div>
   );
 }

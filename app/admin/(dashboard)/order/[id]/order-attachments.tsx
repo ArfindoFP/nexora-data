@@ -221,6 +221,7 @@ function PhotoGroup({
         title="Hapus foto?"
         description="Foto yang dihapus tidak bisa dikembalikan."
         confirmLabel="Hapus foto"
+        confirmMode="hold"
         tone="danger"
         busy={busy}
         onConfirm={() => confirmId && handleDelete(confirmId)}

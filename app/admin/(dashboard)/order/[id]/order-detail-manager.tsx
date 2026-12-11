@@ -1204,6 +1204,7 @@ export function OrderDetailManager({
             : "Riwayat status ikut terhapus. Tindakan ini tidak bisa dibatalkan."
         }
         confirmLabel="Hapus permanen"
+        confirmMode="hold"
         tone="danger"
         busy={deleteBusy}
         onClose={() => setDeleteOpen(false)}
