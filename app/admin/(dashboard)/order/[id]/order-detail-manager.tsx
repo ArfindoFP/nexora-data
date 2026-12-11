@@ -361,9 +361,9 @@ export function OrderDetailManager({
       return;
     }
 
+    toast.success("Order dihapus.");
     router.push("/admin/order");
     router.refresh();
-    toast.success("Order dihapus.");
   }
 
   async function handleRequestCancel() {
