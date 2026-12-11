@@ -15,11 +15,13 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setSuccess(null);
     setBusy(true);
 
     try {
@@ -35,12 +37,16 @@ export function LoginForm() {
 
       if (!response.ok) {
         setError(payload?.error?.message ?? "Gagal masuk.");
+        setBusy(false);
         return;
       }
 
+      setSuccess("Berhasil masuk. Mengalihkan ke dashboard…");
+      await new Promise((resolve) => setTimeout(resolve, 600));
       router.replace("/admin");
       router.refresh();
-    } finally {
+    } catch {
+      setError("Gagal menghubungi server. Coba lagi.");
       setBusy(false);
     }
   }
@@ -71,6 +77,12 @@ export function LoginForm() {
       </Field>
 
       <FormError message={error} />
+
+      {success ? (
+        <p role="status" className="text-sm text-[color:var(--blk-success)]">
+          {success}
+        </p>
+      ) : null}
 
       <button type="submit" disabled={busy} className={`${buttonPrimary} w-full`}>
         {busy ? "Memeriksa…" : "Masuk"}
