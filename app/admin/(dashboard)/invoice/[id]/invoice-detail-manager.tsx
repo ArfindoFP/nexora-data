@@ -15,6 +15,7 @@ import {
   formatRupiahInput,
   inputClass,
 } from "@/components/admin/form-controls";
+import { useToast } from "@/components/admin/toast";
 import {
   Card,
   InvoiceStatusBadge,
@@ -85,6 +86,7 @@ export function InvoiceDetailManager({
   canDeletePayments: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
 
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [settingsBusy, setSettingsBusy] = useState(false);
@@ -150,6 +152,7 @@ export function InvoiceDetailManager({
       return;
     }
     router.refresh();
+    toast.success("Pengaturan invoice disimpan.");
   }
 
   async function applyReferral(event: FormEvent<HTMLFormElement>) {
@@ -169,6 +172,7 @@ export function InvoiceDetailManager({
     }
     setReferralCode("");
     router.refresh();
+    toast.success("Kode referral diterapkan.");
   }
 
   function pickSparepart(id: string) {
@@ -224,6 +228,7 @@ export function InvoiceDetailManager({
     setItemQuantity("1");
     setItemUnitPrice("0");
     router.refresh();
+    toast.success("Item invoice ditambahkan.");
   }
 
   function updatePaymentRow(index: number, patch: Partial<PaymentDraft>) {
@@ -277,6 +282,7 @@ export function InvoiceDetailManager({
     setPaymentRows([emptyPaymentRow]);
     setPaymentPaidAt("");
     router.refresh();
+    toast.success("Pembayaran dicatat.");
   }
 
   async function runPending() {
@@ -298,6 +304,7 @@ export function InvoiceDetailManager({
       if (!result.ok) message = result.message;
       else {
         setActionBusy(false);
+        toast.success("Invoice dihapus.");
         router.push("/admin/invoice");
         router.refresh();
         return;
@@ -324,11 +331,23 @@ export function InvoiceDetailManager({
 
     setActionBusy(false);
 
+    const successMessage =
+      pending.kind === "send"
+        ? "Invoice dikirim."
+        : pending.kind === "cancel"
+          ? "Invoice dibatalkan."
+          : pending.kind === "delete-item"
+            ? "Item invoice dihapus."
+            : pending.kind === "clear-referral"
+              ? "Kode referral dilepas."
+              : "Pembayaran dihapus.";
+
     if (message) {
       setActionError(message);
       return;
     }
 
+    toast.success(successMessage);
     setPending(null);
     router.refresh();
   }

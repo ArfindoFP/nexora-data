@@ -14,6 +14,7 @@ import {
   formatRupiahInput,
   inputClass,
 } from "@/components/admin/form-controls";
+import { useToast } from "@/components/admin/toast";
 import { Card, ServiceStatusBadge } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
 import { equipmentFromFormData } from "@/lib/admin/equipment";
@@ -88,6 +89,7 @@ export function OrderDetailManager({
   referrals: ReferralOption[];
 }) {
   const router = useRouter();
+  const toast = useToast();
   const equipmentFormRef = useRef<HTMLFormElement>(null);
   const [target, setTarget] = useState<ServiceStatus | null>(null);
   const [statusNote, setStatusNote] = useState("");
@@ -268,6 +270,7 @@ export function OrderDetailManager({
         : null,
     );
     closeStatusDialog();
+    toast.success(`Status order diubah ke ${serviceStatusLabels[target]}.`);
     router.refresh();
   }
 
@@ -341,6 +344,7 @@ export function OrderDetailManager({
 
     setEditOpen(false);
     router.refresh();
+    toast.success("Detail order disimpan.");
   }
 
   async function handleDelete() {
@@ -357,6 +361,7 @@ export function OrderDetailManager({
       return;
     }
 
+    toast.success("Order dihapus.");
     router.push("/admin/order");
     router.refresh();
   }
@@ -384,6 +389,7 @@ export function OrderDetailManager({
     setRequestOpen(false);
     setRequestReason("");
     router.refresh();
+    toast.success("Pengajuan pembatalan dikirim.");
   }
 
   async function handleRejectCancel() {
@@ -403,6 +409,7 @@ export function OrderDetailManager({
     }
 
     router.refresh();
+    toast.success("Pengajuan pembatalan ditolak.");
   }
 
   return (

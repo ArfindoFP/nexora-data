@@ -5,6 +5,7 @@ import { useState, type ChangeEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { buttonSmall, FormError } from "@/components/admin/form-controls";
+import { useToast } from "@/components/admin/toast";
 import { Card } from "@/components/admin/ui";
 import {
   MAX_ATTACHMENTS_PER_KIND,
@@ -72,6 +73,7 @@ function PhotoGroup({
   canDelete: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -109,6 +111,7 @@ function PhotoGroup({
       }
 
       router.refresh();
+      toast.success(`Foto ${label.toLowerCase()} diunggah.`);
     } catch {
       setError("Gagal menghubungi server. Coba lagi.");
     } finally {
@@ -135,6 +138,7 @@ function PhotoGroup({
       }
 
       router.refresh();
+      toast.success(`Foto ${label.toLowerCase()} dihapus.`);
     } catch {
       setError("Gagal menghubungi server. Coba lagi.");
     } finally {
