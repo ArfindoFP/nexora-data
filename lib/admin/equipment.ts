@@ -32,23 +32,28 @@ export function normalizeEquipment(
   return result;
 }
 
-/** Baca checkbox `equipment`, `returned:<label>`, dan isian bebas dari form. */
+/**
+ * Baca checkbox `equipment` dan isian bebas dari form. Status kembali label
+ * yang masih ada dipertahankan agar edit kepala order tidak menghapusnya.
+ */
 export function equipmentFromFormData(
   get: (name: string) => FormDataEntryValue | null,
   getAll: (name: string) => FormDataEntryValue[],
+  initial: EquipmentItem[] = [],
 ): EquipmentItem[] {
-  const items = getAll("equipment").map((label) => ({
-    label: String(label),
-    returned: get(`returned:${String(label)}`) === "on",
-  }));
-
-  const other = String(get("equipment_other") ?? "");
-  if (other.trim()) {
-    items.push({
-      label: other,
-      returned: get("equipment_other_returned") === "on",
-    });
-  }
-
-  return normalizeEquipment(items);
+  const returnedByLabel = new Map(
+    initial.map((item) => [item.label.trim().toLowerCase(), item.returned]),
+  );
+  const items = normalizeEquipment(
+    [
+      ...getAll("equipment").map((label) => ({ label: String(label) })),
+      ...(String(get("equipment_other") ?? "").trim()
+        ? [{ label: String(get("equipment_other")) }]
+        : []),
+    ].map((item) => ({
+      ...item,
+      returned: returnedByLabel.get(item.label.trim().toLowerCase()) === true,
+    })),
+  );
+  return items;
 }

@@ -33,23 +33,25 @@ describe("normalizeEquipment", () => {
 });
 
 describe("equipmentFromFormData", () => {
-  it("membaca checkbox preset, isian bebas, dan status kembali", () => {
+  it("membaca checkbox preset, isian bebas, dan mempertahankan status kembali", () => {
     const form = new FormData();
     form.append("equipment", "Charger");
-    form.append("returned:Charger", "on");
     form.append("equipment", "Tas/case");
     form.append("equipment_other", "  Kunci rumah ");
-    form.append("equipment_other_returned", "on");
 
     expect(
       equipmentFromFormData(
         (name) => form.get(name),
         (name) => form.getAll(name),
+        [
+          { label: "Charger", returned: true },
+          { label: "Adaptor", returned: true },
+        ],
       ),
     ).toEqual([
       { label: "Charger", returned: true },
       { label: "Tas/case", returned: false },
-      { label: "Kunci rumah", returned: true },
+      { label: "Kunci rumah", returned: false },
     ]);
   });
 

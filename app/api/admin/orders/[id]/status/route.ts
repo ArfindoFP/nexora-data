@@ -41,14 +41,36 @@ export async function POST(request: Request, context: Context) {
   const supabase = await createSupabaseServerClient();
   const { data: current, error: currentError } = await supabase
     .from("service_orders")
-    .select("status, assigned_technician_id")
+    .select(
+      body.data.equipment_snapshot === undefined
+        ? "status, assigned_technician_id"
+        : "status, assigned_technician_id, equipment",
+    )
     .eq("id", parsedId.data)
-    .maybeSingle<{ status: string; assigned_technician_id: string | null }>();
+    .maybeSingle<{
+      status: string;
+      assigned_technician_id: string | null;
+      equipment?: { label: string; returned: boolean }[];
+    }>();
 
   const currentMapped = dbErrorResponse(currentError);
   if (currentMapped) return currentMapped;
   if (!current || !canAccessOrder(session.role, session.userId, current)) {
     return jsonError("Order tidak ditemukan", 404);
+  }
+
+  if (
+    body.data.returned_equipment !== undefined &&
+    body.data.equipment_snapshot !== undefined &&
+    (body.data.equipment_snapshot.length !== current.equipment?.length ||
+      body.data.equipment_snapshot.some(
+        (label, index) => label !== current.equipment?.[index]?.label,
+      ))
+  ) {
+    return jsonError(
+      "Perlengkapan berubah. Muat ulang order sebelum menyerahkan unit.",
+      422,
+    );
   }
 
   // Unit tidak diserahkan sebelum pembayaran lunas (aturan bisnis, bukan UI saja).
@@ -83,6 +105,8 @@ export async function POST(request: Request, context: Context) {
     p_note: body.data.note ?? null,
     p_warranty_days: body.data.warranty_days ?? null,
     p_warranty_terms: body.data.warranty_terms ?? null,
+    p_returned_equipment: body.data.returned_equipment ?? null,
+    p_equipment_snapshot: body.data.equipment_snapshot ?? null,
   });
 
   const mapped = dbErrorResponse(error);

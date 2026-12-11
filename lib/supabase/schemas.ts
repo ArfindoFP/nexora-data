@@ -164,12 +164,24 @@ export const orderUpdateSchema = z.strictObject({
   referral_code_id: uuidSchema.nullish(),
 });
 
-export const orderStatusSchema = z.strictObject({
-  status: serviceStatusSchema,
-  note: z.string().trim().max(500).nullish(),
-  warranty_days: z.number().int().min(1).max(3650).optional(),
-  warranty_terms: z.string().trim().max(1000).nullish(),
-});
+export const orderStatusSchema = z
+  .strictObject({
+    status: serviceStatusSchema,
+    note: z.string().trim().max(500).nullish(),
+    warranty_days: z.number().int().min(1).max(3650).optional(),
+    warranty_terms: z.string().trim().max(1000).nullish(),
+    equipment_snapshot: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+    returned_equipment: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+  })
+  .refine(
+    ({ status, returned_equipment, equipment_snapshot }) =>
+      (returned_equipment === undefined && equipment_snapshot === undefined) ||
+      (status === "diambil" &&
+        returned_equipment !== undefined &&
+        equipment_snapshot !== undefined &&
+        returned_equipment.every((label) => equipment_snapshot.includes(label))),
+    { path: ["returned_equipment"], message: "Checklist harus sesuai snapshot perlengkapan Diambil" },
+  );
 
 export const orderCancelRequestSchema = z.strictObject({
   reason: z.string().trim().min(3).max(500),

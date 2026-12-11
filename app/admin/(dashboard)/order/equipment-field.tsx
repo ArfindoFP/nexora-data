@@ -8,14 +8,8 @@ import {
 
 type Preset = (typeof EQUIPMENT_PRESETS)[number];
 
-/** Checkbox bawaan pelanggan; status "kembali" hanya muncul saat serah. */
-export function EquipmentField({
-  initial,
-  showReturned = false,
-}: {
-  initial: EquipmentItem[];
-  showReturned?: boolean;
-}) {
+/** Checkbox bawaan pelanggan. */
+export function EquipmentField({ initial }: { initial: EquipmentItem[] }) {
   const find = (label: string) =>
     initial.find((item) => item.label.toLowerCase() === label.toLowerCase());
   const custom = initial.find(
@@ -43,17 +37,6 @@ export function EquipmentField({
                 className="size-4 accent-[var(--bjork-accent)]"
               />
               <span>{label}</span>
-              {showReturned && item ? (
-                <span className="ml-auto flex items-center gap-1 text-[11px] text-[color:var(--bjork-text-muted)]">
-                  <input
-                    type="checkbox"
-                    name={`returned:${label}`}
-                    defaultChecked={item.returned}
-                    className="size-3.5 accent-[var(--bjork-accent)]"
-                  />
-                  kembali
-                </span>
-              ) : null}
             </label>
           );
         })}
@@ -67,17 +50,6 @@ export function EquipmentField({
           placeholder="Bawaan lain (opsional)"
           className={inputClass}
         />
-        {showReturned && custom ? (
-          <label className="flex items-center gap-2 text-[12px] text-[color:var(--bjork-text-muted)]">
-            <input
-              type="checkbox"
-              name="equipment_other_returned"
-              defaultChecked={custom.returned}
-              className="size-4 accent-[var(--bjork-accent)]"
-            />
-            sudah dikembalikan
-          </label>
-        ) : null}
       </div>
     </Field>
   );

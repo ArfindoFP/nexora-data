@@ -11,6 +11,7 @@ import {
   publicBookingSchema,
   serviceOfferingCreateSchema,
   serviceOfferingUpdateSchema,
+  orderStatusSchema,
 } from "./schemas";
 
 const base = {
@@ -30,6 +31,89 @@ describe("deviceUpdateSchema", () => {
       brand: "Asus",
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe("orderStatusSchema", () => {
+  it("menerima label yang dicentang dan daftar kosong saat Diambil", () => {
+    const selected = orderStatusSchema.safeParse({
+      status: "diambil",
+      equipment_snapshot: ["Charger", "Tas/case"],
+      returned_equipment: ["  Charger  "],
+    });
+    expect(selected.success).toBe(true);
+    if (selected.success) expect(selected.data.returned_equipment).toEqual(["Charger"]);
+
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        equipment_snapshot: ["Charger", "Tas/case"],
+        returned_equipment: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("mempertahankan payload lama tanpa checklist", () => {
+    expect(orderStatusSchema.safeParse({ status: "diambil" }).success).toBe(true);
+  });
+
+  it("mengharuskan snapshot lengkap untuk checklist baru dan membatasi pilihan ke snapshot", () => {
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        returned_equipment: ["Charger"],
+      }).success,
+    ).toBe(false);
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        equipment_snapshot: ["Charger", "Tas/case"],
+        returned_equipment: ["Adaptor"],
+      }).success,
+    ).toBe(false);
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        equipment_snapshot: ["Charger", "Tas/case"],
+        returned_equipment: ["Charger"],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("mewajibkan snapshot jika checklist pengembalian dikirim", () => {
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        returned_equipment: ["Charger"],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("menolak label kosong, terlalu panjang, lebih dari sepuluh label, atau status selain Diambil", () => {
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        returned_equipment: ["  "],
+      }).success,
+    ).toBe(false);
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        returned_equipment: ["x".repeat(41)],
+      }).success,
+    ).toBe(false);
+    expect(
+      orderStatusSchema.safeParse({
+        status: "diambil",
+        returned_equipment: Array.from({ length: 11 }, (_, index) => `Item ${index}`),
+      }).success,
+    ).toBe(false);
+    expect(
+      orderStatusSchema.safeParse({
+        status: "selesai",
+        returned_equipment: ["Charger"],
+      }).success,
+    ).toBe(false);
   });
 });
 

@@ -14,6 +14,7 @@ import {
   formatRupiahInput,
   inputClass,
 } from "@/components/admin/form-controls";
+import { SpringCheck } from "@/components/admin/spring-check";
 import { Card, ServiceStatusBadge } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
 import { equipmentFromFormData } from "@/lib/admin/equipment";
@@ -99,6 +100,8 @@ export function OrderDetailManager({
   const [qcExtra, setQcExtra] = useState("");
   const [warrantyDays, setWarrantyDays] = useState("");
   const [warrantyTerms, setWarrantyTerms] = useState("");
+  const [returnedEquipment, setReturnedEquipment] = useState<string[]>([]);
+  const [equipmentSnapshot, setEquipmentSnapshot] = useState<string[]>([]);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [waFollowUp, setWaFollowUp] = useState<string | null>(null);
@@ -163,6 +166,13 @@ export function OrderDetailManager({
       order.total_amount > 0 ? formatRibuan(String(order.total_amount)) : "",
     );
     setApproval(false);
+    if (status === "diambil") {
+      const equipment = order.equipment ?? [];
+      setEquipmentSnapshot(equipment.map((item) => item.label));
+      setReturnedEquipment(
+        equipment.filter((item) => item.returned).map((item) => item.label),
+      );
+    }
     setTarget(status);
   }
 
@@ -177,10 +187,22 @@ export function OrderDetailManager({
     setQcExtra("");
     setWarrantyDays("");
     setWarrantyTerms("");
+    setReturnedEquipment([]);
+    setEquipmentSnapshot([]);
   }
 
   async function handleStatus() {
     if (!target || !statusReady) return;
+    if (
+      needsWarranty &&
+      (equipmentSnapshot.length !== (order.equipment ?? []).length ||
+        equipmentSnapshot.some(
+          (label, index) => label !== order.equipment?.[index]?.label,
+        ))
+    ) {
+      setStatusError("Perlengkapan berubah. Tutup dialog dan muat ulang order.");
+      return;
+    }
     setStatusError(null);
     setWaFollowUp(null);
     setStatusBusy(true);
@@ -192,6 +214,7 @@ export function OrderDetailManager({
       patch.equipment = equipmentFromFormData(
         (name) => formData.get(name),
         (name) => formData.getAll(name),
+        order.equipment ?? [],
       );
     }
     if (step?.fields.includes("diagnosis")) {
@@ -237,6 +260,8 @@ export function OrderDetailManager({
             ? {
                 warranty_days: Number(warrantyDays),
                 warranty_terms: emptyToNull(warrantyTerms),
+                equipment_snapshot: equipmentSnapshot,
+                returned_equipment: returnedEquipment,
               }
             : {}),
         }),
@@ -318,6 +343,7 @@ export function OrderDetailManager({
           equipment: equipmentFromFormData(
             (name) => form.get(name),
             (name) => form.getAll(name),
+            order.equipment ?? [],
           ),
         }
       : {
@@ -754,7 +780,7 @@ export function OrderDetailManager({
               ) : null}
 
               {canAssign ? (
-                <EquipmentField initial={order.equipment ?? []} showReturned />
+                <EquipmentField initial={order.equipment ?? []} />
               ) : null}
             </fieldset>
 
@@ -866,7 +892,44 @@ export function OrderDetailManager({
         }}
         onConfirm={handleStatus}
       >
-        {step?.fields.includes("equipment") ? (
+        <div className="max-h-[65dvh] overflow-y-auto overscroll-contain pr-1">
+          {needsWarranty ? (
+            <fieldset className="mb-4 space-y-2">
+              <legend className="text-sm font-semibold text-[color:var(--bjork-text)]">
+                Perlengkapan yang dikembalikan
+              </legend>
+              <p className="text-[12px] text-[color:var(--bjork-text-muted)]">
+                Centang perlengkapan yang diserahkan kembali kepada pelanggan.
+              </p>
+              {order.equipment?.length ? (
+                <ul className="divide-y divide-[color:var(--bjork-border)]">
+                  {order.equipment.map((item) => (
+                    <li key={item.label}>
+                      <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-[13px] text-[color:var(--bjork-text)]">
+                        <SpringCheck
+                          checked={returnedEquipment.includes(item.label)}
+                          onChange={(checked) =>
+                            setReturnedEquipment((current) =>
+                              checked
+                                ? [...current, item.label]
+                                : current.filter((label) => label !== item.label),
+                            )
+                          }
+                        />
+                        <span>{item.label}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-lg border border-[color:var(--bjork-border)] px-3 py-3 text-[13px] text-[color:var(--bjork-text-muted)]">
+                  Tidak ada perlengkapan yang dicatat untuk dikembalikan.
+                </p>
+              )}
+            </fieldset>
+          ) : null}
+
+          {step?.fields.includes("equipment") ? (
           <div className="mb-3 space-y-2">
             <p className="text-[16px] font-bold text-[color:#white(--bjork-text-bolt)]">
               Periksa ulang kelengkapan unit. Tidak wajib ada perubahan.
@@ -1079,6 +1142,7 @@ export function OrderDetailManager({
             {statusError}
           </p>
         ) : null}
+        </div>
       </ConfirmDialog>
 
       <ConfirmDialog
