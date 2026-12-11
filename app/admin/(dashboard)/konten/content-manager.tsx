@@ -14,6 +14,7 @@ import {
   buttonSmallSuccess,
   inputClass,
 } from "@/components/admin/form-controls";
+import { useToast } from "@/components/admin/toast";
 import { Badge, Card, EmptyState } from "@/components/admin/ui";
 import { validateAttachment } from "@/lib/admin/attachments";
 import { apiRequest } from "@/lib/admin/client-api";
@@ -421,6 +422,7 @@ function ServicesPanel({
   canDelete: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [drafts, setDrafts] = useState<ServiceDraft[]>(() =>
     services.map(makeServiceDraft),
   );
@@ -461,6 +463,7 @@ function ServicesPanel({
       ),
     );
     router.refresh();
+    toast.success(draft.id ? "Layanan disimpan." : "Layanan ditambahkan.");
   }
 
   async function remove(draft: ServiceDraft) {
@@ -486,6 +489,7 @@ function ServicesPanel({
 
     setDrafts((prev) => prev.filter((item) => item.key !== draft.key));
     router.refresh();
+    toast.success("Layanan dihapus.");
   }
 
   return (
@@ -822,6 +826,7 @@ function GalleryPanel({
   canDelete: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [drafts, setDrafts] = useState<GalleryDraft[]>(() =>
     gallery.map(makeGalleryDraft),
   );
@@ -862,6 +867,7 @@ function GalleryPanel({
       ),
     );
     router.refresh();
+    toast.success(draft.id ? "Kasus galeri disimpan." : "Kasus galeri ditambahkan.");
   }
 
   async function remove(draft: GalleryDraft) {
@@ -887,6 +893,7 @@ function GalleryPanel({
 
     setDrafts((prev) => prev.filter((item) => item.key !== draft.key));
     router.refresh();
+    toast.success("Kasus galeri dihapus.");
   }
 
   return (

@@ -51,6 +51,11 @@ export async function apiRequest<T>(
     }
 
     return { ok: true, data: payload?.data as T };
+  } catch {
+    return {
+      ok: false,
+      message: "Gagal menghubungi server. Coba lagi.",
+    };
   } finally {
     setPending(-1);
   }

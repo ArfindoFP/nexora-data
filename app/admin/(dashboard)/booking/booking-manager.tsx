@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { buttonSmall, inputClass } from "@/components/admin/form-controls";
+import { useToast } from "@/components/admin/toast";
 import { Badge, Card, EmptyState, StatStrip } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
 import {
@@ -71,6 +72,7 @@ export function BookingManager({
   canConvert: boolean;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [filter, setFilter] = useState<BookingStatus | "semua">("semua");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -116,6 +118,11 @@ export function BookingManager({
     }
 
     setScheduleFor(null);
+    toast.success(
+      payload.scheduled_at
+        ? "Jadwal booking disimpan."
+        : "Status booking diperbarui.",
+    );
     router.refresh();
   }
 
@@ -172,6 +179,7 @@ export function BookingManager({
       return;
     }
 
+    toast.success("Booking dijadikan tiket servis.");
     router.push(`/admin/order/${result.data.order_id}`);
   }
 

@@ -42,6 +42,7 @@ import {
   focusRing,
 } from "@/components/ui/app-dashboard-shell-utils/app-block-kit";
 import { RequestProgress } from "@/components/admin/request-progress";
+import { useToast } from "@/components/admin/toast";
 import { type Module, type Permissions } from "@/lib/admin/access";
 import type { StaffRole } from "@/lib/admin/types";
 import { cn } from "@/lib/cn";
@@ -363,6 +364,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -403,10 +405,17 @@ export function AdminShell({
   async function handleLogout() {
     setLoggingOut(true);
     try {
-      await fetch("/api/admin/auth/logout", { method: "POST" });
-    } finally {
+      const response = await fetch("/api/admin/auth/logout", { method: "POST" });
+      if (!response.ok) {
+        toast.error("Gagal keluar. Coba lagi.");
+        setLoggingOut(false);
+        return;
+      }
       router.replace("/admin/login");
       router.refresh();
+    } catch {
+      toast.error("Gagal keluar. Coba lagi.");
+      setLoggingOut(false);
     }
   }
 

@@ -15,6 +15,7 @@ import {
   FormError,
   inputClass,
 } from "@/components/admin/form-controls";
+import { useToast } from "@/components/admin/toast";
 import { Badge, Card, EmptyState } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
 import {
@@ -162,6 +163,7 @@ export function StaffManager({
   currentUserId: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [showForm, setShowForm] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [mode, setMode] = useState<"password" | "invite">("password");
@@ -245,6 +247,11 @@ export function StaffManager({
     setShowForm(false);
     setFormKey((value) => value + 1);
     router.refresh();
+    toast.success(
+      mode === "invite"
+        ? "Akun dibuat. Undangan dikirim ke email."
+        : "Akun staf dibuat.",
+    );
   }
 
   async function handleUpdate(
@@ -260,6 +267,13 @@ export function StaffManager({
       setActionError(result.message);
       return;
     }
+    toast.success(
+      patch.is_active === true
+        ? "Staf diaktifkan."
+        : patch.is_active === false
+          ? "Staf dinonaktifkan."
+          : "Role staf diperbarui.",
+    );
     router.refresh();
   }
 
@@ -295,6 +309,7 @@ export function StaffManager({
 
     setAccessFor(null);
     router.refresh();
+    toast.success("Akses staf disimpan.");
   }
 
   function openPassword(member: StaffMember) {
@@ -329,6 +344,11 @@ export function StaffManager({
     }
 
     setPasswordFor(null);
+    toast.success(
+      passwordMode === "email"
+        ? "Email reset password dikirim."
+        : "Password staf diperbarui.",
+    );
   }
 
   async function runPending() {
@@ -348,6 +368,7 @@ export function StaffManager({
       }
       setPending(null);
       router.refresh();
+      toast.success("Undangan dikirim ulang.");
       return;
     }
 
@@ -378,6 +399,7 @@ export function StaffManager({
 
     setPending(null);
     router.refresh();
+    toast.success("Staf dihapus.");
   }
 
   const pendingCopy = (() => {

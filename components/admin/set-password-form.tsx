@@ -16,11 +16,13 @@ export function SetPasswordForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setSuccess(null);
 
     if (password !== confirm) {
       setError("Konfirmasi password tidak sama.");
@@ -28,17 +30,25 @@ export function SetPasswordForm() {
     }
 
     setBusy(true);
-    const supabase = createSupabaseBrowserClient();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setBusy(false);
 
-    if (updateError) {
-      setError(updateError.message);
-      return;
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+
+      if (updateError) {
+        setError(updateError.message);
+        setBusy(false);
+        return;
+      }
+
+      setSuccess("Password disimpan. Mengalihkan ke dashboard…");
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      router.replace("/admin");
+      router.refresh();
+    } catch {
+      setError("Gagal menghubungi server. Coba lagi.");
+      setBusy(false);
     }
-
-    router.replace("/admin");
-    router.refresh();
   }
 
   return (
@@ -70,6 +80,12 @@ export function SetPasswordForm() {
       </Field>
 
       <FormError message={error} />
+
+      {success ? (
+        <p role="status" className="text-sm text-[color:var(--blk-success)]">
+          {success}
+        </p>
+      ) : null}
 
       <button type="submit" disabled={busy} className={`${buttonPrimary} w-full`}>
         {busy ? "Menyimpan…" : "Simpan password"}
