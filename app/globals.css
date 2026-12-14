@@ -223,19 +223,20 @@ html.js [data-reveal].is-in {
   transform-origin: left center;
 }
 
-/* Marquee testimoni: track berisi daftar terduplikasi, digeser -50% agar loop mulus. */
+/* Marquee testimoni: track berisi daftar terduplikasi, digeser agar loop mulus.
+   Geseran = setengah lebar track + setengah jarak antar-kartu (gap 1rem). */
 @keyframes marquee-left {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(calc(-50% - 0.5rem), 0, 0);
   }
 }
 
 @keyframes marquee-right {
   from {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(calc(-50% - 0.5rem), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);

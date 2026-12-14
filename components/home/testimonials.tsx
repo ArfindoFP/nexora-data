@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ShinyText from "@/components/ShinyText";
 
 import { Reveal } from "@/components/reveal";
+import { CircularTestimonials } from "@/components/ui/circular-testimonials";
 import { TestimonialMarquee } from "@/components/ui/marquee-01";
 import { Section } from "@/components/ui/section";
 
@@ -57,19 +58,21 @@ export function Testimonials() {
           </h2>
         </Reveal>
 
-        {payload.featured.length > 0 && (
-          <div className="mt-10 relative">
-            <h3 className="text-lg font-semibold text-ink mb-4">Sorotan</h3>
-            <TestimonialMarquee items={payload.featured} duration="30s" />
+        {payload.featured.length > 0 ? (
+          <div className="mt-10">
+            <h3 className="mb-6 text-lg font-semibold text-ink">Sorotan</h3>
+            <CircularTestimonials items={payload.featured} />
           </div>
-        )}
+        ) : null}
 
-        {payload.all.length > 0 && (
-          <div className="mt-10 relative">
-            <h3 className="text-lg font-semibold text-ink mb-4">Semua Ulasan</h3>
-            <TestimonialMarquee items={payload.all} duration="20s" />
+        {payload.all.length > 0 ? (
+          <div className="mt-14">
+            <h3 className="mb-6 text-lg font-semibold text-ink">
+              Semua Ulasan
+            </h3>
+            <TestimonialMarquee items={payload.all} />
           </div>
-        )}
+        ) : null}
       </div>
     </Section>
   );

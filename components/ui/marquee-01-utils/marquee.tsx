@@ -1,83 +1,35 @@
 "use client";
 
-import * as React from "react";
+import type { CSSProperties, ReactNode } from "react";
+
 import { cn } from "@/lib/utils";
 
-interface MarqueeProps extends React.HTMLAttributes<HTMLDivElement> {
+type MarqueeProps = {
+  children: ReactNode;
   reverse?: boolean;
-  pauseOnHover?: boolean;
-}
+  duration?: string;
+  className?: string;
+};
 
+/** Dua salinan daftar digeser -50% agar loop tanpa jeda; animasi + pause ada di globals.css. */
 export function Marquee({
   children,
   reverse = false,
-  pauseOnHover = false,
+  duration = "20s",
   className,
-  style,
-  ...props
 }: MarqueeProps) {
-  const [width, setWidth] = React.useState(0);
-  const [cloned, setCloned] = React.useState(false);
-
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const contentRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setWidth(entry.contentRect.width);
-      }
-    });
-
-    if (contentRef.current) {
-      resizeObserver.observe(contentRef.current);
-    }
-
-    return () => resizeObserver.disconnect();
-  }, []);
-
-  React.useEffect(() => {
-    if (contentRef.current && containerRef.current) {
-      const contentWidth = contentRef.current.scrollWidth;
-      const containerWidth = containerRef.current.offsetWidth;
-
-      if (contentWidth < containerWidth * 2) {
-        setCloned(true);
-      } else {
-        setCloned(false);
-      }
-    }
-  }, [width]);
-
-  const duration = React.useMemo(
-    () => (style as Record<string, string>)?.["--duration"] ?? "20s",
-    [style]
-  );
-
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        "relative w-full overflow-hidden",
-        pauseOnHover && "hover:[&_[data-marquee-content]]:pause",
-        className
-      )}
-      {...props}
-    >
+    <div className={cn("marquee-mask", className)}>
       <div
-        ref={contentRef}
-        className={cn(
-          "flex whitespace-nowrap",
-          reverse && "flex-row-reverse"
-        )}
-        style={{
-          animationDuration: duration,
-          animationName: reverse ? "marquee-right" : "marquee-left",
-        } as Record<string, string>}
-        data-marquee-content
+        className="marquee-track"
+        data-direction={reverse ? "right" : "left"}
+        style={{ "--marquee-duration": duration } as CSSProperties}
       >
         {children}
-        {cloned && <>{children}</>}
+        {/* Salinan kedua tidak dibaca screen reader dan tidak bisa di-tab. */}
+        <div aria-hidden="true" inert className="contents">
+          {children}
+        </div>
       </div>
     </div>
   );
