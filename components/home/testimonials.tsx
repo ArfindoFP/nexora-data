@@ -25,7 +25,7 @@ type TestimonialPayload = {
 
 const empty: TestimonialPayload = { featured: [], all: [] };
 
-/** Sorotan (marquee) dan seluruh ulasan (marquee). Kosong = section disembunyikan. */
+/** Sorotan (kartu tumpuk) dan seluruh ulasan (marquee). Kosong = section disembunyikan. */
 export function Testimonials() {
   const [payload, setPayload] = useState<TestimonialPayload | null>(null);
 
@@ -52,23 +52,26 @@ export function Testimonials() {
 
   return (
     <Section tone="paper">
-      <div className="container-page section-pad">
-        <Reveal>
-          <h2 className="display-lg text-[clamp(1.8rem,3.2vw,2.6rem)] text-ink">
-            <ShinyText>Kata pelanggan</ShinyText>
-          </h2>
-        </Reveal>
+      <div className="pt-20 pb-20 md:pt-28 md:pb-28">
+        <div className="container-page">
+          <Reveal>
+            <h2 className="display-lg text-[clamp(1.8rem,3.2vw,2.6rem)] text-ink">
+              <ShinyText>Kata pelanggan</ShinyText>
+            </h2>
+          </Reveal>
 
-        {payload.featured.length > 0 ? (
-          <div className="mt-10">
-            <h3 className="mb-6 text-lg font-semibold text-ink">Sorotan</h3>
-            <CircularTestimonials items={payload.featured} />
-          </div>
-        ) : null}
+          {payload.featured.length > 0 ? (
+            <div className="mt-10">
+              <h3 className="mb-6 text-lg font-semibold text-ink">Sorotan</h3>
+              <CircularTestimonials items={payload.featured} />
+            </div>
+          ) : null}
+        </div>
 
+        {/* Marquee sengaja di luar container-page agar menyentuh tepi layar. */}
         {payload.all.length > 0 ? (
           <div className="mt-14">
-            <h3 className="mb-6 text-lg font-semibold text-ink">
+            <h3 className="container-page mb-6 text-lg font-semibold text-ink">
               Semua Ulasan
             </h3>
             <TestimonialMarquee items={payload.all} />

@@ -1,10 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { ExternalLink, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import type { PublicTestimonial } from "@/components/home/testimonials";
 import { Card, CardContent } from "@/components/ui/card";
 import { Marquee } from "@/components/ui/marquee-01-utils/marquee";
+import { marqueeCopies, marqueeDuration } from "@/lib/public/marquee";
 import { cn } from "@/lib/utils";
 
 function ReviewCard({ item }: { item: PublicTestimonial }) {
@@ -12,9 +15,19 @@ function ReviewCard({ item }: { item: PublicTestimonial }) {
     <Card className="h-full w-[22rem] shrink-0 gap-0 border-line bg-white p-4 shadow-none">
       <CardContent className="flex flex-col gap-2 p-0">
         <div className="flex flex-row items-center gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-electric/10 text-[11px] font-semibold text-electric">
-            {item.name.charAt(0)}
-          </span>
+          {item.avatar_url ? (
+            <Image
+              src={item.avatar_url}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 shrink-0 rounded-full border border-line object-cover"
+            />
+          ) : (
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-electric/10 text-[11px] font-semibold text-electric">
+              {item.name.charAt(0)}
+            </span>
+          )}
           <div className="flex min-w-0 flex-col">
             <p className="truncate text-sm font-medium text-ink">{item.name}</p>
             <p className="text-xs font-medium text-ink-soft">
@@ -62,36 +75,55 @@ function ReviewCard({ item }: { item: PublicTestimonial }) {
 type TestimonialMarqueeProps = {
   items: PublicTestimonial[];
   className?: string;
-  duration?: string;
 };
 
-/** Dua baris berlawanan arah; fade tepi dari `.marquee-mask`, berhenti saat hover/fokus. */
+/**
+ * Dua baris berlawanan arah, melebar sampai tepi layar. Jumlah salinan dan durasi
+ * mengikuti lebar mask supaya tidak ada ruang kosong dan kecepatan tetap.
+ */
 export function TestimonialMarquee({
   items,
   className,
-  duration = "20s",
 }: TestimonialMarqueeProps) {
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const maskRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = maskRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() =>
+      setViewportWidth(element.offsetWidth),
+    );
+    observer.observe(element);
+    setViewportWidth(element.offsetWidth);
+    return () => observer.disconnect();
+  }, []);
+
   if (items.length === 0) return null;
 
   const half = Math.ceil(items.length / 2);
-  const firstRow = items.slice(0, half);
-  const secondRow = items.slice(half);
+  const rows = [items.slice(0, half), items.slice(half)].filter(
+    (row) => row.length > 0,
+  );
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
-      <Marquee duration={duration}>
-        {firstRow.map((item) => (
-          <ReviewCard key={`${item.name}-${item.created_at}-a`} item={item} />
-        ))}
-      </Marquee>
+    <div ref={maskRef} className={cn("flex flex-col gap-4", className)}>
+      {rows.map((row, index) => {
+        const copies = marqueeCopies(row.length, viewportWidth);
 
-      {secondRow.length > 0 ? (
-        <Marquee reverse duration={duration}>
-          {secondRow.map((item) => (
-            <ReviewCard key={`${item.name}-${item.created_at}-b`} item={item} />
-          ))}
-        </Marquee>
-      ) : null}
+        return (
+          <Marquee
+            key={index}
+            reverse={index === 1}
+            copies={copies}
+            duration={marqueeDuration(row.length * copies)}
+          >
+            {row.map((item) => (
+              <ReviewCard key={`${item.name}-${item.created_at}`} item={item} />
+            ))}
+          </Marquee>
+        );
+      })}
     </div>
   );
 }
