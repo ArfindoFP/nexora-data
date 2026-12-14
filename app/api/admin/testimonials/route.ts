@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const body = await parseBody(request, adminTestimonialCreateSchema);
   if ("error" in body) return body.error;
 
-  const { customer_name, rating, message, source_url, created_at } = body.data;
+  const { customer_name, rating, message, source_url, avatar_url, created_at } = body.data;
   const supabase = await createSupabaseServerClient();
 
   const { data, error } = await supabase
@@ -58,6 +58,7 @@ export async function POST(request: Request) {
       message,
       source: "google_maps",
       source_url: source_url ?? null,
+      avatar_url: avatar_url ?? null,
       status: "disetujui",
       moderated_by: session.userId,
       moderated_at: new Date().toISOString(),

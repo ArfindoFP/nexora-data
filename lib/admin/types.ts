@@ -231,6 +231,7 @@ export type Testimonial = {
   status: TestimonialStatus;
   source: TestimonialSource;
   source_url: string | null;
+  avatar_url: string | null;
   featured: boolean;
   created_at: string;
   moderated_at: string | null;

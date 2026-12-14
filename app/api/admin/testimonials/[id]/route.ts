@@ -21,7 +21,7 @@ export async function PATCH(request: Request, context: Context) {
   if ("error" in body) return body.error;
 
   const supabase = await createSupabaseServerClient();
-  const { status, featured } = body.data;
+  const { status, featured, avatar_url } = body.data;
   const update: Record<string, unknown> = {};
 
   if (status !== undefined) {
@@ -34,6 +34,9 @@ export async function PATCH(request: Request, context: Context) {
 
   // Menandai sorotan tidak boleh mengubah siapa/kapan dimoderasi.
   if (featured !== undefined) update.featured = featured;
+
+  // Foto profil: null = hapus, string = ganti, undefined = tidak diubah.
+  if (avatar_url !== undefined) update.avatar_url = avatar_url;
 
   const { data, error } = await supabase
     .from("testimonials")

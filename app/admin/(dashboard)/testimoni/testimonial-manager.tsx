@@ -83,7 +83,7 @@ export function TestimonialManager({
 
   async function patchTestimonial(
     testimonial: Testimonial,
-    payload: { status?: TestimonialStatus; featured?: boolean },
+    payload: { status?: TestimonialStatus; featured?: boolean; avatar_url?: string | null },
     successMessage: string,
   ) {
     setBusyId(testimonial.id);
@@ -113,6 +113,38 @@ export function TestimonialManager({
           ? `Testimoni ${testimonial.customer_name} disetujui.`
           : `Testimoni ${testimonial.customer_name} ditolak.`;
     return patchTestimonial(testimonial, { status }, message);
+  }
+
+  async function uploadAvatar(testimonial: Testimonial, file: File) {
+    setBusyId(testimonial.id);
+    const formData = new FormData();
+    formData.append("file", file);
+    const uploadResult = await apiRequest<{ url: string }>(
+      "/api/admin/testimonials/upload",
+      { method: "POST", body: formData },
+    );
+    setBusyId(null);
+
+    if (!uploadResult.ok) {
+      toast.error(uploadResult.message);
+      return;
+    }
+
+    const result = await apiRequest<Testimonial>(
+      `/api/admin/testimonials/${testimonial.id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ avatar_url: uploadResult.data.url }),
+      },
+    );
+
+    if (!result.ok) {
+      toast.error(result.message);
+      return;
+    }
+
+    toast.success(`Foto ${testimonial.customer_name} diperbarui.`);
+    router.refresh();
   }
 
   async function handleDelete(testimonial: Testimonial) {
@@ -255,22 +287,37 @@ export function TestimonialManager({
                 {canManage ? (
                   <>
                     {testimonial.status === "disetujui" ? (
-                      <button
-                        type="button"
-                        className={buttonSmall}
-                        disabled={busyId === testimonial.id}
-                        onClick={() =>
-                          patchTestimonial(
-                            testimonial,
-                            { featured: !testimonial.featured },
-                            testimonial.featured
-                              ? `Sorotan ${testimonial.customer_name} dilepas.`
-                              : `${testimonial.customer_name} ditandai sebagai sorotan.`,
-                          )
-                        }
-                      >
-                        {testimonial.featured ? "Lepas sorotan" : "Tandai sorotan"}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className={buttonSmall}
+                          disabled={busyId === testimonial.id}
+                          onClick={() =>
+                            patchTestimonial(
+                              testimonial,
+                              { featured: !testimonial.featured },
+                              testimonial.featured
+                                ? `Sorotan ${testimonial.customer_name} dilepas.`
+                                : `${testimonial.customer_name} ditandai sebagai sorotan.`,
+                            )
+                          }
+                        >
+                          {testimonial.featured ? "Lepas sorotan" : "Tandai sorotan"}
+                        </button>
+                        <label className={buttonSmall}>
+                          Foto
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="hidden"
+                            disabled={busyId === testimonial.id}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              if (file) uploadAvatar(testimonial, file);
+                            }}
+                          />
+                        </label>
+                      </>
                     ) : null}
                     <button
                       type="button"

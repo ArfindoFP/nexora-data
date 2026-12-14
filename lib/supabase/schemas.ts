@@ -648,15 +648,32 @@ export const adminTestimonialCreateSchema = z.strictObject({
     .max(400)
     .refine(isGoogleReviewUrl, "Tautan harus dari Google Maps (https)")
     .optional(),
+  avatar_url: z
+    .url()
+    .max(500)
+    .refine((url) => url.startsWith("https://"), "Foto harus HTTPS")
+    .optional(),
   created_at: z.iso.date().optional(),
 });
 
-/** PATCH moderasi: ubah status dan/atau tanda sorotan. Minimal satu field. */
+/** PATCH moderasi: ubah status, tanda sorotan, dan/atau foto. Minimal satu field. */
 export const testimonialPatchSchema = z
   .strictObject({
     status: testimonialModerationSchema.optional(),
     featured: z.boolean().optional(),
+    avatar_url: z
+      .url()
+      .max(500)
+      .refine((url) => url.startsWith("https://"), "Foto harus HTTPS")
+      .nullable()
+      .optional(),
   })
-  .refine((value) => value.status !== undefined || value.featured !== undefined, {
-    message: "Tidak ada perubahan",
-  });
+  .refine(
+    (value) =>
+      value.status !== undefined ||
+      value.featured !== undefined ||
+      value.avatar_url !== undefined,
+    {
+      message: "Tidak ada perubahan",
+    },
+  );

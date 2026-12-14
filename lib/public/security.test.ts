@@ -375,6 +375,7 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
               id: "testi-uuid-rahasia",
               source: "google_maps",
               source_url: "https://maps.google.com/ulasan-budi",
+              avatar_url: "https://example.com/avatar.webp",
               featured: true,
             },
             {
@@ -384,6 +385,7 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
               created_at: "2026-11-14T11:00:00Z",
               source: "situs",
               source_url: null,
+              avatar_url: null,
               featured: false,
             },
           ],
@@ -406,6 +408,7 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
       expect(payload.data.featured[0].name).toBe("Budi S.");
       expect(payload.data.featured[0].source).toBe("google_maps");
       expect(payload.data.featured[0].source_url).toBe("https://maps.google.com/ulasan-budi");
+      expect(payload.data.featured[0].avatar_url).toBe("https://example.com/avatar.webp");
 
       // Pastikan nama tersamar: "Budi Santoso" -> "Budi S.", "Siti Rahmawati Putri" -> "Siti R. P."
       expect(payload.data.all[0].name).toBe("Budi S.");

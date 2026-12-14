@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -23,6 +24,8 @@ export function TestimonialCreateForm() {
   const [reviewDate, setReviewDate] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [message, setMessage] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -31,6 +34,23 @@ export function TestimonialCreateForm() {
     setError(null);
     setBusy(true);
 
+    // Upload avatar first if present
+    let avatarUrl: string | null = null;
+    if (avatarFile) {
+      const formData = new FormData();
+      formData.append("file", avatarFile);
+      const uploadResult = await apiRequest<{ url: string }>(
+        "/api/admin/testimonials/upload",
+        { method: "POST", body: formData },
+      );
+      if (!uploadResult.ok) {
+        setError(uploadResult.message);
+        setBusy(false);
+        return;
+      }
+      avatarUrl = uploadResult.data.url;
+    }
+
     const result = await apiRequest<Testimonial>("/api/admin/testimonials", {
       method: "POST",
       body: JSON.stringify({
@@ -38,6 +58,7 @@ export function TestimonialCreateForm() {
         rating: Number(rating),
         message: message.trim(),
         ...(sourceUrl.trim() ? { source_url: sourceUrl.trim() } : {}),
+        ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
         ...(reviewDate ? { created_at: reviewDate } : {}),
       }),
     });
@@ -54,7 +75,24 @@ export function TestimonialCreateForm() {
     setReviewDate("");
     setSourceUrl("");
     setMessage("");
+    setAvatarFile(null);
+    setAvatarPreview(null);
     router.refresh();
+  }
+
+  function handleAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setAvatarFile(file);
+    if (file) {
+      setAvatarPreview(URL.createObjectURL(file));
+    } else {
+      setAvatarPreview(null);
+    }
+  }
+
+  function clearAvatar() {
+    setAvatarFile(null);
+    setAvatarPreview(null);
   }
 
   return (
@@ -104,6 +142,35 @@ export function TestimonialCreateForm() {
           value={sourceUrl}
           onChange={(event) => setSourceUrl(event.target.value)}
         />
+      </Field>
+
+      <Field label="Foto pelanggan" hint="Opsional. Maks 5 MB. JPG, PNG, atau WebP.">
+        <div className="space-y-2">
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className={inputClass}
+            onChange={handleAvatarChange}
+          />
+          {avatarPreview && (
+            <div className="flex items-center gap-2">
+              <Image
+                src={avatarPreview}
+                alt="Pratinjau foto"
+                width={64}
+                height={64}
+                className="rounded-lg object-cover border border-line"
+              />
+              <button
+                type="button"
+                onClick={clearAvatar}
+                className="text-xs text-blk-error hover:underline"
+              >
+                Hapus foto
+              </button>
+            </div>
+          )}
+        </div>
       </Field>
 
       <Field label="Isi ulasan">

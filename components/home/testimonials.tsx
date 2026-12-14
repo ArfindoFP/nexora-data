@@ -15,6 +15,7 @@ export type PublicTestimonial = {
   created_at: string;
   source: "situs" | "google_maps";
   source_url: string | null;
+  avatar_url: string | null;
 };
 
 type TestimonialPayload = {

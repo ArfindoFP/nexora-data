@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { ArrowLeft, ArrowRight, Star } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -31,19 +32,31 @@ function Stars({ rating }: { rating: number }) {
 
 function StackCard({ item }: { item: PublicTestimonial }) {
   return (
-    <div className="flex h-full flex-col justify-between rounded-3xl border border-line bg-white p-6 shadow-xl">
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-electric/10 text-sm font-semibold text-electric">
-          {item.name.charAt(0)}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-ink">{item.name}</p>
-          <p className="text-xs text-ink-soft">
-            {item.source === "google_maps" ? "Google Maps" : "Pelanggan"}
-          </p>
-        </div>
+    <div className="flex h-full w-full flex-col justify-between rounded-3xl overflow-hidden border border-line bg-white shadow-xl">
+      <div className="relative aspect-[1.1] overflow-hidden">
+        {item.avatar_url ? (
+          <Image
+            src={item.avatar_url}
+            alt=""
+            fill
+            className="object-cover"
+            sizes="50vw"
+            style={{ objectPosition: "center top" }}
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-navy to-electric">
+            <span className="text-6xl md:text-8xl font-bold text-paper/80">
+              {item.name.charAt(0)}
+            </span>
+          </div>
+        )}
       </div>
-      <Stars rating={item.rating} />
+      <div className="p-4 md:p-6 space-y-2">
+        <Stars rating={item.rating} />
+        <p className="text-sm text-ink-soft">
+          {item.source === "google_maps" ? "Google Maps" : "Pelanggan"}
+        </p>
+      </div>
     </div>
   );
 }
@@ -55,7 +68,9 @@ type CircularTestimonialsProps = {
 
 /**
  * Sorotan tampil sebagai tumpukan kartu: satu aktif di tengah, tetangga kiri/kanan miring.
- * Tanpa foto karena ulasan Google tidak membawa avatar; identitas diwakili inisial.
+ * Panel kiri: gambar (atau inisial gradasi) dengan geometri 3D.
+ * Panel kanan: nama besar, label, bintang, kutipan, tombol panah.
+ * Swipe horizontal di mobile via pointer events.
  */
 export function CircularTestimonials({
   items,
@@ -64,13 +79,13 @@ export function CircularTestimonials({
   const reduce = useReducedMotion();
   const [active, setActive] = useState(0);
   const [width, setWidth] = useState(0);
+  const [dragStart, setDragStart] = useState<number | null>(null);
   const stackRef = useRef<HTMLDivElement>(null);
 
   const total = items.length;
   const activeIndex = total ? active % total : 0;
   const current = items[activeIndex];
 
-  // Lebar tumpukan menentukan jarak antar-kartu.
   useEffect(() => {
     const element = stackRef.current;
     if (!element) return;
@@ -89,11 +104,23 @@ export function CircularTestimonials({
     return () => window.clearInterval(timer);
   }, [autoplay, reduce, total]);
 
+  const go = (step: number) => setActive((value) => value + step + total);
+
+  const handlePointerDown = (event: React.PointerEvent) => {
+    setDragStart(event.clientX);
+  };
+  const handlePointerUp = (event: React.PointerEvent) => {
+    if (dragStart === null) return;
+    const delta = event.clientX - dragStart;
+    setDragStart(null);
+    if (delta < -60) go(1);
+    else if (delta > 60) go(-1);
+  };
+
   if (!current) return null;
 
-  const go = (step: number) => setActive((value) => value + step + total);
   const gap = Math.min(86, Math.max(28, width * 0.06));
-  const lift = gap * 0.8;
+  const lift = gap * 0.7;
 
   function cardStyle(index: number): CSSProperties {
     const transition = reduce
@@ -116,7 +143,7 @@ export function CircularTestimonials({
         ...transition,
         zIndex: 2,
         opacity: 1,
-        transform: `translateX(-${gap}px) translateY(-${lift}px) scale(.85) rotateY(15deg)`,
+        transform: `translateX(-${gap}px) translateY(-${lift}px) scale(.9) rotateY(12deg)`,
       };
     }
     if (isRight) {
@@ -124,17 +151,17 @@ export function CircularTestimonials({
         ...transition,
         zIndex: 2,
         opacity: 1,
-        transform: `translateX(${gap}px) translateY(-${lift}px) scale(.85) rotateY(-15deg)`,
+        transform: `translateX(${gap}px) translateY(-${lift}px) scale(.9) rotateY(-12deg)`,
       };
     }
     return { ...transition, zIndex: 1, opacity: 0, pointerEvents: "none" };
   }
 
   return (
-    <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
+    <div className="grid items-start gap-10 md:grid-cols-2 md:gap-16">
       <div
         ref={stackRef}
-        className="relative h-64 sm:h-72 md:h-80"
+        className="relative h-72 sm:h-80 md:h-96"
         style={{ perspective: "1000px" }}
       >
         {items.map((item, index) => (
@@ -148,8 +175,13 @@ export function CircularTestimonials({
         ))}
       </div>
 
-      <div className="flex flex-col">
-        <div aria-live="polite" className="min-h-44 md:min-h-48">
+      <div
+        className="flex flex-col"
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        style={{ touchAction: "pan-y" } as CSSProperties}
+      >
+        <div aria-live="polite" className="min-h-48 md:min-h-56">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeIndex}
@@ -158,8 +190,23 @@ export function CircularTestimonials({
               exit={reduce ? undefined : { opacity: 0, y: -16 }}
               transition={{ duration: 0.3, ease: "easeInOut" }}
             >
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-electric/10 text-sm font-semibold text-electric">
+                  {current.name.charAt(0)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-lg md:text-xl font-bold text-ink">
+                    {current.name}
+                  </p>
+                  <p className="text-base text-ink-soft">
+                    {current.source === "google_maps" ? "Google Maps" : "Pelanggan"}
+                  </p>
+                </div>
+              </div>
+
               <Stars rating={current.rating} />
-              <p className="mt-4 text-[17px] leading-relaxed text-ink md:text-lg">
+
+              <p className="mt-4 text-lg md:text-xl leading-loose text-ink">
                 {reduce
                   ? current.message
                   : current.message.split(" ").map((word, index) => (
@@ -178,12 +225,13 @@ export function CircularTestimonials({
                       </motion.span>
                     ))}
               </p>
+
               {current.source_url ? (
                 <a
                   href={current.source_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-block text-xs text-electric underline decoration-electric/20 underline-offset-2 hover:decoration-electric"
+                  className="mt-4 inline-block text-sm text-electric underline decoration-electric/20 underline-offset-2 hover:decoration-electric"
                 >
                   Lihat di Google
                 </a>
@@ -192,12 +240,12 @@ export function CircularTestimonials({
           </AnimatePresence>
         </div>
 
-        <div className="mt-8 flex items-center gap-3">
+        <div className="mt-8 flex items-center gap-4">
           <button
             type="button"
             aria-label="Ulasan sebelumnya"
             onClick={() => go(-1)}
-            className="grid size-11 place-items-center rounded-full bg-ink text-paper transition-colors duration-200 hover:bg-electric focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="grid size-12 place-items-center rounded-full bg-ink text-paper transition-colors duration-200 hover:bg-electric focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <ArrowLeft aria-hidden="true" className="size-5" />
           </button>
@@ -205,13 +253,10 @@ export function CircularTestimonials({
             type="button"
             aria-label="Ulasan berikutnya"
             onClick={() => go(1)}
-            className="grid size-11 place-items-center rounded-full bg-ink text-paper transition-colors duration-200 hover:bg-electric focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="grid size-12 place-items-center rounded-full bg-ink text-paper transition-colors duration-200 hover:bg-electric focus-visible:ring-2 focus-visible:ring-electric focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <ArrowRight aria-hidden="true" className="size-5" />
           </button>
-          <p className="ml-1 text-xs tabular-nums text-ink-soft">
-            {activeIndex + 1} / {total}
-          </p>
         </div>
       </div>
     </div>

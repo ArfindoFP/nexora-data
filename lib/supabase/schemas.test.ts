@@ -502,16 +502,48 @@ describe("adminTestimonialCreateSchema", () => {
     expect(adminTestimonialCreateSchema.safeParse({ ...valid, rating: 6 }).success).toBe(false);
     expect(adminTestimonialCreateSchema.safeParse({ ...valid, message: "ok" }).success).toBe(false);
   });
+
+  it("menerima avatar_url https valid", () => {
+    expect(
+      adminTestimonialCreateSchema.safeParse({
+        ...valid,
+        avatar_url: "https://example.com/avatar.webp",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("menolak avatar_url non-https", () => {
+    expect(
+      adminTestimonialCreateSchema.safeParse({
+        ...valid,
+        avatar_url: "http://example.com/avatar.webp",
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("testimonialPatchSchema", () => {
-  it("menerima status saja dan featured saja", () => {
+  it("menerima status saja, featured saja, dan avatar_url saja", () => {
     expect(testimonialPatchSchema.safeParse({ status: "disetujui" }).success).toBe(true);
     expect(testimonialPatchSchema.safeParse({ featured: true }).success).toBe(true);
+    expect(
+      testimonialPatchSchema.safeParse({
+        avatar_url: "https://example.com/avatar.webp",
+      }).success,
+    ).toBe(true);
   });
 
-  it("menolak body kosong dan field tak dikenal", () => {
+  it("menerima avatar_url null untuk hapus foto", () => {
+    expect(
+      testimonialPatchSchema.safeParse({ avatar_url: null }).success,
+    ).toBe(true);
+  });
+
+  it("menolak body kosong, field tak dikenal, dan avatar_url non-https", () => {
     expect(testimonialPatchSchema.safeParse({}).success).toBe(false);
     expect(testimonialPatchSchema.safeParse({ moderated_by: null }).success).toBe(false);
+    expect(
+      testimonialPatchSchema.safeParse({ avatar_url: "http://bad.com/x" }).success,
+    ).toBe(false);
   });
 });

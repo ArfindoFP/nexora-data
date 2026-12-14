@@ -15,6 +15,7 @@ type ApprovedRow = {
   created_at: string;
   source: "situs" | "google_maps";
   source_url: string | null;
+  avatar_url: string | null;
   featured: boolean;
 };
 
@@ -35,7 +36,7 @@ export async function GET() {
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("testimonials")
-    .select("customer_name, rating, message, created_at, source, source_url, featured")
+    .select("customer_name, rating, message, created_at, source, source_url, avatar_url, featured")
     .eq("status", "disetujui")
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -55,6 +56,7 @@ export async function GET() {
     created_at: row.created_at,
     source: row.source,
     source_url: row.source_url,
+    avatar_url: row.avatar_url,
   }));
 
   // Sorotan untuk carousel, maksimal 6; sisanya tetap ikut di marquee.
