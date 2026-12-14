@@ -4,9 +4,7 @@ import { useEffect, useState } from "react";
 import ShinyText from "@/components/ShinyText";
 
 import { Reveal } from "@/components/reveal";
-import { TestimonialMeta } from "@/components/home/testimonial-meta";
-import { TestimonialsCarousel } from "@/components/home/testimonials-carousel";
-import { TestimonialsMarquee } from "@/components/home/testimonials-marquee";
+import { TestimonialMarquee } from "@/components/ui/marquee-01";
 import { Section } from "@/components/ui/section";
 
 export type PublicTestimonial = {
@@ -25,7 +23,7 @@ type TestimonialPayload = {
 
 const empty: TestimonialPayload = { featured: [], all: [] };
 
-/** Sorotan (carousel) dan seluruh ulasan (marquee). Kosong = section disembunyikan. */
+/** Sorotan (marquee) dan seluruh ulasan (marquee). Kosong = section disembunyikan. */
 export function Testimonials() {
   const [payload, setPayload] = useState<TestimonialPayload | null>(null);
 
@@ -59,25 +57,18 @@ export function Testimonials() {
           </h2>
         </Reveal>
 
-        <TestimonialsCarousel items={payload.featured} />
-
-        {payload.all.length < 3 ? (
-          // Terlalu sedikit untuk marquee; tampilkan sebagai kartu biasa.
-          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {payload.all.map((item) => (
-              <figure
-                key={`${item.name}-${item.created_at}`}
-                className="rounded-2xl border border-line bg-white p-6"
-              >
-                <TestimonialMeta item={item} />
-                <blockquote className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-                  {item.message}
-                </blockquote>
-              </figure>
-            ))}
+        {payload.featured.length > 0 && (
+          <div className="mt-10 relative">
+            <h3 className="text-lg font-semibold text-ink mb-4">Sorotan</h3>
+            <TestimonialMarquee items={payload.featured} duration="30s" />
           </div>
-        ) : (
-          <TestimonialsMarquee items={payload.all} />
+        )}
+
+        {payload.all.length > 0 && (
+          <div className="mt-10 relative">
+            <h3 className="text-lg font-semibold text-ink mb-4">Semua Ulasan</h3>
+            <TestimonialMarquee items={payload.all} duration="20s" />
+          </div>
         )}
       </div>
     </Section>
