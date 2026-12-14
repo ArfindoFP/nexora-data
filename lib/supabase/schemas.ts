@@ -637,6 +637,34 @@ function isGoogleReviewUrl(value: string): boolean {
   }
 }
 
+const AVATAR_GOOGLE_HOST = "googleusercontent.com";
+
+/**
+ * Foto pelanggan hanya boleh dari unggahan bucket galeri Supabase atau foto
+ * profil Google; host lain akan ditolak next/image saat render.
+ */
+export function isAllowedAvatarUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    if (
+      url.hostname === AVATAR_GOOGLE_HOST ||
+      url.hostname.endsWith(`.${AVATAR_GOOGLE_HOST}`)
+    ) {
+      return true;
+    }
+
+    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!baseUrl) return false;
+    return (
+      url.hostname === new URL(baseUrl).hostname &&
+      url.pathname.startsWith("/storage/v1/object/public/gallery/")
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Input admin untuk ulasan yang disalin dari Google Maps. */
 export const adminTestimonialCreateSchema = z.strictObject({
   customer_name: z.string().trim().min(2, "Nama minimal 2 karakter").max(80),
@@ -651,7 +679,10 @@ export const adminTestimonialCreateSchema = z.strictObject({
   avatar_url: z
     .url()
     .max(500)
-    .refine((url) => url.startsWith("https://"), "Foto harus HTTPS")
+    .refine(
+      isAllowedAvatarUrl,
+      "Foto harus dari unggahan atau foto profil Google (lh3.googleusercontent.com)",
+    )
     .optional(),
   created_at: z.iso.date().optional(),
 });
@@ -664,7 +695,10 @@ export const testimonialPatchSchema = z
     avatar_url: z
       .url()
       .max(500)
-      .refine((url) => url.startsWith("https://"), "Foto harus HTTPS")
+      .refine(
+        isAllowedAvatarUrl,
+        "Foto harus dari unggahan atau foto profil Google (lh3.googleusercontent.com)",
+      )
       .nullable()
       .optional(),
   })

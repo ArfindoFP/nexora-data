@@ -503,22 +503,46 @@ describe("adminTestimonialCreateSchema", () => {
     expect(adminTestimonialCreateSchema.safeParse({ ...valid, message: "ok" }).success).toBe(false);
   });
 
-  it("menerima avatar_url https valid", () => {
+  it("menerima foto profil Google", () => {
     expect(
       adminTestimonialCreateSchema.safeParse({
         ...valid,
-        avatar_url: "https://example.com/avatar.webp",
+        avatar_url: "https://lh3.googleusercontent.com/a/ACg8ocJ=s120-c-rp-mo-br100",
       }).success,
     ).toBe(true);
   });
 
-  it("menolak avatar_url non-https", () => {
-    expect(
-      adminTestimonialCreateSchema.safeParse({
-        ...valid,
-        avatar_url: "http://example.com/avatar.webp",
-      }).success,
-    ).toBe(false);
+  it("menerima foto dari bucket galeri Supabase saja", () => {
+    const previous = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://project.supabase.co";
+    try {
+      expect(
+        adminTestimonialCreateSchema.safeParse({
+          ...valid,
+          avatar_url:
+            "https://project.supabase.co/storage/v1/object/public/gallery/testimonials/a.webp",
+        }).success,
+      ).toBe(true);
+      expect(
+        adminTestimonialCreateSchema.safeParse({
+          ...valid,
+          avatar_url:
+            "https://project.supabase.co/storage/v1/object/public/other/a.webp",
+        }).success,
+      ).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = previous;
+    }
+  });
+
+  it("menolak host lain dan non-https", () => {
+    for (const avatar_url of [
+      "https://example.com/avatar.webp",
+      "http://lh3.googleusercontent.com/a/abc",
+    ]) {
+      expect(adminTestimonialCreateSchema.safeParse({ ...valid, avatar_url }).success).toBe(false);
+    }
   });
 });
 
@@ -528,7 +552,7 @@ describe("testimonialPatchSchema", () => {
     expect(testimonialPatchSchema.safeParse({ featured: true }).success).toBe(true);
     expect(
       testimonialPatchSchema.safeParse({
-        avatar_url: "https://example.com/avatar.webp",
+        avatar_url: "https://lh3.googleusercontent.com/a/ACg8ocJ=s120",
       }).success,
     ).toBe(true);
   });
@@ -539,11 +563,14 @@ describe("testimonialPatchSchema", () => {
     ).toBe(true);
   });
 
-  it("menolak body kosong, field tak dikenal, dan avatar_url non-https", () => {
+  it("menolak body kosong, field tak dikenal, dan foto dari host lain", () => {
     expect(testimonialPatchSchema.safeParse({}).success).toBe(false);
     expect(testimonialPatchSchema.safeParse({ moderated_by: null }).success).toBe(false);
-    expect(
-      testimonialPatchSchema.safeParse({ avatar_url: "http://bad.com/x" }).success,
-    ).toBe(false);
+    for (const avatar_url of [
+      "http://lh3.googleusercontent.com/a/abc",
+      "https://bad.com/x",
+    ]) {
+      expect(testimonialPatchSchema.safeParse({ avatar_url }).success).toBe(false);
+    }
   });
 });

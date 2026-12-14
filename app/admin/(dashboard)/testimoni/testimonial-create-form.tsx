@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -11,6 +10,7 @@ import {
   buttonPrimary,
   inputClass,
 } from "@/components/admin/form-controls";
+import { TestimonialPhotoPicker } from "@/components/admin/testimonial-photo-picker";
 import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
 import type { Testimonial } from "@/lib/admin/types";
@@ -24,8 +24,7 @@ export function TestimonialCreateForm() {
   const [reviewDate, setReviewDate] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [message, setMessage] = useState("");
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,23 +32,6 @@ export function TestimonialCreateForm() {
     event.preventDefault();
     setError(null);
     setBusy(true);
-
-    // Upload avatar first if present
-    let avatarUrl: string | null = null;
-    if (avatarFile) {
-      const formData = new FormData();
-      formData.append("file", avatarFile);
-      const uploadResult = await apiRequest<{ url: string }>(
-        "/api/admin/testimonials/upload",
-        { method: "POST", body: formData },
-      );
-      if (!uploadResult.ok) {
-        setError(uploadResult.message);
-        setBusy(false);
-        return;
-      }
-      avatarUrl = uploadResult.data.url;
-    }
 
     const result = await apiRequest<Testimonial>("/api/admin/testimonials", {
       method: "POST",
@@ -75,24 +57,8 @@ export function TestimonialCreateForm() {
     setReviewDate("");
     setSourceUrl("");
     setMessage("");
-    setAvatarFile(null);
-    setAvatarPreview(null);
+    setAvatarUrl(null);
     router.refresh();
-  }
-
-  function handleAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    setAvatarFile(file);
-    if (file) {
-      setAvatarPreview(URL.createObjectURL(file));
-    } else {
-      setAvatarPreview(null);
-    }
-  }
-
-  function clearAvatar() {
-    setAvatarFile(null);
-    setAvatarPreview(null);
   }
 
   return (
@@ -144,33 +110,16 @@ export function TestimonialCreateForm() {
         />
       </Field>
 
-      <Field label="Foto pelanggan" hint="Opsional. Maks 5 MB. JPG, PNG, atau WebP.">
-        <div className="space-y-2">
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className={inputClass}
-            onChange={handleAvatarChange}
-          />
-          {avatarPreview && (
-            <div className="flex items-center gap-2">
-              <Image
-                src={avatarPreview}
-                alt="Pratinjau foto"
-                width={64}
-                height={64}
-                className="rounded-lg object-cover border border-line"
-              />
-              <button
-                type="button"
-                onClick={clearAvatar}
-                className="text-xs text-blk-error hover:underline"
-              >
-                Hapus foto
-              </button>
-            </div>
-          )}
-        </div>
+      <Field
+        label="Foto pelanggan"
+        hint="Opsional. Unggah berkas (maks 5 MB) atau tempel URL foto profil Google."
+      >
+        <TestimonialPhotoPicker
+          value={avatarUrl}
+          onChange={setAvatarUrl}
+          onError={setError}
+          disabled={busy}
+        />
       </Field>
 
       <Field label="Isi ulasan">

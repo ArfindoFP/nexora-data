@@ -1,21 +1,28 @@
 import type { NextConfig } from "next";
 
-/** Foto galeri disimpan di bucket publik Supabase; tanpa ini next/image menolak URL-nya. */
-function galleryRemotePatterns(): NonNullable<NextConfig["images"]>["remotePatterns"] {
+/**
+ * Foto pelanggan boleh berasal dari bucket galeri Supabase atau foto profil Google.
+ * Tanpa daftar ini next/image menolak URL-nya.
+ */
+function imageRemotePatterns(): NonNullable<NextConfig["images"]>["remotePatterns"] {
+  const patterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
+    { protocol: "https", hostname: "*.googleusercontent.com", pathname: "/**" },
+  ];
+
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!baseUrl) return [];
+  if (!baseUrl) return patterns;
 
   try {
-    return [
-      {
-        protocol: "https",
-        hostname: new URL(baseUrl).hostname,
-        pathname: "/storage/v1/object/public/gallery/**",
-      },
-    ];
+    patterns.push({
+      protocol: "https",
+      hostname: new URL(baseUrl).hostname,
+      pathname: "/storage/v1/object/public/gallery/**",
+    });
   } catch {
-    return [];
+    // URL env rusak; pattern Supabase dilewati, situs tetap jalan.
   }
+
+  return patterns;
 }
 
 /**
@@ -48,7 +55,7 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   images: {
-    remotePatterns: galleryRemotePatterns(),
+    remotePatterns: imageRemotePatterns(),
   },
   turbopack: {
     rules: {

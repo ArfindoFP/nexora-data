@@ -10,6 +10,7 @@ import {
   buttonSmallSuccess,
   inputClass,
 } from "@/components/admin/form-controls";
+import { TestimonialPhotoPicker } from "@/components/admin/testimonial-photo-picker";
 import {
   Badge,
   Card,
@@ -113,38 +114,6 @@ export function TestimonialManager({
           ? `Testimoni ${testimonial.customer_name} disetujui.`
           : `Testimoni ${testimonial.customer_name} ditolak.`;
     return patchTestimonial(testimonial, { status }, message);
-  }
-
-  async function uploadAvatar(testimonial: Testimonial, file: File) {
-    setBusyId(testimonial.id);
-    const formData = new FormData();
-    formData.append("file", file);
-    const uploadResult = await apiRequest<{ url: string }>(
-      "/api/admin/testimonials/upload",
-      { method: "POST", body: formData },
-    );
-    setBusyId(null);
-
-    if (!uploadResult.ok) {
-      toast.error(uploadResult.message);
-      return;
-    }
-
-    const result = await apiRequest<Testimonial>(
-      `/api/admin/testimonials/${testimonial.id}`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ avatar_url: uploadResult.data.url }),
-      },
-    );
-
-    if (!result.ok) {
-      toast.error(result.message);
-      return;
-    }
-
-    toast.success(`Foto ${testimonial.customer_name} diperbarui.`);
-    router.refresh();
   }
 
   async function handleDelete(testimonial: Testimonial) {
@@ -304,19 +273,25 @@ export function TestimonialManager({
                         >
                           {testimonial.featured ? "Lepas sorotan" : "Tandai sorotan"}
                         </button>
-                        <label className={buttonSmall}>
-                          Foto
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="hidden"
-                            disabled={busyId === testimonial.id}
-                            onChange={(event) => {
-                              const file = event.target.files?.[0];
-                              if (file) uploadAvatar(testimonial, file);
-                            }}
-                          />
-                        </label>
+                        <details className="w-full">
+                          <summary className={buttonSmall}>Foto</summary>
+                          <div className="mt-2">
+                            <TestimonialPhotoPicker
+                              value={testimonial.avatar_url}
+                              disabled={busyId === testimonial.id}
+                              onError={(message) => toast.error(message)}
+                              onChange={(url) =>
+                                patchTestimonial(
+                                  testimonial,
+                                  { avatar_url: url },
+                                  url
+                                    ? `Foto ${testimonial.customer_name} diperbarui.`
+                                    : `Foto ${testimonial.customer_name} dihapus.`,
+                                )
+                              }
+                            />
+                          </div>
+                        </details>
                       </>
                     ) : null}
                     <button

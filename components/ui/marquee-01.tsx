@@ -11,17 +11,20 @@ import { marqueeCopies, marqueeDuration } from "@/lib/public/marquee";
 import { cn } from "@/lib/utils";
 
 function ReviewCard({ item }: { item: PublicTestimonial }) {
+  const [photoFailed, setPhotoFailed] = useState(false);
+
   return (
     <Card className="h-full w-[22rem] shrink-0 gap-0 border-line bg-white p-4 shadow-none">
       <CardContent className="flex flex-col gap-2 p-0">
         <div className="flex flex-row items-center gap-2">
-          {item.avatar_url ? (
+          {item.avatar_url && !photoFailed ? (
             <Image
               src={item.avatar_url}
               alt=""
               width={32}
               height={32}
               className="size-8 shrink-0 rounded-full border border-line object-cover"
+              onError={() => setPhotoFailed(true)}
             />
           ) : (
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-electric/10 text-[11px] font-semibold text-electric">

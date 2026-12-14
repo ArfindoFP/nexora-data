@@ -31,10 +31,12 @@ function Stars({ rating }: { rating: number }) {
 }
 
 function StackCard({ item }: { item: PublicTestimonial }) {
+  const [photoFailed, setPhotoFailed] = useState(false);
+
   return (
     <div className="flex h-full w-full flex-col justify-between rounded-3xl overflow-hidden border border-line bg-white shadow-xl">
       <div className="relative aspect-[1.1] overflow-hidden">
-        {item.avatar_url ? (
+        {item.avatar_url && !photoFailed ? (
           <Image
             src={item.avatar_url}
             alt=""
@@ -42,6 +44,7 @@ function StackCard({ item }: { item: PublicTestimonial }) {
             className="object-cover"
             sizes="50vw"
             style={{ objectPosition: "center top" }}
+            onError={() => setPhotoFailed(true)}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-navy to-electric">
