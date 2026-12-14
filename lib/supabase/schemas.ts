@@ -620,3 +620,43 @@ export const publicTestimonialSchema = z.strictObject({
   message: z.string().trim().min(10).max(2000),
   ticket_number: ticketNumberSchema.nullish(),
 });
+
+export const testimonialSourceSchema = z.enum(["situs", "google_maps"]);
+
+const GOOGLE_REVIEW_HOSTS = ["www.google.com", "maps.google.com", "maps.app.goo.gl", "g.co"];
+
+function isGoogleReviewUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    if (!GOOGLE_REVIEW_HOSTS.includes(url.hostname)) return false;
+    // google.com juga dipakai layanan lain; tautan ulasan selalu di /maps.
+    return url.hostname !== "www.google.com" || url.pathname.startsWith("/maps");
+  } catch {
+    return false;
+  }
+}
+
+/** Input admin untuk ulasan yang disalin dari Google Maps. */
+export const adminTestimonialCreateSchema = z.strictObject({
+  customer_name: z.string().trim().min(2, "Nama minimal 2 karakter").max(80),
+  rating: z.number().int().min(1).max(5),
+  message: z.string().trim().min(10, "Ulasan minimal 10 karakter").max(2000),
+  source_url: z
+    .string()
+    .trim()
+    .max(400)
+    .refine(isGoogleReviewUrl, "Tautan harus dari Google Maps (https)")
+    .optional(),
+  created_at: z.iso.date().optional(),
+});
+
+/** PATCH moderasi: ubah status dan/atau tanda sorotan. Minimal satu field. */
+export const testimonialPatchSchema = z
+  .strictObject({
+    status: testimonialModerationSchema.optional(),
+    featured: z.boolean().optional(),
+  })
+  .refine((value) => value.status !== undefined || value.featured !== undefined, {
+    message: "Tidak ada perubahan",
+  });

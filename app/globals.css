@@ -223,6 +223,47 @@ html.js [data-reveal].is-in {
   transform-origin: left center;
 }
 
+/* Marquee testimoni: track berisi daftar terduplikasi, digeser -50% agar loop mulus. */
+@keyframes marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-mask {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1rem;
+  animation: marquee-left var(--marquee-duration, 60s) linear infinite;
+  will-change: transform;
+}
+
+.marquee-track[data-direction="right"] {
+  animation-name: marquee-right;
+}
+
+.marquee-mask:hover .marquee-track,
+.marquee-mask:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.js [data-reveal] {
     opacity: 1;
@@ -240,6 +281,16 @@ html.js [data-reveal].is-in {
   }
 
   .estimate-price {
+    animation: none;
+  }
+
+  /* Marquee jadi daftar yang bisa digeser manual, tanpa animasi berjalan. */
+  .marquee-mask {
+    overflow-x: auto;
+    mask-image: none;
+  }
+
+  .marquee-track {
     animation: none;
   }
 }

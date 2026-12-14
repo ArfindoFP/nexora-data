@@ -12,6 +12,8 @@ import {
   serviceOfferingCreateSchema,
   serviceOfferingUpdateSchema,
   orderStatusSchema,
+  adminTestimonialCreateSchema,
+  testimonialPatchSchema,
 } from "./schemas";
 
 const base = {
@@ -454,5 +456,62 @@ describe("galleryItemUpdateSchema", () => {
 
     expect(result.success).toBe(true);
     if (result.success) expect(result.data).toEqual({ title: "Judul baru" });
+  });
+});
+
+describe("adminTestimonialCreateSchema", () => {
+  const valid = {
+    customer_name: "Budi Santoso",
+    rating: 5,
+    message: "Servis cepat, unit bersih, harga sesuai.",
+    source_url: "https://www.google.com/maps/place/nexora-data/reviews",
+    created_at: "2026-10-01",
+  };
+
+  it("menerima ulasan Google lengkap", () => {
+    expect(adminTestimonialCreateSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("menerima ulasan tanpa tautan dan tanpa tanggal", () => {
+    expect(
+      adminTestimonialCreateSchema.safeParse({
+        customer_name: valid.customer_name,
+        rating: 4,
+        message: valid.message,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("menolak tautan non-Google, non-https, dan google.com di luar /maps", () => {
+    for (const source_url of [
+      "https://evil.com/ulasan",
+      "http://maps.google.com/x",
+      "https://www.google.com/search?q=nexora",
+    ]) {
+      expect(adminTestimonialCreateSchema.safeParse({ ...valid, source_url }).success).toBe(false);
+    }
+  });
+
+  it("menolak field tak dikenal seperti status", () => {
+    expect(adminTestimonialCreateSchema.safeParse({ ...valid, status: "disetujui" }).success).toBe(
+      false,
+    );
+  });
+
+  it("menolak rating di luar 1-5 dan isi terlalu pendek", () => {
+    expect(adminTestimonialCreateSchema.safeParse({ ...valid, rating: 6 }).success).toBe(false);
+    expect(adminTestimonialCreateSchema.safeParse({ ...valid, message: "ok" }).success).toBe(false);
+  });
+});
+
+describe("testimonialPatchSchema", () => {
+  it("menerima status saja dan featured saja", () => {
+    expect(testimonialPatchSchema.safeParse({ status: "disetujui" }).success).toBe(true);
+    expect(testimonialPatchSchema.safeParse({ featured: true }).success).toBe(true);
+  });
+
+  it("menolak body kosong dan field tak dikenal", () => {
+    expect(testimonialPatchSchema.safeParse({}).success).toBe(false);
+    expect(testimonialPatchSchema.safeParse({ moderated_by: null }).success).toBe(false);
   });
 });

@@ -1,15 +1,10 @@
 import { logAudit } from "@/lib/admin/audit";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
-import { testimonialModerationSchema, uuidParamSchema } from "@/lib/supabase/schemas";
+import { testimonialPatchSchema, uuidParamSchema } from "@/lib/supabase/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { z } from "zod";
 
 type Context = { params: Promise<{ id: string }> };
-
-const moderationBodySchema = z.strictObject({
-  status: testimonialModerationSchema,
-});
 
 export async function PATCH(request: Request, context: Context) {
   const session = await getStaffSession();
@@ -22,21 +17,27 @@ export async function PATCH(request: Request, context: Context) {
   const parsedId = uuidParamSchema.safeParse(rawId.id);
   if (!parsedId.success) return jsonError("ID tidak valid", 422);
 
-  const body = await parseBody(request, moderationBodySchema);
+  const body = await parseBody(request, testimonialPatchSchema);
   if ("error" in body) return body.error;
 
   const supabase = await createSupabaseServerClient();
-  const { status } = body.data;
-  // `menunggu` = tarik dari situs; constraint DB mewajibkan kedua kolom ini null.
-  const withdrawing = status === "menunggu";
+  const { status, featured } = body.data;
+  const update: Record<string, unknown> = {};
+
+  if (status !== undefined) {
+    // `menunggu` = tarik dari situs; constraint DB mewajibkan kedua kolom ini null.
+    const withdrawing = status === "menunggu";
+    update.status = status;
+    update.moderated_by = withdrawing ? null : session.userId;
+    update.moderated_at = withdrawing ? null : new Date().toISOString();
+  }
+
+  // Menandai sorotan tidak boleh mengubah siapa/kapan dimoderasi.
+  if (featured !== undefined) update.featured = featured;
 
   const { data, error } = await supabase
     .from("testimonials")
-    .update({
-      status,
-      moderated_by: withdrawing ? null : session.userId,
-      moderated_at: withdrawing ? null : new Date().toISOString(),
-    })
+    .update(update)
     .eq("id", parsedId.data)
     .select("*")
     .maybeSingle();
@@ -49,7 +50,7 @@ export async function PATCH(request: Request, context: Context) {
     action: "testimonial.moderate",
     entity: "testimonials",
     entityId: parsedId.data,
-    metadata: { status },
+    metadata: { status, featured },
   });
 
   return jsonOk(data);

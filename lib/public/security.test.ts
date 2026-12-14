@@ -373,12 +373,18 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
               created_at: "2026-11-14T10:00:00Z",
               phone: "081234567890",
               id: "testi-uuid-rahasia",
+              source: "google_maps",
+              source_url: "https://maps.google.com/ulasan-budi",
+              featured: true,
             },
             {
               customer_name: "Siti Rahmawati Putri",
               rating: 5,
               message: "Ganti baterai HP bergaransi",
               created_at: "2026-11-14T11:00:00Z",
+              source: "situs",
+              source_url: null,
+              featured: false,
             },
           ],
           error: null,
@@ -393,16 +399,23 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
       expect(res.status).toBe(200);
 
       const payload = await res.json();
-      expect(payload.data).toHaveLength(2);
+      expect(payload.data.all).toHaveLength(2);
+
+      // Sorotan hanya baris yang ditandai, dan tetap membawa sumber Google.
+      expect(payload.data.featured).toHaveLength(1);
+      expect(payload.data.featured[0].name).toBe("Budi S.");
+      expect(payload.data.featured[0].source).toBe("google_maps");
+      expect(payload.data.featured[0].source_url).toBe("https://maps.google.com/ulasan-budi");
 
       // Pastikan nama tersamar: "Budi Santoso" -> "Budi S.", "Siti Rahmawati Putri" -> "Siti R. P."
-      expect(payload.data[0].name).toBe("Budi S.");
-      expect(payload.data[1].name).toBe("Siti R. P.");
+      expect(payload.data.all[0].name).toBe("Budi S.");
+      expect(payload.data.all[1].name).toBe("Siti R. P.");
 
-      // Pastikan nomor HP atau ID tidak pernah bocor
-      for (const item of payload.data) {
+      // Pastikan nomor HP, ID, atau tanda sorotan tidak pernah bocor
+      for (const item of payload.data.all) {
         expect(item).not.toHaveProperty("phone");
         expect(item).not.toHaveProperty("id");
+        expect(item).not.toHaveProperty("featured");
       }
     });
   });

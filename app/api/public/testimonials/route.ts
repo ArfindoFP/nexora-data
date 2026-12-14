@@ -13,9 +13,13 @@ type ApprovedRow = {
   rating: number;
   message: string;
   created_at: string;
+  source: "situs" | "google_maps";
+  source_url: string | null;
+  featured: boolean;
 };
 
-const LIST_LIMIT = 12;
+const LIST_LIMIT = 50;
+const FEATURED_LIMIT = 6;
 
 /** Nama publik dipotong jadi "Budi S." supaya nama lengkap tidak tersebar. */
 function maskName(name: string): string {
@@ -31,7 +35,7 @@ export async function GET() {
   const supabase = createSupabaseAdminClient();
   const { data, error } = await supabase
     .from("testimonials")
-    .select("customer_name, rating, message, created_at")
+    .select("customer_name, rating, message, created_at, source, source_url, featured")
     .eq("status", "disetujui")
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -41,15 +45,24 @@ export async function GET() {
     return jsonError("Gagal memuat testimoni", 500);
   }
 
-  // Hanya nama tersamar, rating, isi, dan tanggal. Nomor HP tidak pernah keluar.
-  const items = ((data ?? []) as ApprovedRow[]).map((row) => ({
+  const rows = (data ?? []) as ApprovedRow[];
+
+  // Hanya nama tersamar, rating, isi, tanggal, dan sumber. Nomor HP tidak pernah keluar.
+  const all = rows.map((row) => ({
     name: maskName(row.customer_name),
     rating: row.rating,
     message: row.message,
     created_at: row.created_at,
+    source: row.source,
+    source_url: row.source_url,
   }));
 
-  const response = jsonOk(items);
+  // Sorotan untuk carousel, maksimal 6; sisanya tetap ikut di marquee.
+  const featured = all
+    .filter((_, index) => rows[index].featured)
+    .slice(0, FEATURED_LIMIT);
+
+  const response = jsonOk({ featured, all });
   response.headers.set(
     "Cache-Control",
     "public, s-maxage=300, stale-while-revalidate=600",

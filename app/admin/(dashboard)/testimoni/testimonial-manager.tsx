@@ -11,6 +11,7 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import {
+  Badge,
   Card,
   EmptyState,
   StatStrip,
@@ -26,6 +27,8 @@ import type {
   Testimonial,
   TestimonialStatus,
 } from "@/lib/admin/types";
+
+import { TestimonialCreateForm } from "./testimonial-create-form";
 
 const STATUSES = Object.keys(testimonialStatusLabels) as TestimonialStatus[];
 
@@ -78,16 +81,17 @@ export function TestimonialManager({
     });
   }, [testimonials, search, statusFilter]);
 
-  async function moderate(
+  async function patchTestimonial(
     testimonial: Testimonial,
-    status: TestimonialStatus,
+    payload: { status?: TestimonialStatus; featured?: boolean },
+    successMessage: string,
   ) {
     setBusyId(testimonial.id);
     const result = await apiRequest<Testimonial>(
       `/api/admin/testimonials/${testimonial.id}`,
       {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(payload),
       },
     );
     setBusyId(null);
@@ -97,14 +101,18 @@ export function TestimonialManager({
       return;
     }
 
-    toast.success(
+    toast.success(successMessage);
+    router.refresh();
+  }
+
+  function moderate(testimonial: Testimonial, status: TestimonialStatus) {
+    const message =
       status === "menunggu"
         ? `Testimoni ${testimonial.customer_name} ditarik dari situs.`
         : status === "disetujui"
           ? `Testimoni ${testimonial.customer_name} disetujui.`
-          : `Testimoni ${testimonial.customer_name} ditolak.`,
-    );
-    router.refresh();
+          : `Testimoni ${testimonial.customer_name} ditolak.`;
+    return patchTestimonial(testimonial, { status }, message);
   }
 
   async function handleDelete(testimonial: Testimonial) {
@@ -128,6 +136,17 @@ export function TestimonialManager({
 
   return (
     <div className="space-y-5">
+      {canManage ? (
+        <details className="rounded-xl border border-[color:var(--bjork-border)] bg-[var(--bjork-panel)] p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-[color:var(--bjork-text)]">
+            Tambah dari Google Maps
+          </summary>
+          <div className="mt-4">
+            <TestimonialCreateForm />
+          </div>
+        </details>
+      ) : null}
+
       <StatStrip
         items={[
           { label: "Total testimoni", value: total },
@@ -195,7 +214,13 @@ export function TestimonialManager({
                     </span>
                   </div>
                 </div>
-                <TestimonialStatusBadge status={testimonial.status} />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <TestimonialStatusBadge status={testimonial.status} />
+                  {testimonial.source === "google_maps" ? (
+                    <Badge tone="blue">Google Maps</Badge>
+                  ) : null}
+                  {testimonial.featured ? <Badge tone="amber">Sorotan</Badge> : null}
+                </div>
               </div>
 
               <p className="mt-3 flex-1 whitespace-pre-line text-sm text-[color:var(--bjork-text)]">
@@ -209,6 +234,16 @@ export function TestimonialManager({
                     {testimonial.order.ticket_number}
                   </span>
                 ) : null}
+                {testimonial.source_url ? (
+                  <a
+                    className="underline decoration-white/20 underline-offset-2 hover:text-[color:var(--bjork-text)]"
+                    href={testimonial.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Lihat di Google
+                  </a>
+                ) : null}
                 {testimonial.moderated_at ? (
                   <span>
                     Dimoderasi {formatDateTime(testimonial.moderated_at)}
@@ -219,6 +254,24 @@ export function TestimonialManager({
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 {canManage ? (
                   <>
+                    {testimonial.status === "disetujui" ? (
+                      <button
+                        type="button"
+                        className={buttonSmall}
+                        disabled={busyId === testimonial.id}
+                        onClick={() =>
+                          patchTestimonial(
+                            testimonial,
+                            { featured: !testimonial.featured },
+                            testimonial.featured
+                              ? `Sorotan ${testimonial.customer_name} dilepas.`
+                              : `${testimonial.customer_name} ditandai sebagai sorotan.`,
+                          )
+                        }
+                      >
+                        {testimonial.featured ? "Lepas sorotan" : "Tandai sorotan"}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className={buttonSmallSuccess}

@@ -220,6 +220,8 @@ export type StockMovement = {
   order?: { ticket_number: string } | null;
 };
 
+export type TestimonialSource = "situs" | "google_maps";
+
 export type Testimonial = {
   id: string;
   customer_name: string;
@@ -227,6 +229,9 @@ export type Testimonial = {
   rating: number;
   message: string;
   status: TestimonialStatus;
+  source: TestimonialSource;
+  source_url: string | null;
+  featured: boolean;
   created_at: string;
   moderated_at: string | null;
   order?: { ticket_number: string } | null;
