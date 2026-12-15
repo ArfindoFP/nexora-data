@@ -81,6 +81,7 @@ function PermissionMatrix({
     module: (typeof MODULES)[number],
     key: "view" | "manage" | "delete" | "viewCost",
   ) {
+    if (key === "viewCost") return;
     const current = value[module];
     const next = { ...current, [key]: !current[key] };
     if (key === "view" && !next.view) {
@@ -89,7 +90,6 @@ function PermissionMatrix({
       next.viewCost = false;
     }
     if ((key === "manage" || key === "delete") && next[key]) next.view = true;
-    if (key === "viewCost" && next.viewCost) next.view = true;
     onChange({ ...value, [module]: next });
   }
 
@@ -115,10 +115,7 @@ function PermissionMatrix({
               { key: "view", disabled: false },
               { key: "manage", disabled: !entry.view },
               { key: "delete", disabled: !entry.view },
-              {
-                key: "viewCost",
-                disabled: !entry.view || module !== "spareparts",
-              },
+              { key: "viewCost", disabled: true },
             ];
             return (
               <tr
@@ -794,7 +791,7 @@ export function StaffManager({
       )}
 
       <p className="text-xs text-[color:var(--bjork-text-muted)]">
-        Modul Staf hanya untuk owner. Izin hapus dan harga modal bisa diberikan
+        Modul Staf dan harga modal hanya untuk owner. Izin hapus bisa diberikan
         terpisah per staf.
       </p>
 

@@ -24,7 +24,7 @@ function resolveRows(input: {
       can_view: row.can_view,
       can_manage: row.can_manage,
       can_delete: row.can_delete,
-      can_view_cost: row.can_view_cost ?? false,
+      can_view_cost: false,
     }));
   }
   return permissionsToRows(PRESETS[input.preset ?? "teknisi"].permissions);

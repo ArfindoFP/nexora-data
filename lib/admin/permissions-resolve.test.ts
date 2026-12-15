@@ -34,4 +34,22 @@ describe("resolvePermissions", () => {
     const permissions = resolvePermissions("admin", [], null);
     expect(permissions?.dashboard.view).toBe(false);
   });
+
+  it("viewCost milik non-owner diabaikan; owner tetap penuh", () => {
+    const permissions = resolvePermissions(
+      "admin",
+      [
+        {
+          module: "spareparts",
+          can_view: true,
+          can_manage: true,
+          can_delete: false,
+          can_view_cost: true,
+        },
+      ],
+      null,
+    );
+    expect(permissions?.spareparts.viewCost).toBe(false);
+    expect(FULL_PERMISSIONS.spareparts.viewCost).toBe(true);
+  });
 });

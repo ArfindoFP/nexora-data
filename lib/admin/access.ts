@@ -166,7 +166,8 @@ export function rowsToPermissions(rows: PermissionRow[]): Permissions {
       view: row.can_view,
       manage: row.can_manage,
       delete: row.can_delete,
-      viewCost: row.can_view_cost,
+      // Harga modal hanya efektif untuk owner; izin lama non-owner diabaikan.
+      viewCost: false,
     };
   }
   return result;
