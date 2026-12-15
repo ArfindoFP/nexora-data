@@ -90,6 +90,16 @@ export function orderStepError(
   return null;
 }
 
+/** Durasi garansi opsional; kosong berarti unit diserahkan tanpa garansi. */
+export function warrantyDaysError(days: string): string | null {
+  const trimmed = days.trim();
+  if (trimmed === "") return null;
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= 1 && value <= 3650
+    ? null
+    : "Durasi garansi 1–3650 hari, atau kosongkan.";
+}
+
 /**
  * Alur penuh invoice termasuk transisi otomatis dari trigger pembayaran
  * (lunas kembali ke terkirim saat pembayaran dibatalkan).

@@ -6,6 +6,7 @@ import {
   canTransitionBooking,
   canTransitionOrder,
   orderStepError,
+  warrantyDaysError,
 } from "./status-flow";
 
 describe("alur status order", () => {
@@ -81,6 +82,20 @@ describe("isian popup per alur status", () => {
     for (const status of ["masuk", "selesai", "diambil", "batal"] as const) {
       expect(orderStepError(status, empty)).toBeNull();
     }
+  });
+});
+
+describe("durasi garansi opsional", () => {
+  it("mengizinkan kosong dan rentang 1–3650", () => {
+    expect(warrantyDaysError("")).toBeNull();
+    expect(warrantyDaysError("30")).toBeNull();
+    expect(warrantyDaysError("3650")).toBeNull();
+  });
+
+  it("menolak nilai di luar rentang", () => {
+    expect(warrantyDaysError("0")).not.toBeNull();
+    expect(warrantyDaysError("3651")).not.toBeNull();
+    expect(warrantyDaysError("abc")).not.toBeNull();
   });
 });
 

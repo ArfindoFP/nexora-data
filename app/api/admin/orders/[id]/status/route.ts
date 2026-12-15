@@ -33,9 +33,6 @@ export async function POST(request: Request, context: Context) {
     if (session.role === "teknisi") {
       return jsonError("Hanya owner/admin yang boleh menyerahkan unit.", 403);
     }
-    if (!body.data.warranty_days) {
-      return jsonError("Durasi garansi wajib diisi saat penyerahan.", 422);
-    }
   }
 
   const supabase = await createSupabaseServerClient();

@@ -33,6 +33,7 @@ import {
   ORDER_STEP_FORM,
   nextOrderStatuses,
   orderStepError,
+  warrantyDaysError,
 } from "@/lib/admin/status-flow";
 import type {
   InvoiceStatus,
@@ -153,9 +154,8 @@ export function OrderDetailManager({
   const invoiceBlocked =
     needsWarranty && invoiceStatus !== null && invoiceStatus !== "lunas";
   const qcReady = qcChecks.length > 0 || qcExtra.trim() !== "";
-  const warrantyReady =
-    !needsWarranty ||
-    (Number(warrantyDays) >= 1 && Number(warrantyDays) <= 3650);
+  const warrantyDaysErrorText = warrantyDaysError(warrantyDays);
+  const warrantyReady = !needsWarranty || warrantyDaysErrorText === null;
   const statusReady =
     (!needsQc || qcReady) && warrantyReady && !stepError && !invoiceBlocked;
 
@@ -260,8 +260,12 @@ export function OrderDetailManager({
           note: note || null,
           ...(needsWarranty
             ? {
-                warranty_days: Number(warrantyDays),
-                warranty_terms: emptyToNull(warrantyTerms),
+                ...(warrantyDays.trim()
+                  ? {
+                      warranty_days: Number(warrantyDays),
+                      warranty_terms: emptyToNull(warrantyTerms),
+                    }
+                  : {}),
                 equipment_snapshot: equipmentSnapshot,
                 returned_equipment: returnedEquipment,
               }
@@ -1093,8 +1097,8 @@ export function OrderDetailManager({
         {needsWarranty ? (
           <div className="mb-3 space-y-3">
             <Field
-              label="Durasi garansi (hari)"
-              hint="Wajib diisi, tanpa default. 1–3650 hari."
+              label="Durasi garansi (hari, opsional)"
+              hint="Kosongkan bila unit tidak bergaransi. 1–3650 hari. Garansi bisa ditambahkan nanti di menu Garansi."
             >
               <input
                 type="number"
@@ -1106,16 +1110,23 @@ export function OrderDetailManager({
                 placeholder="Contoh: 30"
               />
             </Field>
-            <Field label="Syarat garansi (opsional)">
-              <textarea
-                rows={2}
-                maxLength={1000}
-                value={warrantyTerms}
-                onChange={(event) => setWarrantyTerms(event.target.value)}
-                className={inputClass}
-                placeholder="Contoh: tidak berlaku untuk kerusakan akibat cairan."
-              />
-            </Field>
+            {warrantyDaysErrorText ? (
+              <p className="text-[11px] text-[color:var(--blk-warning)]">
+                {warrantyDaysErrorText}
+              </p>
+            ) : null}
+            {warrantyDays.trim() ? (
+              <Field label="Syarat garansi (opsional)">
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={warrantyTerms}
+                  onChange={(event) => setWarrantyTerms(event.target.value)}
+                  className={inputClass}
+                  placeholder="Contoh: tidak berlaku untuk kerusakan akibat cairan."
+                />
+              </Field>
+            ) : null}
           </div>
         ) : null}
 

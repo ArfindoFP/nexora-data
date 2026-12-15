@@ -76,7 +76,7 @@ lalu tunggu beberapa detik dan ulangi permintaan.
 |---|---|---|
 | `TICKET_SEQUENCE_EXHAUSTED` | Nomor urut bulanan sudah lewat 999 | Tunggu periode `YYMM` berikutnya. Jika perlu lebih dari 999 tiket/bulan, longgarkan batas di `next_ticket_number()` dan constraint (minimal 4 digit sudah diterima pola). |
 | `ORDER_FIELD_FORBIDDEN` | Teknisi mencoba mengubah `total_amount`, `customer_id`, `device_id`, `complaint`, `equipment`, `assigned_technician_id`, atau menyerahkan unit (`diambil`) | Bukan bug. Field itu hanya untuk owner/admin. |
-| `WARRANTY_DURATION_REQUIRED` | Penyerahan unit tanpa `warranty_days` (1–3650 hari) | Isi durasi garansi di dialog penyerahan; tidak ada default. |
+| `new row violates check constraint "service_warranties_duration_check"` | Durasi garansi terisi tapi di luar 1–3650 hari | Durasi garansi opsional; kosongkan bila unit tidak bergaransi, atau isi 1–3650 hari. |
 | `new row violates check constraint "service_orders_ticket_format"` | Format tiket di luar pola | Pakai `NXD-YYMM-XXX-YYYY` atau format lama `NXD-YYMM-XXXX`. |
 | `permission denied for table rate_limits` | Klien memanggil tabel langsung | Rate limit hanya lewat `consume_rate_limit()` (grant execute untuk `anon`/`authenticated`). |
 | `permission denied for function consume_rate_limit` | Migrasi `010` belum jalan | Jalankan `010`. |
