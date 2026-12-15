@@ -42,7 +42,7 @@ lib/
   site.ts, content.ts, site-content.ts                    data identitas dan konten situs
   structured-data.ts                                      JSON-LD bisnis dan FAQ
 
-supabase/migrations/                                      sumber skema, migrasi 001–027
+supabase/migrations/                                      sumber skema, migrasi 001–038
 scripts/verify-ticket-concurrency.mjs                     uji generator tiket paralel
 ```
 
@@ -97,7 +97,7 @@ Komponen admin memakai `apiRequest()`, bukan `fetch()` langsung, agar penanganan
 
 ## Data dan migrasi
 
-`supabase/migrations/001..029` adalah sumber kebenaran skema. Tabel inti:
+`supabase/migrations/001..038` adalah sumber kebenaran skema. Tabel inti:
 
 - Operasional: `customers`, `devices`, `service_orders`, `service_status_history`, `service_bookings`.
 - Inventaris: `spareparts`, `sparepart_costs`, `stock_movements`.
@@ -111,7 +111,8 @@ Relasi utama: order mengacu ke pelanggan dan perangkat serta memiliki riwayat st
 
 - Tulis perubahan skema sebagai migrasi baru; jangan mengedit migrasi yang sudah ada.
 - Terapkan dan verifikasi migrasi sebelum merilis kode yang bergantung padanya. Ikuti `docs/runbooks/2026-11-13-foundation-migrations.md`.
-- RLS mulai di migrasi `002` dan ditambah atau diubah oleh migrasi `004`, `006`, `009`–`011`, `013`, `015`, `017`, `018`, dan `027`.
+- RLS mulai di migrasi `002` dan ditambah atau diubah oleh migrasi `004`, `006`, `009`–`011`, `013`, `015`, `017`, `018`, `027`, dan `037`.
+- Migrasi `037` mengunci RPC internal notifikasi dan policy insert; `038` menegakkan aturan perubahan status/serah terima order di database.
 - Rate limit bersama memakai RPC `consume_rate_limit` dari migrasi `010`; kegagalan pemeriksaan harus menolak request.
 
 ## Aturan domain
@@ -125,7 +126,7 @@ Sumber kebenaran ada di `lib/admin/status-flow.ts`, `lib/admin/types.ts`, skema 
 - Aplikasi membatasi perubahan order oleh teknisi ke `diagnosis`, `estimated_finish_at`, dan `status` melalui `lib/admin/order-access.ts`.
 - Trigger `012` menolak perubahan `assigned_technician_id`, `customer_id`, `device_id`, `complaint`, `total_amount`, dan `equipment` untuk role teknisi. Trigger itu tidak memblokir semua kolom lain.
 - Permintaan pembatalan tidak langsung mengubah status order; keputusan status mengikuti alur order.
-- Data harga modal mengikuti izin `viewCost` dan tidak boleh bocor ke respons untuk staf tanpa izin.
+- Data harga modal hanya untuk owner (`viewCost` non-owner selalu diabaikan) dan tidak boleh bocor ke respons staf lain.
 
 ## Integrasi dan keamanan
 

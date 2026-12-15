@@ -1,16 +1,15 @@
-﻿-- =============================================================================
--- Nexora Data — Skema lengkap (gabungan migrasi 001–025)
+-- =============================================================================
+-- Nexora Data — Skema lengkap (gabungan migrasi 001–038)
 -- Untuk deploy project Supabase baru: jalankan file ini sekali di SQL Editor.
 -- Urutan asli migrasi dipertahankan per bagian.
 -- =============================================================================
-
 
 -- ############################################################################
 -- # 001_nexora_core_schema.sql
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 1: skema inti
+-- Nexora Data — Tahap 1: skema inti
 -- Jalankan file ini SEBELUM 20261107000200_nexora_rls.sql di Supabase SQL Editor.
 -- Semua waktu memakai timestamptz (tampilan Asia/Jakarta diatur di aplikasi).
 -- Semua uang disimpan sebagai bigint Rupiah (tanpa desimal).
@@ -760,7 +759,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 2: Row Level Security
+-- Nexora Data — Tahap 2: Row Level Security
 -- Jalankan SETELAH 20261107000100_nexora_core_schema.sql.
 --
 -- Prinsip:
@@ -809,7 +808,7 @@ revoke all on public.service_warranties from anon;
 revoke all on public.testimonials from anon;
 
 -- ---------------------------------------------------------------------------
--- 3. COUNTERS â€” internal, tidak boleh diakses klien
+-- 3. COUNTERS — internal, tidak boleh diakses klien
 -- ---------------------------------------------------------------------------
 revoke all on public.counters from authenticated;
 
@@ -821,7 +820,7 @@ using (false)
 with check (false);
 
 -- ---------------------------------------------------------------------------
--- 4. PROFILES â€” baca diri sendiri/owner, ubah hanya owner
+-- 4. PROFILES — baca diri sendiri/owner, ubah hanya owner
 -- ---------------------------------------------------------------------------
 grant select, insert, update on public.profiles to authenticated;
 
@@ -937,7 +936,7 @@ to authenticated
 using (public.is_owner());
 
 -- ---------------------------------------------------------------------------
--- 8. SERVICE STATUS HISTORY â€” append-only
+-- 8. SERVICE STATUS HISTORY — append-only
 -- ---------------------------------------------------------------------------
 grant select, insert on public.service_status_history to authenticated;
 
@@ -987,7 +986,7 @@ to authenticated
 using (public.is_owner());
 
 -- ---------------------------------------------------------------------------
--- 10. STOCK MOVEMENTS â€” append-only, stok berubah lewat trigger
+-- 10. STOCK MOVEMENTS — append-only, stok berubah lewat trigger
 -- ---------------------------------------------------------------------------
 grant select, insert on public.stock_movements to authenticated;
 
@@ -1127,7 +1126,7 @@ to authenticated
 using (public.is_owner());
 
 -- ---------------------------------------------------------------------------
--- 15. TESTIMONIALS â€” staf boleh baca & moderasi, hapus hanya owner
+-- 15. TESTIMONIALS — staf boleh baca & moderasi, hapus hanya owner
 -- ---------------------------------------------------------------------------
 grant select, insert, update, delete on public.testimonials to authenticated;
 
@@ -1178,7 +1177,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 3: Ganti nama role "teknisi" menjadi "admin"
+-- Nexora Data — Tahap 3: Ganti nama role "teknisi" menjadi "admin"
 -- Jalankan SETELAH 002_nexora_rls.sql.
 --
 -- Akses TIDAK berubah: "admin" tetap staf biasa (setara teknisi sebelumnya),
@@ -1237,12 +1236,12 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 4: Pisahkan harga modal sparepart (khusus owner)
+-- Nexora Data — Tahap 4: Pisahkan harga modal sparepart (khusus owner)
 -- Jalankan SETELAH 003_rename_teknisi_to_admin.sql.
 --
 -- Sebelumnya cost_price ada di public.spareparts dan bisa dibaca semua staf.
 -- Sekarang dipindah ke tabel sendiri dengan RLS owner-only, sehingga admin
--- tidak bisa melihatnya sama sekali â€” termasuk lewat REST API langsung.
+-- tidak bisa melihatnya sama sekali — termasuk lewat REST API langsung.
 -- =============================================================================
 
 begin;
@@ -1295,7 +1294,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 5: alur status berurutan + potong stok otomatis
+-- Nexora Data — Tahap 5: alur status berurutan + potong stok otomatis
 -- Jalankan SETELAH 004_sparepart_costs.sql.
 --
 -- Perubahan:
@@ -1602,7 +1601,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 6: izin staf per modul
+-- Nexora Data — Tahap 6: izin staf per modul
 -- Jalankan SETELAH 005_status_flow_and_stock.sql.
 --
 -- Owner selalu penuh. Staf admin memakai baris staff_permissions per modul.
@@ -2457,11 +2456,11 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 15: booking publik
+-- Nexora Data — Tahap 15: booking publik
 -- Jalankan SETELAH 014_warranty_on_pickup.sql.
 --
 -- Booking adalah permintaan sebelum unit diterima; belum menjadi order servis.
--- Konversi booking â†’ order dilakukan staf dan mengisi order_id.
+-- Konversi booking → order dilakukan staf dan mengisi order_id.
 -- =============================================================================
 
 begin;
@@ -2587,12 +2586,12 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 16: integritas laporan
+-- Nexora Data — Tahap 16: integritas laporan
 -- Jalankan SETELAH 015_service_bookings.sql.
 --
 -- 1. Modal sparepart dikunci saat item invoice dibuat (snapshot), bukan
 --    dihitung ulang dari harga modal yang berlaku sekarang.
--- 2. Konversi booking â†’ tiket dalam satu transaksi, agar dua staf yang
+-- 2. Konversi booking → tiket dalam satu transaksi, agar dua staf yang
 --    mengonversi bersamaan tidak menghasilkan dua order.
 -- 3. Indeks untuk filter laporan bulanan.
 -- =============================================================================
@@ -2700,7 +2699,7 @@ begin
   values (
     v_customer_id,
     v_booking.device_type,
-    coalesce(nullif(btrim(v_booking.brand), ''), 'â€”'),
+    coalesce(nullif(btrim(v_booking.brand), ''), '—'),
     coalesce(v_booking.model, '')
   )
   returning id into v_device_id;
@@ -2741,12 +2740,12 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 17: tarif layanan & persetujuan owner
+-- Nexora Data — Tahap 17: tarif layanan & persetujuan owner
 -- Jalankan SETELAH 016_report_integrity.sql.
 --
 -- Tarif publik dipindah dari lib/content.ts ke database. Admin mengusulkan
 -- perubahan lewat aplikasi; owner menyetujui. Perubahan owner langsung berlaku.
--- Harga disimpan sebagai teks tampilan (mis. "Rp200 rb â€“ Rp1,2 jt") supaya
+-- Harga disimpan sebagai teks tampilan (mis. "Rp200 rb – Rp1,2 jt") supaya
 -- salinan tarif yang sudah dipakai pelanggan tidak berubah saat migrasi.
 --
 -- shortcut: rentang harga tidak divalidasi sebagai angka, hanya panjang teks.
@@ -3038,89 +3037,89 @@ insert into public.service_rates (
 )
 values
   -- Estimasi keluhan per perangkat.
-  ('keluhan', 'hp', 'Layar pecah atau blank', 'Rp200 rb â€“ Rp1,2 jt',
+  ('keluhan', 'hp', 'Layar pecah atau blank', 'Rp200 rb – Rp1,2 jt',
    'Tergantung tipe panel dan apakah touchscreen ikut diganti.', 10),
-  ('keluhan', 'hp', 'Baterai cepat habis', 'Rp150 rb â€“ Rp450 rb',
+  ('keluhan', 'hp', 'Baterai cepat habis', 'Rp150 rb – Rp450 rb',
    'Baterai pengganti berkapasitas setara, dites pemakaian 30 menit.', 20),
-  ('keluhan', 'hp', 'Tidak mau mengisi daya', 'Rp100 rb â€“ Rp350 rb',
+  ('keluhan', 'hp', 'Tidak mau mengisi daya', 'Rp100 rb – Rp350 rb',
    'Dari konektor, flex, sampai IC charger di board.', 30),
-  ('keluhan', 'hp', 'Kena air atau mati total', 'Rp150 rb â€“ Rp500 rb',
+  ('keluhan', 'hp', 'Kena air atau mati total', 'Rp150 rb – Rp500 rb',
    'Cuci board dan pengecekan jalur yang terkena korosi.', 40),
-  ('keluhan', 'hp', 'Kamera atau sensor', 'Rp200 rb â€“ Rp600 rb',
+  ('keluhan', 'hp', 'Kamera atau sensor', 'Rp200 rb – Rp600 rb',
    'Kamera depan, belakang, dan modul yang terhubung dengannya.', 50),
-  ('keluhan', 'hp', 'Bootloop atau software', 'Rp100 rb â€“ Rp250 rb',
+  ('keluhan', 'hp', 'Bootloop atau software', 'Rp100 rb – Rp250 rb',
    'Instalasi ulang, pemulihan data, dan cek kesehatan hardware.', 60),
 
-  ('keluhan', 'laptop', 'Layar pecah atau bergaris', 'Rp700 rb â€“ Rp2 jt',
-   'Panel 11â€“15 inci; harga ikut ukuran dan tipe panel.', 10),
-  ('keluhan', 'laptop', 'Baterai drop', 'Rp300 rb â€“ Rp800 rb',
+  ('keluhan', 'laptop', 'Layar pecah atau bergaris', 'Rp700 rb – Rp2 jt',
+   'Panel 11–15 inci; harga ikut ukuran dan tipe panel.', 10),
+  ('keluhan', 'laptop', 'Baterai drop', 'Rp300 rb – Rp800 rb',
    'Baterai baru, dites sampai indikator pengisian normal.', 20),
-  ('keluhan', 'laptop', 'Keyboard tidak berfungsi', 'Rp250 rb â€“ Rp700 rb',
+  ('keluhan', 'laptop', 'Keyboard tidak berfungsi', 'Rp250 rb – Rp700 rb',
    'Ganti keyboard atau perbaikan jalur pada board.', 30),
-  ('keluhan', 'laptop', 'Upgrade RAM & SSD', 'Rp250 rb â€“ Rp900 rb',
+  ('keluhan', 'laptop', 'Upgrade RAM & SSD', 'Rp250 rb – Rp900 rb',
    'Termasuk cloning data dari drive lama ke drive baru.', 40),
-  ('keluhan', 'laptop', 'Mati total atau kena air', 'Rp500 rb â€“ Rp2,5 jt',
+  ('keluhan', 'laptop', 'Mati total atau kena air', 'Rp500 rb – Rp2,5 jt',
    'Diagnosa motherboard dan perbaikan komponen yang rusak.', 50),
-  ('keluhan', 'laptop', 'Engsel atau casing patah', 'Rp250 rb â€“ Rp700 rb',
+  ('keluhan', 'laptop', 'Engsel atau casing patah', 'Rp250 rb – Rp700 rb',
    'Perbaikan rangka dan pemasangan ulang seluruh komponen.', 60),
 
-  ('keluhan', 'pc', 'Tidak mau menyala', 'Rp150 rb â€“ Rp500 rb',
+  ('keluhan', 'pc', 'Tidak mau menyala', 'Rp150 rb – Rp500 rb',
    'Cek PSU, RAM, dan jalur power secara berurutan.', 10),
-  ('keluhan', 'pc', 'Bersih debu & repasta', 'Rp150 rb â€“ Rp300 rb',
+  ('keluhan', 'pc', 'Bersih debu & repasta', 'Rp150 rb – Rp300 rb',
    'Untuk PC dan laptop, termasuk pengecekan suhu setelahnya.', 20),
-  ('keluhan', 'pc', 'Upgrade RAM & SSD', 'Rp250 rb â€“ Rp1,2 jt',
+  ('keluhan', 'pc', 'Upgrade RAM & SSD', 'Rp250 rb – Rp1,2 jt',
    'Termasuk instalasi dan cloning sistem operasi.', 30),
-  ('keluhan', 'pc', 'Ganti PSU atau casing', 'Rp300 rb â€“ Rp900 rb',
+  ('keluhan', 'pc', 'Ganti PSU atau casing', 'Rp300 rb – Rp900 rb',
    'Part disesuaikan dengan kebutuhan daya dan ukuran board.', 40),
-  ('keluhan', 'pc', 'Rakit PC baru', 'Rp200 rb â€“ Rp750 rb',
+  ('keluhan', 'pc', 'Rakit PC baru', 'Rp200 rb – Rp750 rb',
    'Jasa rakit, instalasi sistem, dan tes beban sebelum diserahkan.', 50),
-  ('keluhan', 'pc', 'Recovery data', 'Rp300 rb â€“ Rp1,5 jt',
+  ('keluhan', 'pc', 'Recovery data', 'Rp300 rb – Rp1,5 jt',
    'Tergantung kondisi drive dan jumlah data yang diselamatkan.', 60),
 
-  ('keluhan', 'printer', 'Hasil cetak bergaris atau pudar', 'Rp100 rb â€“ Rp300 rb',
+  ('keluhan', 'printer', 'Hasil cetak bergaris atau pudar', 'Rp100 rb – Rp300 rb',
    'Head cleaning sampai flushing; bila head rusak, penggantian dibahas terpisah.', 10),
-  ('keluhan', 'printer', 'Kertas macet atau tidak tertarik', 'Rp100 rb â€“ Rp300 rb',
+  ('keluhan', 'printer', 'Kertas macet atau tidak tertarik', 'Rp100 rb – Rp300 rb',
    'Roller, paper feed, dan sensor kertas dibersihkan atau diganti.', 20),
-  ('keluhan', 'printer', 'Printer tidak terdeteksi', 'Rp100 rb â€“ Rp300 rb',
+  ('keluhan', 'printer', 'Printer tidak terdeteksi', 'Rp100 rb – Rp300 rb',
    'Cek kabel, port, driver, dan koneksi Wi-Fi sebelum menyentuh hardware.', 30),
-  ('keluhan', 'printer', 'Isi tinta atau refill toner', 'Rp50 rb â€“ Rp250 rb',
+  ('keluhan', 'printer', 'Isi tinta atau refill toner', 'Rp50 rb – Rp250 rb',
    'Jasa isi dan bersih-bersih; harga tinta atau toner dihitung terpisah.', 40),
-  ('keluhan', 'printer', 'Reset waste ink pad', 'Rp100 rb â€“ Rp300 rb',
+  ('keluhan', 'printer', 'Reset waste ink pad', 'Rp100 rb – Rp300 rb',
    'Reset counter dan ganti pad bila sudah jenuh, supaya tidak bocor.', 50),
-  ('keluhan', 'printer', 'Ganti print head', 'Rp400 rb â€“ Rp1,5 jt',
+  ('keluhan', 'printer', 'Ganti print head', 'Rp400 rb – Rp1,5 jt',
    'Part original atau OEM, dites nozzle check sebelum diserahkan.', 60),
-  ('keluhan', 'printer', 'Mati total atau board', 'Rp300 rb â€“ Rp2 jt',
+  ('keluhan', 'printer', 'Mati total atau board', 'Rp300 rb – Rp2 jt',
    'Adaptor/PSU diperiksa dulu; penggantian mainboard dikonfirmasi sebelum dikerjakan.', 70),
 
-  -- Tabel tarif ringkas. Sel yang tidak punya baris akan tampil sebagai "â€”".
-  ('tabel', 'hp', 'Ganti layar', '350 rb â€“ 1,2 jt', null, 10),
-  ('tabel', 'laptop', 'Ganti layar', '700 rb â€“ 2 jt', null, 10),
-  ('tabel', 'pc', 'Ganti layar', '600 rb â€“ 1,8 jt', null, 10),
+  -- Tabel tarif ringkas. Sel yang tidak punya baris akan tampil sebagai "—".
+  ('tabel', 'hp', 'Ganti layar', '350 rb – 1,2 jt', null, 10),
+  ('tabel', 'laptop', 'Ganti layar', '700 rb – 2 jt', null, 10),
+  ('tabel', 'pc', 'Ganti layar', '600 rb – 1,8 jt', null, 10),
 
-  ('tabel', 'hp', 'Ganti baterai', '150 â€“ 450 rb', null, 20),
-  ('tabel', 'laptop', 'Ganti baterai', '300 â€“ 800 rb', null, 20),
+  ('tabel', 'hp', 'Ganti baterai', '150 – 450 rb', null, 20),
+  ('tabel', 'laptop', 'Ganti baterai', '300 – 800 rb', null, 20),
 
-  ('tabel', 'hp', 'Servis kena air', '150 â€“ 500 rb', null, 30),
-  ('tabel', 'laptop', 'Servis kena air', '500 rb â€“ 2 jt', null, 30),
-  ('tabel', 'pc', 'Servis kena air', '300 â€“ 800 rb', null, 30),
+  ('tabel', 'hp', 'Servis kena air', '150 – 500 rb', null, 30),
+  ('tabel', 'laptop', 'Servis kena air', '500 rb – 2 jt', null, 30),
+  ('tabel', 'pc', 'Servis kena air', '300 – 800 rb', null, 30),
 
-  ('tabel', 'hp', 'Upgrade RAM & SSD', '250 â€“ 700 rb', null, 40),
-  ('tabel', 'laptop', 'Upgrade RAM & SSD', '250 â€“ 900 rb', null, 40),
-  ('tabel', 'pc', 'Upgrade RAM & SSD', '250 rb â€“ 1,2 jt', null, 40),
+  ('tabel', 'hp', 'Upgrade RAM & SSD', '250 – 700 rb', null, 40),
+  ('tabel', 'laptop', 'Upgrade RAM & SSD', '250 – 900 rb', null, 40),
+  ('tabel', 'pc', 'Upgrade RAM & SSD', '250 rb – 1,2 jt', null, 40),
 
-  ('tabel', 'hp', 'Bersih debu & repasta', '100 â€“ 200 rb', null, 50),
-  ('tabel', 'laptop', 'Bersih debu & repasta', '150 â€“ 300 rb', null, 50),
-  ('tabel', 'pc', 'Bersih debu & repasta', '150 â€“ 300 rb', null, 50),
-  ('tabel', 'printer', 'Bersih debu & repasta', '100 â€“ 300 rb', null, 50),
+  ('tabel', 'hp', 'Bersih debu & repasta', '100 – 200 rb', null, 50),
+  ('tabel', 'laptop', 'Bersih debu & repasta', '150 – 300 rb', null, 50),
+  ('tabel', 'pc', 'Bersih debu & repasta', '150 – 300 rb', null, 50),
+  ('tabel', 'printer', 'Bersih debu & repasta', '100 – 300 rb', null, 50),
 
-  ('tabel', 'hp', 'Recovery data', '300 rb â€“ 1,5 jt', null, 60),
-  ('tabel', 'laptop', 'Recovery data', '300 rb â€“ 1,5 jt', null, 60),
-  ('tabel', 'pc', 'Recovery data', '300 rb â€“ 1,5 jt', null, 60),
+  ('tabel', 'hp', 'Recovery data', '300 rb – 1,5 jt', null, 60),
+  ('tabel', 'laptop', 'Recovery data', '300 rb – 1,5 jt', null, 60),
+  ('tabel', 'pc', 'Recovery data', '300 rb – 1,5 jt', null, 60),
 
-  ('tabel', 'printer', 'Servis head & flushing', '75 â€“ 450 rb', null, 70),
-  ('tabel', 'printer', 'Kertas macet', '100 â€“ 300 rb', null, 80),
-  ('tabel', 'printer', 'Isi tinta / toner', '50 â€“ 250 rb', null, 90),
-  ('tabel', 'printer', 'Ganti print head / board', '400 rb â€“ 2 jt', null, 100)
+  ('tabel', 'printer', 'Servis head & flushing', '75 – 450 rb', null, 70),
+  ('tabel', 'printer', 'Kertas macet', '100 – 300 rb', null, 80),
+  ('tabel', 'printer', 'Isi tinta / toner', '50 – 250 rb', null, 90),
+  ('tabel', 'printer', 'Ganti print head / board', '400 rb – 2 jt', null, 100)
 on conflict (kind, device_type, label) do nothing;
 
 commit;
@@ -3130,7 +3129,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 18: konten situs publik (hero, layanan, galeri)
+-- Nexora Data — Tahap 18: konten situs publik (hero, layanan, galeri)
 -- Jalankan SETELAH 017_service_rates.sql.
 --
 -- Isi beranda dan /layanan yang sebelumnya hardcoded di komponen pindah ke
@@ -3373,7 +3372,7 @@ insert into public.site_hero (
 )
 values (
   true,
-  'Servis perangkat Â· Pulo Gebang, Jakarta Timur',
+  'Servis perangkat · Pulo Gebang, Jakarta Timur',
   'Servis HP, Laptop, PC & Printer',
   'Perbaikan, perawatan, dan pemulihan data dengan teknisi berpengalaman. Perangkat diperiksa dulu, biaya disepakati, baru dikerjakan.',
   'Diagnosa gratis',
@@ -3444,7 +3443,7 @@ select
   seed.after_alt, seed.sort_order
 from (values
   ('laptop', 'Asus ROG Strix G15', 'Pembersihan Thermal Paste & Fan Macet',
-   'Laptop mati mendadak saat rendering video, suhu CPU menembus 98Â°C dan kipas bising berderit.',
+   'Laptop mati mendadak saat rendering video, suhu CPU menembus 98°C dan kipas bising berderit.',
    'Pembersihan kerak debu exhaust, penggantian pasta thermal grizzly, dan pelumasan bearing kipas pendingin.',
    '2 jam',
    '/images/laptop-repair-tall.webp',
@@ -3490,7 +3489,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” 019: pengajuan pembatalan order oleh admin/teknisi
+-- Nexora Data — 019: pengajuan pembatalan order oleh admin/teknisi
 -- Jalankan SETELAH 018_site_content.sql.
 --
 -- Status order tidak berubah saat pengajuan dibuat. Owner tetap satu-satunya
@@ -3527,7 +3526,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” 020: realtime refresh dashboard admin
+-- Nexora Data — 020: realtime refresh dashboard admin
 -- Jalankan SETELAH 019_order_cancel_requests.sql.
 --
 -- Halaman admin (server component) mendengarkan perubahan dua tabel ini lalu
@@ -3572,7 +3571,7 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 21: perbaiki konversi booking
+-- Nexora Data — Tahap 21: perbaiki konversi booking
 -- Jalankan SETELAH 020_realtime_admin_refresh.sql.
 --
 -- `convert_booking` punya kolom OUT `ticket_number`, sehingga
@@ -3628,7 +3627,7 @@ begin
   values (
     v_customer_id,
     v_booking.device_type,
-    coalesce(nullif(btrim(v_booking.brand), ''), 'â€”'),
+    coalesce(nullif(btrim(v_booking.brand), ''), '—'),
     coalesce(v_booking.model, '')
   )
   returning id into v_device_id;
@@ -3658,10 +3657,10 @@ commit;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 22: alur status booking, jadwal, alamat
+-- Nexora Data — Tahap 22: alur status booking, jadwal, alamat
 -- Jalankan SETELAH 021_fix_convert_booking.sql.
 --
--- Booking kini bergerak maju saja (baru â†’ dikonfirmasi â†’ dijadwalkan), wajib
+-- Booking kini bergerak maju saja (baru → dikonfirmasi → dijadwalkan), wajib
 -- punya tanggal saat dijadwalkan, dan metode panggil/jemput wajib beralamat.
 -- =============================================================================
 
@@ -3792,7 +3791,7 @@ begin
   values (
     v_customer_id,
     v_booking.device_type,
-    coalesce(nullif(btrim(v_booking.brand), ''), 'â€”'),
+    coalesce(nullif(btrim(v_booking.brand), ''), '—'),
     coalesce(v_booking.model, '')
   )
   returning id into v_device_id;
@@ -3896,7 +3895,7 @@ $$;
 -- ############################################################################
 
 -- =============================================================================
--- Nexora Data â€” Tahap 24: gabung "kartu utama" ke "blok /layanan"
+-- Nexora Data — Tahap 24: gabung "kartu utama" ke "blok /layanan"
 -- Jalankan SETELAH 023_*.sql.
 -- "Kartu utama" (utama) dihapus sebagai jenis; blok per perangkat (detail)
 -- menjadi kartu utama di beranda. Sisa 2 jenis: detail + tambahan.
@@ -3928,7 +3927,7 @@ where u.kind = 'utama'
     where d.kind = 'detail' and d.slug = u.slug
   );
 
--- 3. Sisa baris utama (slug tidak standar) â†’ hapus, karena detail wajib slug perangkat.
+-- 3. Sisa baris utama (slug tidak standar) → hapus, karena detail wajib slug perangkat.
 delete from public.service_offerings where kind = 'utama';
 
 -- 4. Perbarui constraint kind.
@@ -3975,3 +3974,1477 @@ after insert on public.service_orders
 for each row execute function public.create_invoice_for_order();
 
 revoke all on function public.create_invoice_for_order() from public, anon, authenticated;
+
+-- ############################################################################
+-- # 026_invoice_outstanding.sql
+-- ############################################################################
+
+-- =============================================================================
+-- Nexora Data — 026: agregat tagihan belum lunas untuk dashboard
+-- Jalankan SETELAH 025_auto_invoice_on_order.sql.
+--
+-- Dashboard sebelumnya menarik SEMUA invoice draft/terkirim lalu menjumlahkan
+-- di Node; query itu tumbuh tanpa batas. Fungsi ini menghitung di database.
+-- security invoker: RLS invoices (izin modul) tetap berlaku per staf.
+-- =============================================================================
+
+begin;
+
+create or replace function public.invoice_outstanding()
+returns table (unpaid_count integer, unpaid_total bigint)
+language sql
+stable
+security invoker
+set search_path = public, pg_temp
+as $$
+  select
+    count(*)::integer,
+    coalesce(sum(greatest(total_amount - paid_amount, 0)), 0)::bigint
+  from public.invoices
+  where status in ('draft', 'terkirim');
+$$;
+
+revoke all on function public.invoice_outstanding() from public, anon;
+grant execute on function public.invoice_outstanding() to authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ############################################################################
+-- # 027_notifications.sql
+-- ############################################################################
+
+﻿-- =============================================================================
+-- Nexora Data — Notifikasi Admin
+-- Jalankan SETELAH migrasi sebelumnya.
+-- =============================================================================
+
+begin;
+
+-- ---------------------------------------------------------------------------
+-- 1. TABEL NOTIFICATIONS
+-- ---------------------------------------------------------------------------
+create type public.notification_type as enum (
+  'order_baru',
+  'order_status',
+  'testimoni_menunggu',
+  'stok_rendah',
+  'booking_baru',
+  'pembayaran',
+  'sistem'
+);
+
+create type public.notification_priority as enum ('low', 'normal', 'high', 'urgent');
+
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  type public.notification_type not null,
+  priority public.notification_priority not null default 'normal',
+  title text not null,
+  message text not null,
+  data jsonb,
+  link text,
+  is_read boolean not null default false,
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index notifications_user_id_idx on public.notifications (user_id, created_at desc);
+create index notifications_user_unread_idx on public.notifications (user_id, is_read, created_at desc)
+  where is_read = false;
+create index notifications_type_idx on public.notifications (type);
+
+-- RLS
+alter table public.notifications enable row level security;
+
+revoke all on public.notifications from anon;
+
+grant select, insert, update on public.notifications to authenticated;
+
+create policy notifications_select_own
+on public.notifications
+for select
+to authenticated
+using (user_id = auth.uid());
+
+create policy notifications_insert_system
+on public.notifications
+for insert
+to authenticated
+with check (true); -- dipanggil lewat trigger/service role
+
+create policy notifications_update_own
+on public.notifications
+for update
+to authenticated
+using (user_id = auth.uid())
+with check (user_id = auth.uid());
+
+-- ---------------------------------------------------------------------------
+-- 2. FUNGSI BANTU
+-- ---------------------------------------------------------------------------
+
+-- Buat notifikasi untuk user tertentu
+create or replace function public.create_notification(
+  p_user_id uuid,
+  p_type public.notification_type,
+  p_title text,
+  p_message text,
+  p_priority public.notification_priority default 'normal',
+  p_data jsonb default null,
+  p_link text default null
+)
+returns public.notifications
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_notification public.notifications;
+begin
+  insert into public.notifications (user_id, type, title, message, priority, data, link)
+  values (p_user_id, p_type, p_title, p_message, p_priority, p_data, p_link)
+  returning * into v_notification;
+
+  return v_notification;
+end;
+$$;
+
+-- Buat notifikasi untuk semua staf (owner + admin + teknisi)
+create or replace function public.create_notification_for_all_staff(
+  p_type public.notification_type,
+  p_title text,
+  p_message text,
+  p_priority public.notification_priority default 'normal',
+  p_data jsonb default null,
+  p_link text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.notifications (user_id, type, title, message, priority, data, link)
+  select id, p_type, p_title, p_message, p_priority, p_data, p_link
+  from public.profiles
+  where is_active = true;
+end;
+$$;
+
+-- Tandai notifikasi dibaca
+create or replace function public.mark_notification_read(p_id uuid)
+returns public.notifications
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_notification public.notifications;
+begin
+  update public.notifications
+  set is_read = true, read_at = now()
+  where id = p_id and user_id = auth.uid()
+  returning * into v_notification;
+
+  return v_notification;
+end;
+$$;
+
+-- Tandai semua notifikasi user dibaca
+create or replace function public.mark_all_notifications_read()
+returns bigint
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_count bigint;
+begin
+  update public.notifications
+  set is_read = true, read_at = now()
+  where user_id = auth.uid() and is_read = false;
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+-- Hapus notifikasi lama (cleanup, bisa dipanggil cron)
+create or replace function public.cleanup_old_notifications(p_older_than_days integer default 30)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_count bigint;
+begin
+  delete from public.notifications
+  where is_read = true
+    and created_at < now() - make_interval(days => p_older_than_days);
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 3. TRIGGER OTOMATIS
+-- ---------------------------------------------------------------------------
+
+-- Notifikasi order baru (untuk owner/admin, bukan teknisi yg di-assign)
+create or replace function public.notify_order_created()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  -- Kirim ke owner dan admin (bukan teknisi)
+  perform public.create_notification_for_all_staff(
+    'order_baru',
+    'Order Baru: ' || new.ticket_number,
+    'Pelanggan baru mengajukan servis: ' || (
+      select full_name from public.customers where id = new.customer_id
+    ),
+    'high',
+    jsonb_build_object('order_id', new.id, 'ticket_number', new.ticket_number),
+    '/admin/order/' || new.id
+  );
+  return new;
+end;
+$$;
+
+create trigger notify_order_created
+after insert on public.service_orders
+for each row execute function public.notify_order_created();
+
+-- Notifikasi testimoni menunggu moderasi
+create or replace function public.notify_testimonial_pending()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.status = 'menunggu' then
+    perform public.create_notification_for_all_staff(
+      'testimoni_menunggu',
+      'Testimoni Baru Perlu Moderasi',
+      new.customer_name || ' memberikan rating ' || new.rating || '/5',
+      'normal',
+      jsonb_build_object('testimonial_id', new.id),
+      '/admin/testimoni'
+    );
+  end if;
+  return new;
+end;
+$$;
+
+create trigger notify_testimonial_pending
+after insert on public.testimonials
+for each row execute function public.notify_testimonial_pending();
+
+-- Notifikasi stok rendah
+create or replace function public.notify_low_stock()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.stock_quantity <= new.min_stock and new.min_stock > 0 then
+    perform public.create_notification_for_all_staff(
+      'stok_rendah',
+      'Stok Rendah: ' || new.name,
+      'Sisa stok ' || new.stock_quantity || ' ' || new.unit || ' (minimum: ' || new.min_stock || ')',
+      'high',
+      jsonb_build_object('sparepart_id', new.id, 'sku', new.sku),
+      '/admin/sparepart'
+    );
+  end if;
+  return new;
+end;
+$$;
+
+create trigger notify_low_stock
+after update of stock_quantity on public.spareparts
+for each row execute function public.notify_low_stock();
+
+-- Notifikasi booking baru
+create or replace function public.notify_booking_created()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  perform public.create_notification_for_all_staff(
+    'booking_baru',
+    'Booking Baru',
+    'Booking baru dari ' || new.full_name || ' (' ||
+    coalesce(
+      to_char(new.scheduled_at at time zone 'Asia/Jakarta', 'DD MMM YYYY HH24:MI'),
+      'belum dijadwalkan'
+    ) || ')',
+    'normal',
+    jsonb_build_object('booking_id', new.id),
+    '/admin/booking'
+  );
+  return new;
+end;
+$$;
+
+-- Cek apakah tabel service_bookings ada sebelum buat trigger
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'service_bookings') then
+    execute 'create trigger notify_booking_created after insert on public.service_bookings for each row execute function public.notify_booking_created();';
+  end if;
+end
+$$;
+
+commit;
+
+-- ############################################################################
+-- # 028_telegram_tracking.sql
+-- ############################################################################
+
+begin;
+
+-- 1. Kolom catatan publik & idempotensi update Telegram
+alter table public.service_status_history
+  add column if not exists public_note text;
+
+alter table public.service_status_history
+  add column if not exists telegram_update_id bigint;
+
+create unique index if not exists service_status_history_telegram_update_uidx
+  on public.service_status_history (telegram_update_id)
+  where telegram_update_id is not null;
+
+-- 2. Tabel binding staff ↔ Telegram
+create table if not exists public.staff_telegram (
+  profile_id uuid primary key references public.profiles (id) on delete cascade,
+  telegram_user_id bigint not null unique,
+  telegram_chat_id bigint,
+  created_at timestamptz not null default now()
+);
+
+alter table public.staff_telegram enable row level security;
+revoke all on public.staff_telegram from anon, authenticated;
+grant select, insert, update, delete on public.staff_telegram to authenticated;
+
+drop policy if exists staff_telegram_owner_all on public.staff_telegram;
+create policy staff_telegram_owner_all
+  on public.staff_telegram for all
+  using (public.current_user_role() = 'owner')
+  with check (public.current_user_role() = 'owner');
+
+-- 3. Tabel antrean laporan yang menunggu catatan (hanya service role)
+create table if not exists public.telegram_pending (
+  telegram_user_id bigint primary key,
+  order_id uuid not null references public.service_orders (id) on delete cascade,
+  status public.service_status not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.telegram_pending enable row level security;
+revoke all on public.telegram_pending from anon, authenticated;
+grant select, insert, update, delete on public.telegram_pending to service_role;
+
+-- 4. RPC khusus bot Telegram (security definer, dipanggil service role)
+drop function if exists public.telegram_apply_order_status(
+  uuid, public.service_status, text, bigint
+);
+
+create function public.telegram_apply_order_status(
+  p_order_id uuid,
+  p_new_status public.service_status,
+  p_public_note text,
+  p_update_id bigint
+)
+returns public.service_orders
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_old_status public.service_status;
+  v_row public.service_orders;
+  v_actor_id uuid;
+begin
+  -- Lock order
+  select status, assigned_technician_id
+  into v_old_status, v_actor_id
+  from public.service_orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'ORDER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  -- Idempotency: update_id sudah dipakai?
+  if exists (
+    select 1 from public.service_status_history
+    where telegram_update_id = p_update_id
+  ) then
+    select * into v_row from public.service_orders where id = p_order_id;
+    return v_row;
+  end if;
+
+  -- Hanya teknisi yang di-assign boleh menulis
+  if v_actor_id is null then
+    raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+  end if;
+
+  -- Status terlarang untuk bot
+  if p_new_status in ('diambil', 'batal', 'menunggu_persetujuan') then
+    raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+  end if;
+
+  -- Transisi tidak boleh meloncat
+  if v_old_status = p_new_status then
+    raise exception 'STATUS_UNCHANGED' using errcode = '22023';
+  end if;
+
+  -- Validasi transisi tetap di app layer (lib/admin/status-flow.ts).
+
+  -- Update order dengan aturan waktu sama seperti change_order_status
+  update public.service_orders
+  set status = p_new_status,
+      started_at = case
+        when p_new_status = 'dikerjakan' and started_at is null then now()
+        else started_at
+      end,
+      completed_at = case
+        when p_new_status = 'selesai' and completed_at is null then now()
+        else completed_at
+      end
+  where id = p_order_id
+  returning * into v_row;
+
+  -- Riwayat status
+  insert into public.service_status_history
+    (order_id, from_status, to_status, note, public_note, changed_by, telegram_update_id)
+  values
+    (p_order_id, v_old_status, p_new_status, 'Laporan via Telegram', p_public_note, v_actor_id, p_update_id);
+
+  return v_row;
+end;
+$$;
+
+revoke all on function public.telegram_apply_order_status(uuid, public.service_status, text, bigint)
+  from public, anon, authenticated;
+grant execute on function public.telegram_apply_order_status(uuid, public.service_status, text, bigint)
+  to service_role;
+
+notify pgrst, 'reload schema';
+commit;
+
+-- ############################################################################
+-- # 029_referral_and_intake_fields.sql
+-- ############################################################################
+
+-- =============================================================================
+-- Nexora Data — Tahap 29: field intake, kode referral, peta post channel
+-- Jalankan SETELAH 028_telegram_tracking.sql.
+--
+-- Semua field intake opsional. Referral menyimpan diskon (%/nominal) dan masa
+-- aktif; diskon diterapkan manual di invoice draft, bukan lewat trigger.
+-- order_channel_posts memetakan satu order ke satu post channel + grup komentar.
+-- =============================================================================
+
+begin;
+
+-- ---------------------------------------------------------------------------
+-- 1. Kode referral
+-- ---------------------------------------------------------------------------
+create table public.referral_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null check (char_length(btrim(code)) between 2 and 40),
+  owner_name text check (owner_name is null or char_length(owner_name) <= 120),
+  description text check (description is null or char_length(description) <= 500),
+  discount_type text not null check (discount_type in ('percent', 'amount')),
+  discount_value bigint not null check (discount_value > 0),
+  starts_at timestamptz,
+  ends_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint referral_codes_percent_max
+    check (discount_type <> 'percent' or discount_value <= 100),
+  constraint referral_codes_period
+    check (ends_at is null or starts_at is null or ends_at > starts_at)
+);
+
+create unique index referral_codes_code_uidx
+  on public.referral_codes (upper(code));
+
+drop trigger if exists referral_codes_set_updated_at on public.referral_codes;
+create trigger referral_codes_set_updated_at
+before update on public.referral_codes
+for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- 2. Peta post channel ↔ order
+-- ---------------------------------------------------------------------------
+create table public.order_channel_posts (
+  order_id uuid primary key references public.service_orders (id) on delete cascade,
+  channel_chat_id bigint not null,
+  channel_message_id bigint,
+  discussion_chat_id bigint,
+  discussion_thread_id bigint,
+  discussion_message_id bigint,
+  created_at timestamptz not null default now(),
+  constraint order_channel_posts_message_unique
+    unique (channel_chat_id, channel_message_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. Kolom order & invoice
+-- ---------------------------------------------------------------------------
+alter table public.service_orders
+  add column action_plan text,
+  add column device_password text,
+  add column customer_note text,
+  add column pickup_scheduled_at timestamptz,
+  add column referral_code_id uuid references public.referral_codes (id);
+
+alter table public.invoices
+  add column referral_code text,
+  add column referral_code_id uuid;
+
+alter table public.invoices
+  add constraint invoices_referral_code_id_fkey
+  foreign key (referral_code_id)
+  references public.referral_codes (id)
+  on delete restrict;
+
+-- ---------------------------------------------------------------------------
+-- 4. RLS
+-- ---------------------------------------------------------------------------
+alter table public.referral_codes enable row level security;
+revoke all on public.referral_codes from anon;
+grant select, insert, update, delete on public.referral_codes to authenticated;
+
+drop policy if exists referral_codes_select_staff on public.referral_codes;
+create policy referral_codes_select_staff
+on public.referral_codes
+for select
+to authenticated
+using (public.has_permission('referrals', 'view'));
+
+drop policy if exists referral_codes_insert_staff on public.referral_codes;
+create policy referral_codes_insert_staff
+on public.referral_codes
+for insert
+to authenticated
+with check (public.has_permission('referrals', 'manage'));
+
+drop policy if exists referral_codes_update_staff on public.referral_codes;
+create policy referral_codes_update_staff
+on public.referral_codes
+for update
+to authenticated
+using (public.has_permission('referrals', 'manage'))
+with check (public.has_permission('referrals', 'manage'));
+
+drop policy if exists referral_codes_delete_staff on public.referral_codes;
+create policy referral_codes_delete_staff
+on public.referral_codes
+for delete
+to authenticated
+using (public.has_permission('referrals', 'delete'));
+
+alter table public.order_channel_posts enable row level security;
+revoke all on public.order_channel_posts from anon, authenticated;
+grant select, insert, update, delete on public.order_channel_posts to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 5. Modul izin "referrals"
+-- ---------------------------------------------------------------------------
+alter table public.staff_permissions
+  drop constraint if exists staff_permissions_module_check;
+alter table public.staff_permissions
+  add constraint staff_permissions_module_check
+  check (module in (
+    'dashboard', 'orders', 'customers', 'devices',
+    'invoices', 'spareparts', 'warranties', 'testimonials',
+    'bookings', 'rates', 'content', 'referrals'
+  ));
+
+-- ---------------------------------------------------------------------------
+-- 6. convert_booking: salin catatan pelanggan ke order
+-- ---------------------------------------------------------------------------
+create or replace function public.convert_booking(p_booking_id uuid)
+returns table (order_id uuid, ticket_number text)
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+#variable_conflict use_column
+declare
+  v_booking public.service_bookings%rowtype;
+  v_customer_id uuid;
+  v_device_id uuid;
+  v_order_id uuid;
+  v_ticket text;
+begin
+  select *
+  into v_booking
+  from public.service_bookings
+  where id = p_booking_id
+  for update;
+
+  if not found then
+    raise exception 'Booking tidak ditemukan' using errcode = 'P0002';
+  end if;
+  if v_booking.order_id is not null then
+    raise exception 'Booking ini sudah menjadi tiket.' using errcode = 'P0001';
+  end if;
+  if v_booking.status = 'dibatalkan' then
+    raise exception 'Booking sudah dibatalkan.' using errcode = 'P0001';
+  end if;
+  if v_booking.status not in ('dikonfirmasi', 'dijadwalkan') then
+    raise exception 'Booking harus dikonfirmasi dulu.' using errcode = 'P0001';
+  end if;
+
+  select c.id
+  into v_customer_id
+  from public.customers c
+  where c.phone = v_booking.phone
+  limit 1;
+
+  if v_customer_id is null then
+    insert into public.customers (full_name, phone, address)
+    values (v_booking.full_name, v_booking.phone, v_booking.address)
+    returning id into v_customer_id;
+  elsif v_booking.address is not null then
+    -- Alamat booking tidak boleh hilang; hanya isi yang masih kosong.
+    update public.customers
+    set address = v_booking.address
+    where id = v_customer_id
+      and address is null;
+  end if;
+
+  insert into public.devices (customer_id, device_type, brand, model)
+  values (
+    v_customer_id,
+    v_booking.device_type,
+    coalesce(nullif(btrim(v_booking.brand), ''), '—'),
+    coalesce(v_booking.model, '')
+  )
+  returning id into v_device_id;
+
+  insert into public.service_orders (customer_id, device_id, complaint, customer_note)
+  values (v_customer_id, v_device_id, v_booking.complaint, v_booking.note)
+  returning id, ticket_number into v_order_id, v_ticket;
+
+  update public.service_bookings
+  set order_id = v_order_id
+  where id = p_booking_id;
+
+  return query select v_order_id, v_ticket;
+end;
+$$;
+
+revoke all on function public.convert_booking(uuid) from public;
+grant execute on function public.convert_booking(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 7. Invoice otomatis: simpan snapshot kode referral
+-- ---------------------------------------------------------------------------
+create or replace function public.create_invoice_for_order()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.invoices (
+    order_id,
+    status,
+    created_by,
+    referral_code,
+    referral_code_id
+  )
+  values (
+    new.id,
+    'draft',
+    auth.uid(),
+    (
+      select rc.code
+      from public.referral_codes rc
+      where rc.id = new.referral_code_id
+    ),
+    new.referral_code_id
+  )
+  on conflict (order_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists service_orders_auto_invoice on public.service_orders;
+create trigger service_orders_auto_invoice
+after insert on public.service_orders
+for each row execute function public.create_invoice_for_order();
+
+revoke all on function public.create_invoice_for_order() from public, anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ############################################################################
+-- # 030_telegram_status_flow.sql
+-- ############################################################################
+
+begin;
+
+-- 1. Sesi laporan bot: langkah aktif, jawaban, dan foto yang menunggu.
+alter table public.telegram_pending
+  add column if not exists step text,
+  add column if not exists data jsonb not null default '{}'::jsonb,
+  add column if not exists media jsonb not null default '[]'::jsonb;
+
+-- 2. RPC laporan bot yang mengikuti isian popup dashboard:
+--    diagnosa, estimasi selesai, biaya, kelengkapan, catatan internal + publik.
+drop function if exists public.telegram_apply_order_status_v2(
+  uuid, public.service_status, text, text, bigint,
+  text, timestamptz, bigint, jsonb
+);
+
+create function public.telegram_apply_order_status_v2(
+  p_order_id uuid,
+  p_new_status public.service_status,
+  p_public_note text,
+  p_note text,
+  p_update_id bigint,
+  p_diagnosis text default null,
+  p_estimated_finish_at timestamptz default null,
+  p_total_amount bigint default null,
+  p_equipment jsonb default null
+)
+returns public.service_orders
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_old_status public.service_status;
+  v_actor_id uuid;
+  v_row public.service_orders;
+begin
+  select status, assigned_technician_id
+  into v_old_status, v_actor_id
+  from public.service_orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'ORDER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  -- Idempotensi: update_id sudah pernah dipakai.
+  if exists (
+    select 1 from public.service_status_history
+    where telegram_update_id = p_update_id
+  ) then
+    select * into v_row from public.service_orders where id = p_order_id;
+    return v_row;
+  end if;
+
+  -- Bot hanya untuk order yang punya teknisi.
+  if v_actor_id is null then
+    raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+  end if;
+
+  -- Penyerahan unit dan pembatalan tetap di dashboard.
+  if p_new_status in ('diambil', 'batal') then
+    raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+  end if;
+
+  if v_old_status = p_new_status then
+    raise exception 'STATUS_UNCHANGED' using errcode = '22023';
+  end if;
+
+  update public.service_orders
+  set status = p_new_status,
+      diagnosis = coalesce(p_diagnosis, diagnosis),
+      estimated_finish_at = coalesce(p_estimated_finish_at, estimated_finish_at),
+      total_amount = coalesce(p_total_amount, total_amount),
+      equipment = coalesce(p_equipment, equipment),
+      started_at = case
+        when p_new_status = 'dikerjakan' and started_at is null then now()
+        else started_at
+      end,
+      completed_at = case
+        when p_new_status = 'selesai' and completed_at is null then now()
+        else completed_at
+      end
+  where id = p_order_id
+  returning * into v_row;
+
+  insert into public.service_status_history
+    (order_id, from_status, to_status, note, public_note, changed_by, telegram_update_id)
+  values
+    (p_order_id, v_old_status, p_new_status, p_note, p_public_note, v_actor_id, p_update_id);
+
+  return v_row;
+end;
+$$;
+
+revoke all on function public.telegram_apply_order_status_v2(
+  uuid, public.service_status, text, text, bigint,
+  text, timestamptz, bigint, jsonb
+) from public, anon, authenticated;
+grant execute on function public.telegram_apply_order_status_v2(
+  uuid, public.service_status, text, text, bigint,
+  text, timestamptz, bigint, jsonb
+) to service_role;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ############################################################################
+-- # 031_recalculate_invoice_referral_discount.sql
+-- ############################################################################
+
+-- =============================================================================
+-- Nexora Data — Tahap 31: hitung ulang diskon referral persen saat item berubah
+-- Jalankan SETELAH 030_telegram_status_flow.sql.
+-- Hitung total langsung agar trigger sebelum status konsistensi melihat nilai terbaru.
+-- =============================================================================
+
+begin;
+
+create or replace function public.recalc_invoice_totals()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_invoice_id uuid := coalesce(new.invoice_id, old.invoice_id);
+  v_subtotal bigint;
+  v_discount_type text;
+  v_discount_value bigint;
+  v_discount_amount bigint;
+  v_paid_amount bigint;
+  v_status public.invoice_status;
+  v_pph21_enabled boolean;
+  v_base bigint;
+  v_total bigint;
+begin
+  select coalesce(sum(line_total), 0)
+  into v_subtotal
+  from public.invoice_items
+  where invoice_id = v_invoice_id;
+
+  select rc.discount_type, rc.discount_value
+  into v_discount_type, v_discount_value
+  from public.invoices i
+  left join public.referral_codes rc on rc.id = i.referral_code_id
+  where i.id = v_invoice_id;
+
+  if v_discount_type = 'percent' then
+    v_discount_amount := least(
+      v_subtotal,
+      greatest(0, round(v_subtotal::numeric * v_discount_value / 100)::bigint)
+    );
+  else
+    select discount_amount
+    into v_discount_amount
+    from public.invoices
+    where id = v_invoice_id;
+  end if;
+
+  select pph21_enabled, paid_amount, status
+  into v_pph21_enabled, v_paid_amount, v_status
+  from public.invoices
+  where id = v_invoice_id;
+
+  v_base := greatest(v_subtotal - v_discount_amount, 0);
+  v_total := v_base - case
+    when v_pph21_enabled then round(v_base * 0.025)::bigint
+    else 0
+  end;
+
+  update public.invoices
+  set subtotal = v_subtotal,
+      discount_amount = v_discount_amount,
+      total_amount = v_total,
+      pph21_amount = case
+        when v_pph21_enabled then round(v_base * 0.025)::bigint
+        else 0
+      end,
+      status = case
+        when v_status in ('draft', 'terkirim')
+             and v_total > 0
+             and v_paid_amount >= v_total
+          then 'lunas'::public.invoice_status
+        when v_status = 'lunas'
+             and v_paid_amount < v_total
+          then 'terkirim'::public.invoice_status
+        else v_status
+      end
+  where id = v_invoice_id;
+
+  return null;
+end;
+$$;
+
+commit;
+
+-- ############################################################################
+-- # 032_order_equipment_pickup.sql
+-- ############################################################################
+
+begin;
+
+drop function if exists public.change_order_status(
+  uuid, public.service_status, text, integer, text
+);
+drop function if exists public.change_order_status(
+  uuid, public.service_status, text, integer, text, text[]
+);
+
+create function public.change_order_status(
+  p_order_id uuid,
+  p_new_status public.service_status,
+  p_note text default null,
+  p_warranty_days integer default null,
+  p_warranty_terms text default null,
+  p_returned_equipment text[] default null,
+  p_equipment_snapshot text[] default null
+)
+returns public.service_orders
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  v_old_status public.service_status;
+  v_equipment jsonb;
+  v_row public.service_orders;
+begin
+  select status, equipment into v_old_status, v_equipment
+  from public.service_orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'ORDER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if v_old_status = p_new_status then
+    raise exception 'STATUS_UNCHANGED' using errcode = '22023';
+  end if;
+
+  if p_new_status = 'diambil' then
+    if p_equipment_snapshot is not null and (
+      exists (
+        select 1
+        from jsonb_array_elements(v_equipment) as current_item(item)
+        where not ((item ->> 'label') = any(p_equipment_snapshot))
+      ) or exists (
+        select 1
+        from unnest(p_equipment_snapshot) as snapshot_label(label)
+        where not exists (
+          select 1
+          from jsonb_array_elements(v_equipment) as current_item(item)
+          where item ->> 'label' = snapshot_label.label
+        )
+      )
+    ) then
+      raise exception 'EQUIPMENT_CHANGED' using errcode = '22023';
+    end if;
+    if public.current_user_role() = 'teknisi' then
+      raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+    end if;
+    if p_warranty_days is null or p_warranty_days < 1 or p_warranty_days > 3650 then
+      raise exception 'WARRANTY_DURATION_REQUIRED' using errcode = '22023';
+    end if;
+  end if;
+
+  update public.service_orders
+  set status = p_new_status,
+      equipment = case
+        when p_new_status = 'diambil' and p_returned_equipment is not null then (
+          select coalesce(
+            jsonb_agg(
+              case
+                when equipment_item ->> 'label' = any(p_returned_equipment)
+                  then jsonb_set(equipment_item, '{returned}', 'true'::jsonb, true)
+                else jsonb_set(equipment_item, '{returned}', 'false'::jsonb, true)
+              end
+              order by item_ordinality
+            ),
+            '[]'::jsonb
+          )
+          from jsonb_array_elements(service_orders.equipment) with ordinality
+            as stored_item(equipment_item, item_ordinality)
+        )
+        else equipment
+      end,
+      started_at = case
+        when p_new_status = 'dikerjakan' and started_at is null then now()
+        else started_at
+      end,
+      completed_at = case
+        when p_new_status = 'selesai' and completed_at is null then now()
+        else completed_at
+      end,
+      picked_up_at = case
+        when p_new_status = 'diambil' and picked_up_at is null then now()
+        else picked_up_at
+      end
+  where id = p_order_id
+  returning * into v_row;
+
+  insert into public.service_status_history
+    (order_id, from_status, to_status, note, changed_by)
+  values
+    (p_order_id, v_old_status, p_new_status, p_note, auth.uid());
+
+  if p_new_status = 'diambil' then
+    insert into public.service_warranties
+      (order_id, duration_days, starts_at, terms, created_by)
+    values
+      (p_order_id, p_warranty_days, v_row.picked_up_at, p_warranty_terms, auth.uid())
+    on conflict (order_id) do nothing;
+  end if;
+
+  return v_row;
+end;
+$$;
+
+revoke all on function public.change_order_status(
+  uuid, public.service_status, text, integer, text, text[], text[]
+) from public, anon;
+grant execute on function public.change_order_status(
+  uuid, public.service_status, text, integer, text, text[], text[]
+) to authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ############################################################################
+-- # 033_testimonial_source_featured.sql
+-- ############################################################################
+
+begin;
+
+-- Sumber ulasan: dari formulir situs atau disalin admin dari Google Maps.
+alter table public.testimonials
+  add column source text not null default 'situs',
+  add column source_url text,
+  add column featured boolean not null default false;
+
+alter table public.testimonials
+  add constraint testimonials_source_check
+    check (source in ('situs', 'google_maps')),
+  add constraint testimonials_source_url_https
+    check (source_url is null or source_url ~ '^https://'),
+  -- Tautan hanya masuk akal untuk ulasan Google.
+  add constraint testimonials_source_url_google
+    check (source_url is null or source = 'google_maps');
+
+-- Satu ulasan Google hanya boleh masuk sekali.
+create unique index testimonials_source_url_key
+  on public.testimonials (source_url)
+  where source_url is not null;
+
+-- Sorotan tampil di carousel beranda; daftarnya kecil, index parsial cukup.
+create index testimonials_featured_idx
+  on public.testimonials (created_at desc)
+  where featured and status = 'disetujui';
+
+commit;
+
+-- ############################################################################
+-- # 034_testimonial_insert_policy.sql
+-- ############################################################################
+
+begin;
+
+-- Insert staf dulu hanya boleh status `menunggu` (jalur formulir publik).
+-- Admin kini juga menambah ulasan Google yang langsung `disetujui`, jadi
+-- konsistensi status vs moderated_by/at diserahkan ke constraint tabel
+-- testimonials_moderation_consistent (migrasi 001).
+drop policy if exists testimonials_insert_staff on public.testimonials;
+create policy testimonials_insert_staff on public.testimonials
+  for insert to authenticated
+  with check (public.has_permission('testimonials', 'manage'));
+
+commit;
+
+-- ############################################################################
+-- # 035_testimonial_avatar.sql
+-- ############################################################################
+
+begin;
+
+alter table public.testimonials
+  add column if not exists avatar_url text;
+
+alter table public.testimonials
+  add constraint testimonials_avatar_url_length
+  check (avatar_url is null or char_length(avatar_url) between 1 and 500);
+
+commit;
+
+-- ############################################################################
+-- # 036_optional_warranty.sql
+-- ############################################################################
+
+begin;
+
+-- Garansi saat penyerahan unit kini opsional: durasi kosong berarti order
+-- diserahkan tanpa catatan garansi. Garansi bisa ditambahkan belakangan lewat
+-- menu Garansi. Signature fungsi sama seperti 032, jadi grant lama tetap.
+create or replace function public.change_order_status(
+  p_order_id uuid,
+  p_new_status public.service_status,
+  p_note text default null,
+  p_warranty_days integer default null,
+  p_warranty_terms text default null,
+  p_returned_equipment text[] default null,
+  p_equipment_snapshot text[] default null
+)
+returns public.service_orders
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  v_old_status public.service_status;
+  v_equipment jsonb;
+  v_row public.service_orders;
+begin
+  select status, equipment into v_old_status, v_equipment
+  from public.service_orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'ORDER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if v_old_status = p_new_status then
+    raise exception 'STATUS_UNCHANGED' using errcode = '22023';
+  end if;
+
+  if p_new_status = 'diambil' then
+    if p_equipment_snapshot is not null and (
+      exists (
+        select 1
+        from jsonb_array_elements(v_equipment) as current_item(item)
+        where not ((item ->> 'label') = any(p_equipment_snapshot))
+      ) or exists (
+        select 1
+        from unnest(p_equipment_snapshot) as snapshot_label(label)
+        where not exists (
+          select 1
+          from jsonb_array_elements(v_equipment) as current_item(item)
+          where item ->> 'label' = snapshot_label.label
+        )
+      )
+    ) then
+      raise exception 'EQUIPMENT_CHANGED' using errcode = '22023';
+    end if;
+    if public.current_user_role() = 'teknisi' then
+      raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+    end if;
+  end if;
+
+  update public.service_orders
+  set status = p_new_status,
+      equipment = case
+        when p_new_status = 'diambil' and p_returned_equipment is not null then (
+          select coalesce(
+            jsonb_agg(
+              case
+                when equipment_item ->> 'label' = any(p_returned_equipment)
+                  then jsonb_set(equipment_item, '{returned}', 'true'::jsonb, true)
+                else jsonb_set(equipment_item, '{returned}', 'false'::jsonb, true)
+              end
+              order by item_ordinality
+            ),
+            '[]'::jsonb
+          )
+          from jsonb_array_elements(service_orders.equipment) with ordinality
+            as stored_item(equipment_item, item_ordinality)
+        )
+        else equipment
+      end,
+      started_at = case
+        when p_new_status = 'dikerjakan' and started_at is null then now()
+        else started_at
+      end,
+      completed_at = case
+        when p_new_status = 'selesai' and completed_at is null then now()
+        else completed_at
+      end,
+      picked_up_at = case
+        when p_new_status = 'diambil' and picked_up_at is null then now()
+        else picked_up_at
+      end
+  where id = p_order_id
+  returning * into v_row;
+
+  insert into public.service_status_history
+    (order_id, from_status, to_status, note, changed_by)
+  values
+    (p_order_id, v_old_status, p_new_status, p_note, auth.uid());
+
+  if p_new_status = 'diambil' and p_warranty_days is not null then
+    insert into public.service_warranties
+      (order_id, duration_days, starts_at, terms, created_by)
+    values
+      (p_order_id, p_warranty_days, v_row.picked_up_at, p_warranty_terms, auth.uid())
+    on conflict (order_id) do nothing;
+  end if;
+
+  return v_row;
+end;
+$$;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ############################################################################
+-- # 037_secure_notifications.sql
+-- ############################################################################
+
+-- =============================================================================
+-- Nexora Data — Tahap 37: kunci RPC notifikasi dan policy insert
+-- Jalankan SETELAH 036_optional_warranty.sql.
+--
+-- Trigger tetap membuat notifikasi untuk semua staf aktif lewat fungsi
+-- security definer. Klien hanya boleh membaca/menandai notifikasinya sendiri.
+-- =============================================================================
+
+begin;
+
+revoke all on function public.create_notification(
+  uuid,
+  public.notification_type,
+  text,
+  text,
+  public.notification_priority,
+  jsonb,
+  text
+) from public, anon, authenticated;
+
+revoke all on function public.create_notification_for_all_staff(
+  public.notification_type,
+  text,
+  text,
+  public.notification_priority,
+  jsonb,
+  text
+) from public, anon, authenticated;
+
+revoke all on function public.cleanup_old_notifications(integer)
+  from public, anon, authenticated;
+grant execute on function public.cleanup_old_notifications(integer) to service_role;
+
+revoke all on function public.mark_notification_read(uuid) from public, anon;
+grant execute on function public.mark_notification_read(uuid) to authenticated;
+
+revoke all on function public.mark_all_notifications_read() from public, anon;
+grant execute on function public.mark_all_notifications_read() to authenticated;
+
+drop policy if exists notifications_insert_system on public.notifications;
+revoke insert on public.notifications from authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ############################################################################
+-- # 038_enforce_order_handover.sql
+-- ############################################################################
+
+-- =============================================================================
+-- Nexora Data — Tahap 38: tegakkan aturan serah terima order di database
+-- Jalankan SETELAH 037_secure_notifications.sql.
+--
+-- Perubahan status hanya lewat RPC change_order_status. Update kolom status
+-- langsung via REST ditolak untuk authenticated/anon, sehingga pengecekan
+-- izin, invoice lunas, riwayat, dan garansi tidak bisa dilewati.
+-- =============================================================================
+
+begin;
+
+create or replace function public.guard_order_status_write()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  if new.status is distinct from old.status
+     and current_user in ('authenticated', 'anon') then
+    raise exception 'ORDER_STATUS_DIRECT_WRITE_FORBIDDEN' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists service_orders_guard_status_write on public.service_orders;
+create trigger service_orders_guard_status_write
+before update of status on public.service_orders
+for each row execute function public.guard_order_status_write();
+
+create or replace function public.change_order_status(
+  p_order_id uuid,
+  p_new_status public.service_status,
+  p_note text default null,
+  p_warranty_days integer default null,
+  p_warranty_terms text default null,
+  p_returned_equipment text[] default null,
+  p_equipment_snapshot text[] default null
+)
+returns public.service_orders
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_old_status public.service_status;
+  v_equipment jsonb;
+  v_assigned_technician_id uuid;
+  v_role public.staff_role;
+  v_invoice_status public.invoice_status;
+  v_row public.service_orders;
+begin
+  v_role := public.current_user_role();
+
+  if v_role is null or not public.has_permission('orders', 'manage') then
+    raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+  end if;
+
+  select status, equipment, assigned_technician_id
+  into v_old_status, v_equipment, v_assigned_technician_id
+  from public.service_orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'ORDER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if v_role = 'teknisi'
+     and v_assigned_technician_id is distinct from auth.uid() then
+    raise exception 'ORDER_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if v_old_status = p_new_status then
+    raise exception 'STATUS_UNCHANGED' using errcode = '22023';
+  end if;
+
+  if p_new_status = 'diambil' then
+    if p_equipment_snapshot is not null and (
+      exists (
+        select 1
+        from jsonb_array_elements(v_equipment) as current_item(item)
+        where not ((item ->> 'label') = any(p_equipment_snapshot))
+      ) or exists (
+        select 1
+        from unnest(p_equipment_snapshot) as snapshot_label(label)
+        where not exists (
+          select 1
+          from jsonb_array_elements(v_equipment) as current_item(item)
+          where item ->> 'label' = snapshot_label.label
+        )
+      )
+    ) then
+      raise exception 'EQUIPMENT_CHANGED' using errcode = '22023';
+    end if;
+
+    if v_role = 'teknisi' then
+      raise exception 'ORDER_FIELD_FORBIDDEN' using errcode = '42501';
+    end if;
+
+    select status into v_invoice_status
+    from public.invoices
+    where order_id = p_order_id;
+
+    if v_invoice_status is distinct from 'lunas' then
+      raise exception 'INVOICE_NOT_PAID' using errcode = '22023';
+    end if;
+  end if;
+
+  update public.service_orders
+  set status = p_new_status,
+      equipment = case
+        when p_new_status = 'diambil' and p_returned_equipment is not null then (
+          select coalesce(
+            jsonb_agg(
+              case
+                when equipment_item ->> 'label' = any(p_returned_equipment)
+                  then jsonb_set(equipment_item, '{returned}', 'true'::jsonb, true)
+                else jsonb_set(equipment_item, '{returned}', 'false'::jsonb, true)
+              end
+              order by item_ordinality
+            ),
+            '[]'::jsonb
+          )
+          from jsonb_array_elements(service_orders.equipment) with ordinality
+            as stored_item(equipment_item, item_ordinality)
+        )
+        else equipment
+      end,
+      started_at = case
+        when p_new_status = 'dikerjakan' and started_at is null then now()
+        else started_at
+      end,
+      completed_at = case
+        when p_new_status = 'selesai' and completed_at is null then now()
+        else completed_at
+      end,
+      picked_up_at = case
+        when p_new_status = 'diambil' and picked_up_at is null then now()
+        else picked_up_at
+      end
+  where id = p_order_id
+  returning * into v_row;
+
+  insert into public.service_status_history
+    (order_id, from_status, to_status, note, changed_by)
+  values
+    (p_order_id, v_old_status, p_new_status, p_note, auth.uid());
+
+  if p_new_status = 'diambil' and p_warranty_days is not null then
+    insert into public.service_warranties
+      (order_id, duration_days, starts_at, terms, created_by)
+    values
+      (p_order_id, p_warranty_days, v_row.picked_up_at, p_warranty_terms, auth.uid())
+    on conflict (order_id) do nothing;
+  end if;
+
+  return v_row;
+end;
+$$;
+
+revoke all on function public.change_order_status(
+  uuid, public.service_status, text, integer, text, text[], text[]
+) from public, anon;
+grant execute on function public.change_order_status(
+  uuid, public.service_status, text, integer, text, text[], text[]
+) to authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;

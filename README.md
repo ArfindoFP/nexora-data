@@ -21,7 +21,7 @@ npx tsc --noEmit # cek tipe
 npx eslint .     # cek gaya kode
 ```
 
-Skema database dan migrasi ada di `supabase/migrations/` (`001`–`029`), dijalankan
+Skema database dan migrasi ada di `supabase/migrations/` (`001`–`038`), dijalankan
 manual lewat Supabase SQL Editor. Urutan, verifikasi, dan rollback:
 `docs/runbooks/2026-11-13-foundation-migrations.md`.
 
