@@ -1,15 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   buttonSmall,
   buttonSmallDanger,
   buttonSmallSuccess,
-  inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import { TestimonialPhotoPicker } from "@/components/admin/testimonial-photo-picker";
 import {
   Badge,
@@ -24,6 +25,7 @@ import {
   formatDateTime,
   testimonialStatusLabels,
 } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import type {
   Testimonial,
   TestimonialStatus,
@@ -32,6 +34,14 @@ import type {
 import { TestimonialCreateForm } from "./testimonial-create-form";
 
 const STATUSES = Object.keys(testimonialStatusLabels) as TestimonialStatus[];
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "Semua status" },
+  ...STATUSES.map((status) => ({
+    value: status,
+    label: testimonialStatusLabels[status],
+  })),
+];
 
 function Stars({ rating }: { rating: number }) {
   const filled = Math.min(Math.max(rating, 0), 5);
@@ -48,39 +58,32 @@ function Stars({ rating }: { rating: number }) {
 
 export function TestimonialManager({
   testimonials,
-  total,
+  stats,
+  state,
+  statusFilter,
   canManage,
   canDelete,
 }: {
   testimonials: Testimonial[];
-  total: number;
+  stats: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+  };
+  state: ListState;
+  statusFilter: "all" | TestimonialStatus;
   canManage: boolean;
   canDelete: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | TestimonialStatus
-  >("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Testimonial | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return testimonials.filter((testimonial) => {
-      if (statusFilter !== "all" && testimonial.status !== statusFilter) {
-        return false;
-      }
-      if (!term) return true;
-      return (
-        testimonial.customer_name.toLowerCase().includes(term) ||
-        testimonial.message.toLowerCase().includes(term) ||
-        (testimonial.phone ?? "").includes(term) ||
-        (testimonial.order?.ticket_number ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [testimonials, search, statusFilter]);
+  const filters = {
+    status: statusFilter === "all" ? undefined : statusFilter,
+  };
 
   async function patchTestimonial(
     testimonial: Testimonial,
@@ -150,58 +153,38 @@ export function TestimonialManager({
 
       <StatStrip
         items={[
-          { label: "Total testimoni", value: total },
-          {
-            label: "Menunggu",
-            value: testimonials.filter((item) => item.status === "menunggu")
-              .length,
-            tone: "warning",
-          },
-          {
-            label: "Disetujui",
-            value: testimonials.filter((item) => item.status === "disetujui")
-              .length,
-            tone: "success",
-          },
-          {
-            label: "Ditolak",
-            value: testimonials.filter((item) => item.status === "ditolak")
-              .length,
-            tone: "danger",
-          },
+          { label: "Total testimoni", value: stats.total },
+          { label: "Menunggu", value: stats.pending, tone: "warning" },
+          { label: "Disetujui", value: stats.approved, tone: "success" },
+          { label: "Ditolak", value: stats.rejected, tone: "danger" },
         ]}
       />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input
-          className={`${inputClass} sm:max-w-sm`}
-          placeholder="Cari nama, isi testimoni, nomor HP, tiket…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+        <ListSearch
+          path="/admin/testimoni"
+          state={state}
+          filters={filters}
+          placeholder="Cari nama, pesan, HP, atau tiket…"
         />
-        <select
-          className={`${inputClass} sm:max-w-[11rem]`}
+        <ListSelect
+          path="/admin/testimoni"
+          state={state}
+          filters={filters}
+          name="status"
+          label="Status testimoni"
           value={statusFilter}
-          onChange={(event) =>
-            setStatusFilter(event.target.value as "all" | TestimonialStatus)
-          }
-        >
-          <option value="all">Semua status</option>
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {testimonialStatusLabels[status]}
-            </option>
-          ))}
-        </select>
+          options={STATUS_OPTIONS}
+        />
       </div>
 
-      {filtered.length === 0 ? (
+      {testimonials.length === 0 ? (
         <EmptyState
           title="Tidak ada testimoni"
           description="Testimoni dari pelanggan akan muncul di sini untuk dimoderasi."
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {filtered.map((testimonial) => (
+          {testimonials.map((testimonial) => (
             <Card key={testimonial.id} className="flex flex-col">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -337,6 +320,13 @@ export function TestimonialManager({
           ))}
         </div>
       )}
+
+      <Pager
+        path="/admin/testimoni"
+        state={state}
+        total={stats.total}
+        filters={filters}
+      />
 
       {!canDelete ? (
         <p className="text-xs text-[color:var(--bjork-text-muted)]">
