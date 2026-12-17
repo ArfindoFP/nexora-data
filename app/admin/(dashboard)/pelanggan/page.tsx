@@ -1,8 +1,16 @@
-import { LoadMore } from "@/components/admin/load-more";
+import { redirect } from "next/navigation";
+
+import { Pager } from "@/components/admin/pager";
 import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/access";
 import { requireStaffPage } from "@/lib/admin/guard";
-import { parseListLimit } from "@/lib/admin/list-limit";
+import {
+  ilikeFilter,
+  listHref,
+  pageWindow,
+  parseListState,
+  rangeFor,
+} from "@/lib/admin/list-params";
 import type { Customer } from "@/lib/admin/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -15,19 +23,60 @@ export const metadata = { title: "Pelanggan" };
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ batas?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireStaffPage("customers");
-  const limit = parseListLimit((await searchParams).batas);
+  const state = parseListState(await searchParams);
   const supabase = await createSupabaseServerClient();
-  const { data, count } = await supabase
-    .from("customers")
-    .select("*", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(0, limit - 1);
 
-  const customers = (data ?? []) as Customer[];
-  const total = count ?? 0;
+  let query = supabase
+    .from("customers")
+    .select("*", { count: "exact" });
+
+  if (state.search) {
+    const term = state.search;
+    query = query.or(
+      `${ilikeFilter("full_name", term)},${ilikeFilter("phone", term)}`,
+    );
+  }
+
+  query = query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true });
+
+  const range = rangeFor(state.page, state.pageSize);
+  const [customersResult, withEmailResult, withAddressResult, withoutEmailResult] =
+    await Promise.all([
+      query.range(range.from, range.to),
+      supabase
+        .from("customers")
+        .select("id", { count: "exact", head: true })
+        .not("email", "is", null),
+      supabase
+        .from("customers")
+        .select("id", { count: "exact", head: true })
+        .not("address", "is", null),
+      supabase
+        .from("customers")
+        .select("id", { count: "exact", head: true })
+        .is("email", null),
+    ]);
+
+  const customers = (customersResult.data ?? []) as Customer[];
+  const total = customersResult.count ?? 0;
+  const win = pageWindow(state, total);
+
+  if (win.page !== state.page) {
+    redirect(listHref("/admin/pelanggan", state, {}, { page: win.page }));
+  }
+
+  const stats = {
+    total,
+    withEmail: withEmailResult.count ?? 0,
+    withAddress: withAddressResult.count ?? 0,
+    withoutEmail: withoutEmailResult.count ?? 0,
+  };
+  const clampedState = { ...state, page: win.page };
 
   return (
     <>
@@ -37,14 +86,15 @@ export default async function CustomersPage({
       />
       <CustomerManager
         customers={customers}
-        total={total}
+        stats={stats}
+        state={clampedState}
         canManage={can(session.permissions, "customers", "manage")}
         canDelete={can(session.permissions, "customers", "delete")}
       />
-      <LoadMore
-        shown={customers.length}
-        total={total}
-        href={(next) => `/admin/pelanggan?batas=${next}`}
+      <Pager
+        path="/admin/pelanggan"
+        state={clampedState}
+        total={stats.total}
       />
     </>
   );

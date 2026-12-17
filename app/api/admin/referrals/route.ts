@@ -6,8 +6,31 @@ import {
   jsonOk,
   parseBody,
 } from "@/lib/supabase/http";
+import { referralIsActive } from "@/lib/admin/referral";
+import type { Referral, ReferralOption } from "@/lib/admin/types";
 import { referralCreateSchema } from "@/lib/supabase/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export async function GET() {
+  const session = await getStaffSession();
+  if (!session) return jsonError("Tidak terautentikasi", 401);
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("referral_codes")
+    .select("id, code, is_active, starts_at, ends_at, discount_type, discount_value")
+    .order("code", { ascending: true })
+    .limit(200);
+
+  const mapped = dbErrorResponse(error);
+  if (mapped) return mapped;
+
+  const items: ReferralOption[] = ((data ?? []) as Referral[])
+    .filter((referral) => referralIsActive(referral))
+    .map((referral) => ({ id: referral.id, code: referral.code }));
+
+  return jsonOk({ items, total: items.length });
+}
 
 export async function POST(request: Request) {
   const session = await getStaffSession();

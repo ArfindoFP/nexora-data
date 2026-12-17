@@ -339,7 +339,7 @@ export function OverviewView({
 
       {data.pendingCancel > 0 ? (
         <Link
-          href="/admin/order?filter=pengajuan_batal"
+          href="/admin/order?status=pengajuan_batal"
           className={cn(
             "flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[color:var(--blk-warning)]/35 bg-[var(--blk-warning-soft)] px-4 py-3 text-[13px] text-[color:var(--blk-warning)]",
             linkRing,
