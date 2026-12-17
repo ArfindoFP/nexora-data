@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -14,6 +14,8 @@ import {
   FormError,
   inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import {
   Card,
   EmptyState,
@@ -23,6 +25,7 @@ import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
 import { emptyToNull, textValue } from "@/lib/admin/form-utils";
 import { deviceTypeLabels, formatDate } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import type {
   CustomerOption,
   Device,
@@ -31,23 +34,36 @@ import type {
 
 const DEVICE_TYPES: DeviceType[] = ["hp", "laptop", "pc", "printer"];
 
+const TYPE_OPTIONS = [
+  { value: "all", label: "Semua jenis" },
+  ...DEVICE_TYPES.map((type) => ({
+    value: type,
+    label: deviceTypeLabels[type],
+  })),
+];
+
 export function DeviceManager({
   devices,
-  total,
-  customers,
+  stats,
+  state,
+  typeFilter,
   canManage,
   canDelete,
 }: {
   devices: Device[];
-  total: number;
-  customers: CustomerOption[];
+  stats: {
+    total: number;
+    with_serial: number;
+    without_serial: number;
+    unique_customers: number;
+  };
+  state: ListState;
+  typeFilter: "all" | DeviceType;
   canManage: boolean;
   canDelete: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"all" | DeviceType>("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Device | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -55,25 +71,55 @@ export function DeviceManager({
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Device | null>(null);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customers, setCustomers] = useState<CustomerOption[]>([]);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return devices.filter((device) => {
-      const matchesType = typeFilter === "all" || device.device_type === typeFilter;
-      if (!matchesType) return false;
-      if (!term) return true;
-      return (
-        device.brand.toLowerCase().includes(term) ||
-        device.model.toLowerCase().includes(term) ||
-        (device.serial_number ?? "").toLowerCase().includes(term) ||
-        (device.customer?.full_name ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [devices, search, typeFilter]);
+  const filters = { tipe: typeFilter === "all" ? undefined : typeFilter };
+
+  useEffect(() => {
+    if (!showForm) return;
+    let active = true;
+    const term = customerSearch.trim();
+    const timer = setTimeout(
+      () => {
+        const query = `/api/admin/customers?limit=100${term ? `&search=${encodeURIComponent(term)}` : ""}`;
+        void apiRequest<{ items: CustomerOption[] }>(query).then((result) => {
+          if (!active) return;
+          if (result.ok) {
+            setCustomers(result.data.items);
+            setOptionsError(null);
+          } else {
+            setOptionsError(result.message);
+          }
+        });
+      },
+      term ? 250 : 0,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showForm, customerSearch]);
+
+  const customerChoices =
+    editing && !customers.some((customer) => customer.id === editing.customer_id)
+      ? [
+          {
+            id: editing.customer_id,
+            full_name: editing.customer?.full_name ?? "Pelanggan terpilih",
+            phone: editing.customer?.phone ?? "",
+          },
+          ...customers,
+        ]
+      : customers;
 
   function openCreate() {
     setEditing(null);
     setError(null);
+    setOptionsError(null);
+    setCustomerSearch("");
+    setCustomers([]);
     setShowForm(true);
     setFormKey((value) => value + 1);
     requestAnimationFrame(() => {
@@ -84,6 +130,9 @@ export function DeviceManager({
   function openEdit(device: Device) {
     setEditing(device);
     setError(null);
+    setOptionsError(null);
+    setCustomerSearch("");
+    setCustomers([]);
     setShowForm(true);
     setFormKey((value) => value + 1);
     requestAnimationFrame(() => {
@@ -154,45 +203,37 @@ export function DeviceManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total perangkat", value: total },
+          { label: "Total perangkat", value: stats.total },
           {
             label: "Punya serial",
-            value: devices.filter((device) => device.serial_number).length,
+            value: stats.with_serial,
             tone: "accent",
           },
-          {
-            label: "Pelanggan unik",
-            value: new Set(devices.map((device) => device.customer_id)).size,
-          },
+          { label: "Pelanggan unik", value: stats.unique_customers },
           {
             label: "Tanpa serial",
-            value: devices.filter((device) => !device.serial_number).length,
+            value: stats.without_serial,
             tone: "warning",
           },
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            className={`${inputClass} sm:max-w-xs`}
-            placeholder="Cari pelanggan, merek, model, serial…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+          <ListSearch
+            path="/admin/perangkat"
+            state={state}
+            filters={filters}
+            placeholder="Cari merek, model, serial, atau pelanggan…"
           />
-          <select
-            className={`${inputClass} sm:max-w-[10rem]`}
+          <ListSelect
+            path="/admin/perangkat"
+            state={state}
+            filters={filters}
+            name="tipe"
+            label="Jenis perangkat"
             value={typeFilter}
-            onChange={(event) =>
-              setTypeFilter(event.target.value as "all" | DeviceType)
-            }
-          >
-            <option value="all">Semua jenis</option>
-            {DEVICE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {deviceTypeLabels[type]}
-              </option>
-            ))}
-          </select>
+            options={TYPE_OPTIONS}
+          />
         </div>
         {canManage ? (
           <button type="button" onClick={openCreate} className={buttonPrimary}>
@@ -225,7 +266,22 @@ export function DeviceManager({
               onSubmit={handleSubmit}
               className="space-y-4"
             >
+              {optionsError ? (
+                <p className="text-xs text-[color:var(--blk-error)]">
+                  {optionsError}
+                </p>
+              ) : null}
               <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Cari pelanggan" hint="Ketik nama pelanggan.">
+                  <input
+                    type="search"
+                    value={customerSearch}
+                    onChange={(event) => setCustomerSearch(event.target.value)}
+                    placeholder="Nama pelanggan…"
+                    aria-label="Cari pelanggan"
+                    className={inputClass}
+                  />
+                </Field>
                 <Field label="Pelanggan">
                   <select
                     name="customer_id"
@@ -236,7 +292,7 @@ export function DeviceManager({
                     <option value="" disabled>
                       Pilih pelanggan
                     </option>
-                    {customers.map((customer) => (
+                    {customerChoices.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.full_name} · {customer.phone}
                       </option>
@@ -305,7 +361,7 @@ export function DeviceManager({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {devices.length === 0 ? (
         <EmptyState
           title="Belum ada perangkat"
           description="Tambahkan perangkat milik pelanggan agar bisa dibuatkan order servis."
@@ -325,7 +381,7 @@ export function DeviceManager({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((device) => (
+                {devices.map((device) => (
                   <tr key={device.id} className="border-t border-[color:var(--bjork-border)]">
                     <td className="px-4 py-3">
                       <p className="font-medium text-[color:var(--bjork-text)]">
@@ -381,6 +437,13 @@ export function DeviceManager({
           </div>
         </Card>
       )}
+
+      <Pager
+        path="/admin/perangkat"
+        state={state}
+        total={stats.total}
+        filters={filters}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
