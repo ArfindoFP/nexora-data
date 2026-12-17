@@ -1,7 +1,10 @@
 import { revalidateTag } from "next/cache";
 
 import { logAudit } from "@/lib/admin/audit";
-import { deleteUnusedGalleryImage } from "@/lib/admin/site-content-storage";
+import {
+  changedImageUrls,
+  deleteUnusedGalleryImage,
+} from "@/lib/admin/site-content-storage";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import {
   dbErrorResponse,
@@ -32,6 +35,16 @@ export async function PATCH(request: Request, context: Context) {
   }
 
   const supabase = await createSupabaseServerClient();
+  const { data: existing, error: existingError } = await supabase
+    .from("service_offerings")
+    .select("id, image_url")
+    .eq("id", parsedId.data)
+    .maybeSingle<{ id: string; image_url: string | null }>();
+
+  const mappedExisting = dbErrorResponse(existingError);
+  if (mappedExisting) return mappedExisting;
+  if (!existing) return jsonError("Layanan tidak ditemukan", 404);
+
   const { data, error } = await supabase
     .from("service_offerings")
     .update(body.data)
@@ -42,6 +55,13 @@ export async function PATCH(request: Request, context: Context) {
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
   if (!data) return jsonError("Layanan tidak ditemukan", 404);
+
+  for (const oldUrl of changedImageUrls(
+    { image_url: existing.image_url },
+    { image_url: body.data.image_url },
+  )) {
+    await deleteUnusedGalleryImage(oldUrl);
+  }
 
   await logAudit({
     action: "content.service.update",

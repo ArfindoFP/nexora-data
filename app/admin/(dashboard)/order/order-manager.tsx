@@ -17,7 +17,6 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import { ListSearch, ListSelect } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
 import {
   Badge,
   Card,
@@ -704,13 +703,6 @@ export function OrderManager({
           </div>
         </Card>
       )}
-
-      <Pager
-        path="/admin/order"
-        state={state}
-        total={stats.total}
-        filters={filters}
-      />
 
       <ConfirmDialog
         open={pendingDelete !== null}

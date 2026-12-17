@@ -28,7 +28,11 @@ export function ListSearch({
   const hidden = [...new URLSearchParams(query).entries()];
 
   return (
-    <form method="get" action={path} className="flex flex-wrap items-center gap-2">
+    <form
+      method="get"
+      action={path}
+      className="flex min-w-0 flex-1 items-center gap-2"
+    >
       {hidden.map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
@@ -40,15 +44,15 @@ export function ListSearch({
         maxLength={120}
         placeholder={placeholder}
         aria-label={placeholder}
-        className={`${inputClass} sm:max-w-xs`}
+        className={`${inputClass} min-w-0 flex-1`}
       />
-      <button type="submit" className={buttonSmall}>
+      <button type="submit" className={`${buttonSmall} shrink-0`}>
         Cari
       </button>
       {state.search ? (
         <Link
           href={listHref(path, state, filters, { page: 1, search: "" })}
-          className={buttonSmall}
+          className={`${buttonSmall} shrink-0`}
         >
           Reset
         </Link>

@@ -17,7 +17,6 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import { ListSearch, ListSelect } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
 import {
   Card,
   EmptyState,
@@ -421,13 +420,6 @@ export function InvoiceManager({
           </div>
         </Card>
       )}
-
-      <Pager
-        path="/admin/invoice"
-        state={state}
-        total={stats.total}
-        filters={filters}
-      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
