@@ -1,3 +1,4 @@
+import { ilikeFilter } from "@/lib/admin/list-params";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody, parseQuery } from "@/lib/supabase/http";
 import { customerCreateSchema, customersQuerySchema } from "@/lib/supabase/schemas";
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
     .range(offset, offset + limit - 1);
 
   if (search) {
-    builder = builder.ilike("full_name", `%${search}%`);
+    builder = builder.or(
+      `${ilikeFilter("full_name", search)},${ilikeFilter("phone", search)}`,
+    );
   }
 
   const { data, error, count } = await builder;
