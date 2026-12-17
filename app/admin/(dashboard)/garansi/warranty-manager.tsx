@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -14,6 +14,8 @@ import {
   FormError,
   inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import {
   Badge,
   Card,
@@ -33,9 +35,16 @@ import {
   isWarrantyActive,
   toJakartaInput,
 } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import type { OrderOption, Warranty } from "@/lib/admin/types";
 
 type WarrantyFilter = "all" | "active" | "expired";
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "Semua" },
+  { value: "active", label: "Masih aktif" },
+  { value: "expired", label: "Kedaluwarsa" },
+];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -47,21 +56,26 @@ function daysRemaining(expiresAt: string): number {
 
 export function WarrantyManager({
   warranties,
-  total,
-  availableOrders,
+  stats,
+  state,
+  statusFilter,
   canManage,
   canDelete,
 }: {
   warranties: Warranty[];
-  total: number;
-  availableOrders: OrderOption[];
+  stats: {
+    total: number;
+    active: number;
+    expired: number;
+    without_warranty: number;
+  };
+  state: ListState;
+  statusFilter: WarrantyFilter;
   canManage: boolean;
   canDelete: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<WarrantyFilter>("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Warranty | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -69,27 +83,48 @@ export function WarrantyManager({
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Warranty | null>(null);
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderOptions, setOrderOptions] = useState<OrderOption[]>([]);
+  const [optionsLoaded, setOptionsLoaded] = useState(false);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return warranties.filter((warranty) => {
-      const active = isWarrantyActive(warranty.expires_at);
-      if (filter === "active" && !active) return false;
-      if (filter === "expired" && active) return false;
-      if (!term) return true;
-      return (
-        (warranty.order?.ticket_number ?? "").toLowerCase().includes(term) ||
-        (warranty.order?.customer?.full_name ?? "")
-          .toLowerCase()
-          .includes(term) ||
-        (warranty.terms ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [warranties, search, filter]);
+  const filters = {
+    status: statusFilter === "all" ? undefined : statusFilter,
+  };
+
+  useEffect(() => {
+    if (!showForm || editing) return;
+    let active = true;
+    const term = orderSearch.trim();
+    const timer = setTimeout(
+      () => {
+        const query = `/api/admin/warranties/candidates?limit=50${term ? `&search=${encodeURIComponent(term)}` : ""}`;
+        void apiRequest<{ items: OrderOption[] }>(query).then((result) => {
+          if (!active) return;
+          if (result.ok) {
+            setOrderOptions(result.data.items);
+            setOptionsError(null);
+            setOptionsLoaded(true);
+          } else {
+            setOptionsError(result.message);
+          }
+        });
+      },
+      term ? 250 : 0,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showForm, editing, orderSearch]);
 
   function openCreate() {
     setEditing(null);
     setError(null);
+    setOptionsError(null);
+    setOptionsLoaded(false);
+    setOrderSearch("");
+    setOrderOptions([]);
     setFormKey((value) => value + 1);
     setShowForm(true);
     requestAnimationFrame(() => {
@@ -173,66 +208,40 @@ export function WarrantyManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total garansi", value: total },
-          {
-            label: "Masih aktif",
-            value: warranties.filter((warranty) =>
-              isWarrantyActive(warranty.expires_at),
-            ).length,
-            tone: "success",
-          },
-          {
-            label: "Kedaluwarsa",
-            value: warranties.filter(
-              (warranty) => !isWarrantyActive(warranty.expires_at),
-            ).length,
-            tone: "danger",
-          },
+          { label: "Total garansi", value: stats.total },
+          { label: "Masih aktif", value: stats.active, tone: "success" },
+          { label: "Kedaluwarsa", value: stats.expired, tone: "danger" },
           {
             label: "Order belum bergaransi",
-            value: availableOrders.length,
+            value: stats.without_warranty,
             hint: "Siap dibuatkan garansi",
           },
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            className={`${inputClass} sm:max-w-xs`}
-            placeholder="Cari tiket, pelanggan, ketentuan…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+          <ListSearch
+            path="/admin/garansi"
+            state={state}
+            filters={filters}
+            placeholder="Cari tiket, pelanggan, atau ketentuan…"
           />
-          <select
-            className={`${inputClass} sm:max-w-[10rem]`}
-            value={filter}
-            onChange={(event) =>
-              setFilter(event.target.value as WarrantyFilter)
-            }
-          >
-            <option value="all">Semua</option>
-            <option value="active">Masih aktif</option>
-            <option value="expired">Kedaluwarsa</option>
-          </select>
+          <ListSelect
+            path="/admin/garansi"
+            state={state}
+            filters={filters}
+            name="status"
+            label="Status garansi"
+            value={statusFilter}
+            options={STATUS_OPTIONS}
+          />
         </div>
         {canManage ? (
-          <button
-            type="button"
-            onClick={openCreate}
-            className={buttonPrimary}
-            disabled={availableOrders.length === 0}
-          >
+          <button type="button" onClick={openCreate} className={buttonPrimary}>
             Tambah garansi
           </button>
         ) : null}
       </div>
-
-      {availableOrders.length === 0 ? (
-        <p className="rounded-lg border border-[var(--blk-warning)]/30 bg-[var(--blk-warning-soft)] px-3 py-2 text-xs text-[color:var(--blk-warning)]">
-          Semua order sudah punya garansi. Satu order hanya boleh punya satu
-          catatan garansi.
-        </p>
-      ) : null}
 
       {showForm && canManage ? (
         <div id="warranty-form">
@@ -263,6 +272,11 @@ export function WarrantyManager({
               onSubmit={handleSubmit}
               className="space-y-4"
             >
+              {optionsError ? (
+                <p className="text-xs text-[color:var(--blk-error)]">
+                  {optionsError}
+                </p>
+              ) : null}
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {editing ? (
                   <Field label="Order">
@@ -274,26 +288,40 @@ export function WarrantyManager({
                     />
                   </Field>
                 ) : (
-                  <Field label="Order servis">
-                    <select
-                      name="order_id"
-                      className={inputClass}
-                      required
-                      defaultValue=""
-                    >
-                      <option value="" disabled>
-                        Pilih order
-                      </option>
-                      {availableOrders.map((order) => (
-                        <option key={order.id} value={order.id}>
-                          {order.ticket_number}
-                          {order.customer?.full_name
-                            ? ` · ${order.customer.full_name}`
-                            : ""}
+                  <>
+                    <Field label="Cari order" hint="Ketik nomor tiket atau nama pelanggan.">
+                      <input
+                        type="search"
+                        value={orderSearch}
+                        onChange={(event) => setOrderSearch(event.target.value)}
+                        placeholder="Tiket atau nama pelanggan…"
+                        aria-label="Cari order"
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field label="Order servis">
+                      <select
+                        name="order_id"
+                        className={inputClass}
+                        required
+                        defaultValue=""
+                      >
+                        <option value="" disabled>
+                          {optionsLoaded && orderOptions.length === 0
+                            ? "Tidak ada order tanpa garansi yang cocok"
+                            : "Pilih order"}
                         </option>
-                      ))}
-                    </select>
-                  </Field>
+                        {orderOptions.map((order) => (
+                          <option key={order.id} value={order.id}>
+                            {order.ticket_number}
+                            {order.customer?.full_name
+                              ? ` · ${order.customer.full_name}`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </>
                 )}
 
                 <Field label="Durasi (hari)">
@@ -350,7 +378,7 @@ export function WarrantyManager({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {warranties.length === 0 ? (
         <EmptyState
           title="Belum ada garansi"
           description="Tambahkan garansi untuk order servis yang sudah selesai dikerjakan."
@@ -372,7 +400,7 @@ export function WarrantyManager({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((warranty) => {
+                {warranties.map((warranty) => {
                   const active = isWarrantyActive(warranty.expires_at);
                   const remaining = daysRemaining(warranty.expires_at);
                   return (
@@ -436,6 +464,13 @@ export function WarrantyManager({
           </div>
         </Card>
       )}
+
+      <Pager
+        path="/admin/garansi"
+        state={state}
+        total={stats.total}
+        filters={filters}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
