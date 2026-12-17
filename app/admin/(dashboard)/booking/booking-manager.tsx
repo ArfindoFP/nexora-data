@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { buttonSmall, inputClass } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import { useToast } from "@/components/admin/toast";
 import { Badge, Card, EmptyState, StatStrip } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
@@ -12,6 +14,7 @@ import {
   fromJakartaInput,
   toJakartaInput,
 } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import { BOOKING_FLOW, isBookingConvertible } from "@/lib/admin/status-flow";
 import type {
   Booking,
@@ -47,12 +50,12 @@ const DEVICE_LABELS: Record<DeviceType, string> = {
   printer: "Printer",
 };
 
-const FILTERS: Array<{ value: BookingStatus | "semua"; label: string }> = [
+const STATUS_OPTIONS = [
   { value: "semua", label: "Semua" },
-  { value: "baru", label: "Baru" },
-  { value: "dikonfirmasi", label: "Dikonfirmasi" },
-  { value: "dijadwalkan", label: "Dijadwalkan" },
-  { value: "dibatalkan", label: "Dibatalkan" },
+  ...(Object.keys(STATUS_LABELS) as BookingStatus[]).map((status) => ({
+    value: status,
+    label: STATUS_LABELS[status],
+  })),
 ];
 
 /** Nilai awal input jadwal: satu jam dari sekarang, waktu Jakarta. */
@@ -62,19 +65,21 @@ function defaultScheduleInput() {
 
 export function BookingManager({
   bookings,
-  total,
+  stats,
+  state,
+  status,
   canManage,
   canConvert,
 }: {
   bookings: Booking[];
-  total: number;
+  stats: { total: number; baru: number; scheduled: number; cancelled: number };
+  state: ListState;
+  status: BookingStatus | "semua";
   canManage: boolean;
   canConvert: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [filter, setFilter] = useState<BookingStatus | "semua">("semua");
-  const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scheduleFor, setScheduleFor] = useState<{
@@ -82,21 +87,7 @@ export function BookingManager({
     value: string;
   } | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return bookings.filter((booking) => {
-      if (filter !== "semua" && booking.status !== filter) return false;
-      if (!term) return true;
-      return (
-        booking.reference.toLowerCase().includes(term) ||
-        booking.full_name.toLowerCase().includes(term) ||
-        booking.phone.includes(term)
-      );
-    });
-  }, [bookings, filter, search]);
-
-  const count = (status: BookingStatus) =>
-    bookings.filter((booking) => booking.status === status).length;
+  const filters = { status: status === "semua" ? undefined : status };
 
   async function patchBooking(
     booking: Booking,
@@ -187,45 +178,29 @@ export function BookingManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total booking", value: total },
-          { label: "Baru", value: count("baru"), tone: "accent" },
-          {
-            label: "Dijadwalkan",
-            value: count("dikonfirmasi") + count("dijadwalkan"),
-            tone: "success",
-          },
-          {
-            label: "Dibatalkan",
-            value: count("dibatalkan"),
-            tone: "warning",
-          },
+          { label: "Total booking", value: stats.total },
+          { label: "Baru", value: stats.baru, tone: "accent" },
+          { label: "Dijadwalkan", value: stats.scheduled, tone: "success" },
+          { label: "Dibatalkan", value: stats.cancelled, tone: "warning" },
         ]}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <input
-          className={`${inputClass} sm:max-w-sm`}
-          placeholder="Cari referensi, nama, atau nomor HP…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+        <ListSearch
+          path="/admin/booking"
+          state={state}
+          filters={filters}
+          placeholder="Cari referensi, nama, atau HP…"
         />
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={filter === item.value}
-              onClick={() => setFilter(item.value)}
-              className={
-                filter === item.value
-                  ? "rounded-full border border-[color:var(--bjork-accent)]/60 bg-[var(--blk-accent-fill)]/15 px-3 py-1 text-[11px] font-semibold text-[color:var(--blk-accent-ink)]"
-                  : "rounded-full border border-[color:var(--bjork-border)] px-3 py-1 text-[11px] font-semibold text-[color:var(--bjork-text-muted)]"
-              }
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <ListSelect
+          path="/admin/booking"
+          state={state}
+          filters={filters}
+          name="status"
+          label="Status booking"
+          value={status}
+          options={STATUS_OPTIONS}
+        />
       </div>
 
       {error ? (
@@ -237,7 +212,7 @@ export function BookingManager({
         </p>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {bookings.length === 0 ? (
         <Card>
           <EmptyState
             title="Belum ada booking"
@@ -261,7 +236,7 @@ export function BookingManager({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((booking) => (
+                {bookings.map((booking) => (
                   <tr
                     key={booking.id}
                     className="border-t border-[color:var(--bjork-border)] align-top"
@@ -430,6 +405,13 @@ export function BookingManager({
           </div>
         </Card>
       )}
+
+      <Pager
+        path="/admin/booking"
+        state={state}
+        total={stats.total}
+        filters={filters}
+      />
     </div>
   );
 }
