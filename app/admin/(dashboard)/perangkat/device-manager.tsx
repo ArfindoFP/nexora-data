@@ -15,7 +15,6 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import { ListSearch, ListSelect } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
 import {
   Card,
   EmptyState,
@@ -437,13 +436,6 @@ export function DeviceManager({
           </div>
         </Card>
       )}
-
-      <Pager
-        path="/admin/perangkat"
-        state={state}
-        total={stats.total}
-        filters={filters}
-      />
 
       <ConfirmDialog
         open={pendingDelete !== null}

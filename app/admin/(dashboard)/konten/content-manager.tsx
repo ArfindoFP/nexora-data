@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -18,6 +18,10 @@ import { useToast } from "@/components/admin/toast";
 import { Badge, Card, EmptyState } from "@/components/admin/ui";
 import { validateAttachment } from "@/lib/admin/attachments";
 import { apiRequest } from "@/lib/admin/client-api";
+import {
+  rollbackAdminImage,
+  uploadAdminImage,
+} from "@/lib/admin/client-upload";
 import { cn } from "@/lib/cn";
 import { staticHero } from "@/lib/site-content";
 import type {
@@ -28,62 +32,46 @@ import type {
 
 type Tab = "hero" | "layanan" | "galeri";
 
-type UploadResult = { url: string } | { error: string };
-
-async function uploadImage(file: File): Promise<UploadResult> {
-  const invalid = validateAttachment(file);
-  if (invalid) return { error: invalid };
-
-  const body = new FormData();
-  body.append("file", file);
-
-  try {
-    const response = await fetch("/api/admin/content/upload", {
-      method: "POST",
-      body,
-    });
-    const payload = (await response.json().catch(() => null)) as
-      | { data?: { url?: string }; error?: { message?: string } }
-      | null;
-
-    if (!response.ok || !payload?.data?.url) {
-      return { error: payload?.error?.message ?? "Gagal mengunggah foto." };
-    }
-
-    return { url: payload.data.url };
-  } catch {
-    return { error: "Gagal menghubungi server. Coba lagi." };
-  }
-}
-
-/** Tombol unggah + pratinjau kecil. Alt diisi terpisah oleh form pemiliknya. */
+/** Pilih foto lokal dulu; unggah baru terjadi saat form pemilik disimpan. */
 function ImagePicker({
   label,
   url,
-  onChange,
+  pendingFile,
+  onPick,
   disabled,
 }: {
   label: string;
   url: string;
-  onChange: (url: string) => void;
+  pendingFile: File | null;
+  onPick: (file: File | null) => void;
   disabled: boolean;
 }) {
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const previewUrl = useMemo(
+    () => (pendingFile ? URL.createObjectURL(pendingFile) : null),
+    [pendingFile],
+  );
 
-  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
 
-    setBusy(true);
+    const invalid = validateAttachment(file);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     setError(null);
-    const result = await uploadImage(file);
-    setBusy(false);
-
-    if ("error" in result) setError(result.error);
-    else onChange(result.url);
+    onPick(file);
   }
+
+  const shownUrl = previewUrl ?? url;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -91,10 +79,10 @@ function ImagePicker({
         {label}
       </span>
       <div className="flex items-center gap-2">
-        {url ? (
+        {shownUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- pratinjau admin, bukan gambar halaman publik
           <img
-            src={url}
+            src={shownUrl}
             alt=""
             className="size-14 rounded-md border border-[color:var(--bjork-border)] object-cover"
           />
@@ -107,19 +95,34 @@ function ImagePicker({
           className={cn(
             buttonSmall,
             "cursor-pointer",
-            (busy || disabled) && "pointer-events-none opacity-50",
+            disabled && "pointer-events-none opacity-50",
           )}
         >
-          {busy ? "Mengunggah…" : url ? "Ganti" : "Unggah"}
+          {pendingFile ? "Ganti pilihan" : url ? "Ganti" : "Pilih foto"}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={handleFile}
-            disabled={busy || disabled}
+            disabled={disabled}
             className="sr-only"
           />
         </label>
+        {pendingFile ? (
+          <button
+            type="button"
+            className={buttonSmall}
+            onClick={() => onPick(null)}
+            disabled={disabled}
+          >
+            Batalkan
+          </button>
+        ) : null}
       </div>
+      {pendingFile ? (
+        <p className="text-xs text-[color:var(--bjork-text-muted)]">
+          Pratinjau belum diunggah — klik Simpan untuk mengunggah.
+        </p>
+      ) : null}
       <FormError message={error} />
     </div>
   );
@@ -148,6 +151,7 @@ type HeroDraft = {
   badge3: string;
   imageUrl: string;
   imageAlt: string;
+  pendingImage: File | null;
 };
 
 function makeHeroDraft(row: SiteHeroRow | null): HeroDraft {
@@ -160,6 +164,7 @@ function makeHeroDraft(row: SiteHeroRow | null): HeroDraft {
     badge3: row?.badge_3 ?? staticHero.badges[2] ?? "",
     imageUrl: row?.image_url ?? staticHero.imageUrl,
     imageAlt: row?.image_alt ?? staticHero.imageAlt,
+    pendingImage: null,
   };
 }
 
@@ -185,7 +190,7 @@ function HeroPanel({
     draft.eyebrow.trim() &&
       draft.title.trim() &&
       draft.subtitle.trim() &&
-      draft.imageUrl &&
+      (draft.imageUrl || draft.pendingImage) &&
       draft.imageAlt.trim(),
   );
 
@@ -193,6 +198,22 @@ function HeroPanel({
     setBusy(true);
     setError(null);
     setSaved(false);
+
+    let imageUrl = draft.imageUrl;
+    let uploadedUrl: string | null = null;
+    if (draft.pendingImage) {
+      const upload = await uploadAdminImage(
+        "/api/admin/content/upload",
+        draft.pendingImage,
+      );
+      if (!upload.ok) {
+        setBusy(false);
+        setError(upload.message);
+        return;
+      }
+      imageUrl = upload.url;
+      uploadedUrl = upload.url;
+    }
 
     const result = await apiRequest<SiteHeroRow>("/api/admin/content/hero", {
       method: "PATCH",
@@ -203,18 +224,23 @@ function HeroPanel({
         badge_1: optionalText(draft.badge1),
         badge_2: optionalText(draft.badge2),
         badge_3: optionalText(draft.badge3),
-        image_url: draft.imageUrl,
+        image_url: imageUrl,
         image_alt: draft.imageAlt.trim(),
       }),
     });
 
-    setBusy(false);
     if (!result.ok) {
+      if (uploadedUrl) {
+        await rollbackAdminImage("/api/admin/content/upload", uploadedUrl);
+      }
+      setBusy(false);
       setError(result.message);
       return;
     }
 
+    setBusy(false);
     setSaved(true);
+    setDraft(makeHeroDraft(result.data));
     router.refresh();
   }
 
@@ -295,7 +321,8 @@ function HeroPanel({
           <ImagePicker
             label="Foto hero"
             url={draft.imageUrl}
-            onChange={(url) => set("imageUrl", url)}
+            pendingFile={draft.pendingImage}
+            onPick={(file) => set("pendingImage", file)}
             disabled={!canManage || busy}
           />
         </div>
@@ -318,7 +345,11 @@ function HeroPanel({
             onClick={save}
             disabled={busy || !complete}
           >
-            {busy ? "Menyimpan…" : "Simpan hero"}
+            {busy
+              ? "Menyimpan…"
+              : draft.pendingImage
+                ? "Unggah & Simpan"
+                : "Simpan hero"}
           </button>
         </FormActions>
       ) : null}
@@ -349,6 +380,7 @@ type ServiceDraft = {
   hrefTouched: boolean;
   imageUrl: string;
   imageAlt: string;
+  pendingImage: File | null;
   sortOrder: string;
   isActive: boolean;
 };
@@ -366,6 +398,7 @@ function makeServiceDraft(row: ServiceOfferingRow): ServiceDraft {
     hrefTouched: false,
     imageUrl: row.image_url ?? "",
     imageAlt: row.image_alt ?? "",
+    pendingImage: null,
     sortOrder: String(row.sort_order ?? 0),
     isActive: row.is_active,
   };
@@ -384,6 +417,7 @@ function blankServiceDraft(): ServiceDraft {
     hrefTouched: false,
     imageUrl: "",
     imageAlt: "",
+    pendingImage: null,
     sortOrder: "0",
     isActive: true,
   };
@@ -391,11 +425,12 @@ function blankServiceDraft(): ServiceDraft {
 
 function serviceComplete(draft: ServiceDraft): boolean {
   if (!draft.slug.trim() || !draft.title.trim()) return false;
+  const hasImage = Boolean(draft.imageUrl || draft.pendingImage);
   if (draft.kind === "detail") {
-    return Boolean(draft.imageUrl && draft.imageAlt.trim());
+    return Boolean(hasImage && draft.imageAlt.trim());
   }
   if (!draft.href.trim()) return false;
-  return draft.imageUrl === "" || Boolean(draft.imageAlt.trim());
+  return !hasImage || Boolean(draft.imageAlt.trim());
 }
 
 function servicePayload(draft: ServiceDraft) {
@@ -440,7 +475,26 @@ function ServicesPanel({
     setBusyKey(draft.key);
     setError(null);
 
-    const body = JSON.stringify(servicePayload(draft));
+    let imageUrl = draft.imageUrl;
+    let uploadedUrl: string | null = null;
+    if (draft.pendingImage) {
+      const upload = await uploadAdminImage(
+        "/api/admin/content/upload",
+        draft.pendingImage,
+      );
+      if (!upload.ok) {
+        setBusyKey(null);
+        setError(upload.message);
+        return;
+      }
+      imageUrl = upload.url;
+      uploadedUrl = upload.url;
+    }
+
+    const body = JSON.stringify({
+      ...servicePayload(draft),
+      image_url: optionalText(imageUrl),
+    });
     const result = draft.id
       ? await apiRequest<ServiceOfferingRow>(
           `/api/admin/content/services/${draft.id}`,
@@ -451,12 +505,16 @@ function ServicesPanel({
           body,
         });
 
-    setBusyKey(null);
     if (!result.ok) {
+      if (uploadedUrl) {
+        await rollbackAdminImage("/api/admin/content/upload", uploadedUrl);
+      }
+      setBusyKey(null);
       setError(result.message);
       return;
     }
 
+    setBusyKey(null);
     setDrafts((prev) =>
       prev.map((item) =>
         item.key === draft.key ? makeServiceDraft(result.data) : item,
@@ -680,7 +738,8 @@ function ServiceRow({
           <ImagePicker
             label="Foto (wajib untuk layanan utama)"
             url={draft.imageUrl}
-            onChange={(url) => onChange({ imageUrl: url })}
+            pendingFile={draft.pendingImage}
+            onPick={(file) => onChange({ pendingImage: file })}
             disabled={disabled}
           />
         </div>
@@ -702,7 +761,11 @@ function ServiceRow({
           onClick={onSave}
           disabled={disabled || !serviceComplete(draft)}
         >
-          {disabled ? "Memproses…" : "Simpan"}
+          {disabled
+            ? "Memproses…"
+            : draft.pendingImage
+              ? "Unggah & Simpan"
+              : "Simpan"}
         </button>
         {canDelete ? (
           <button
@@ -734,8 +797,10 @@ type GalleryDraft = {
   duration: string;
   beforeUrl: string;
   beforeAlt: string;
+  pendingBefore: File | null;
   afterUrl: string;
   afterAlt: string;
+  pendingAfter: File | null;
   sortOrder: string;
   isActive: boolean;
 };
@@ -759,8 +824,10 @@ function makeGalleryDraft(row: GalleryItemRow): GalleryDraft {
     duration: row.duration,
     beforeUrl: row.before_url,
     beforeAlt: row.before_alt,
+    pendingBefore: null,
     afterUrl: row.after_url,
     afterAlt: row.after_alt,
+    pendingAfter: null,
     sortOrder: String(row.sort_order ?? 0),
     isActive: row.is_active,
   };
@@ -778,8 +845,10 @@ function blankGalleryDraft(): GalleryDraft {
     duration: "",
     beforeUrl: "",
     beforeAlt: "",
+    pendingBefore: null,
     afterUrl: "",
     afterAlt: "",
+    pendingAfter: null,
     sortOrder: "0",
     isActive: true,
   };
@@ -792,9 +861,9 @@ function galleryComplete(draft: GalleryDraft): boolean {
       draft.complaint.trim() &&
       draft.solution.trim() &&
       draft.duration.trim() &&
-      draft.beforeUrl &&
+      (draft.beforeUrl || draft.pendingBefore) &&
       draft.beforeAlt.trim() &&
-      draft.afterUrl &&
+      (draft.afterUrl || draft.pendingAfter) &&
       draft.afterAlt.trim(),
   );
 }
@@ -844,7 +913,46 @@ function GalleryPanel({
     setBusyKey(draft.key);
     setError(null);
 
-    const body = JSON.stringify(galleryPayload(draft));
+    let beforeUrl = draft.beforeUrl;
+    let afterUrl = draft.afterUrl;
+    const uploadedUrls: string[] = [];
+
+    if (draft.pendingBefore) {
+      const upload = await uploadAdminImage(
+        "/api/admin/content/upload",
+        draft.pendingBefore,
+      );
+      if (!upload.ok) {
+        setBusyKey(null);
+        setError(upload.message);
+        return;
+      }
+      beforeUrl = upload.url;
+      uploadedUrls.push(upload.url);
+    }
+
+    if (draft.pendingAfter) {
+      const upload = await uploadAdminImage(
+        "/api/admin/content/upload",
+        draft.pendingAfter,
+      );
+      if (!upload.ok) {
+        for (const url of uploadedUrls) {
+          await rollbackAdminImage("/api/admin/content/upload", url);
+        }
+        setBusyKey(null);
+        setError(upload.message);
+        return;
+      }
+      afterUrl = upload.url;
+      uploadedUrls.push(upload.url);
+    }
+
+    const body = JSON.stringify({
+      ...galleryPayload(draft),
+      before_url: beforeUrl,
+      after_url: afterUrl,
+    });
     const result = draft.id
       ? await apiRequest<GalleryItemRow>(
           `/api/admin/content/gallery/${draft.id}`,
@@ -855,12 +963,16 @@ function GalleryPanel({
           body,
         });
 
-    setBusyKey(null);
     if (!result.ok) {
+      for (const url of uploadedUrls) {
+        await rollbackAdminImage("/api/admin/content/upload", url);
+      }
+      setBusyKey(null);
       setError(result.message);
       return;
     }
 
+    setBusyKey(null);
     setDrafts((prev) =>
       prev.map((item) =>
         item.key === draft.key ? makeGalleryDraft(result.data) : item,
@@ -1052,7 +1164,8 @@ function GalleryRow({
         <ImagePicker
           label="Foto sebelum"
           url={draft.beforeUrl}
-          onChange={(url) => onChange({ beforeUrl: url })}
+          pendingFile={draft.pendingBefore}
+          onPick={(file) => onChange({ pendingBefore: file })}
           disabled={disabled}
         />
         <Field label="Teks alt foto sebelum">
@@ -1067,7 +1180,8 @@ function GalleryRow({
         <ImagePicker
           label="Foto sesudah"
           url={draft.afterUrl}
-          onChange={(url) => onChange({ afterUrl: url })}
+          pendingFile={draft.pendingAfter}
+          onPick={(file) => onChange({ pendingAfter: file })}
           disabled={disabled}
         />
         <Field label="Teks alt foto sesudah">
@@ -1108,7 +1222,11 @@ function GalleryRow({
           onClick={onSave}
           disabled={disabled || !galleryComplete(draft)}
         >
-          {disabled ? "Memproses…" : "Simpan"}
+          {disabled
+            ? "Memproses…"
+            : draft.pendingBefore || draft.pendingAfter
+              ? "Unggah & Simpan"
+              : "Simpan"}
         </button>
         {canDelete ? (
           <button

@@ -1,3 +1,4 @@
+import { ATTACHMENT_BUCKET } from "@/lib/admin/attachments";
 import { logAudit } from "@/lib/admin/audit";
 import {
   canAccessOrder,
@@ -8,6 +9,7 @@ import { referralIsActive } from "@/lib/admin/referral";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
 import { orderUpdateSchema, uuidParamSchema } from "@/lib/supabase/schemas";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const ORDER_SELECT =
@@ -124,6 +126,19 @@ export async function DELETE(_request: Request, context: Context) {
   if (!parsedId.success) return jsonError("ID tidak valid", 422);
 
   const supabase = await createSupabaseServerClient();
+  const admin = createSupabaseAdminClient();
+  const { data: attachments, error: attachmentsError } = await admin
+    .from("service_attachments")
+    .select("storage_path")
+    .eq("order_id", parsedId.data);
+
+  if (attachmentsError) {
+    console.error("ambil lampiran order gagal:", attachmentsError);
+  }
+  const storagePaths = (attachments ?? [])
+    .map((row) => row.storage_path)
+    .filter((path): path is string => Boolean(path));
+
   const { data, error } = await supabase
     .from("service_orders")
     .delete()
@@ -134,6 +149,13 @@ export async function DELETE(_request: Request, context: Context) {
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
   if (!data) return jsonError("Order servis tidak ditemukan", 404);
+
+  if (storagePaths.length > 0) {
+    const { error: removeError } = await admin.storage
+      .from(ATTACHMENT_BUCKET)
+      .remove(storagePaths);
+    if (removeError) console.error("bersihkan foto order gagal:", removeError);
+  }
 
   await logAudit({
     action: "order.delete",

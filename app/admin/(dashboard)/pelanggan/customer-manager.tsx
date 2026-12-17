@@ -15,7 +15,6 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import { ListSearch } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
 import { Card, EmptyState, StatStrip } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
@@ -302,12 +301,6 @@ export function CustomerManager({
           </div>
         </Card>
       )}
-
-      <Pager
-        path="/admin/pelanggan"
-        state={state}
-        total={stats.total}
-      />
 
       {!canDelete ? (
         <p className="text-xs text-[color:var(--bjork-text-muted)]">
