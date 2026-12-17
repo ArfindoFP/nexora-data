@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -14,27 +14,36 @@ import {
   FormError,
   inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import { Card, EmptyState, StatStrip } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
 import { emptyToNull, textValue } from "@/lib/admin/form-utils";
 import { formatDate } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import type { Customer } from "@/lib/admin/types";
 
 export function CustomerManager({
   customers,
-  total,
+  stats,
+  state,
   canManage,
   canDelete,
 }: {
   customers: Customer[];
-  total: number;
+  stats: {
+    total: number;
+    withEmail: number;
+    withAddress: number;
+    withoutEmail: number;
+  };
+  state: ListState;
   canManage: boolean;
   canDelete: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -42,16 +51,6 @@ export function CustomerManager({
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Customer | null>(null);
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return customers;
-    return customers.filter(
-      (customer) =>
-        customer.full_name.toLowerCase().includes(term) ||
-        customer.phone.includes(term),
-    );
-  }, [customers, search]);
 
   function openCreate() {
     setEditing(null);
@@ -133,29 +132,21 @@ export function CustomerManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total pelanggan", value: total },
-          {
-            label: "Ada email",
-            value: customers.filter((customer) => customer.email).length,
-            tone: "accent",
-          },
-          {
-            label: "Ada alamat",
-            value: customers.filter((customer) => customer.address).length,
-          },
+          { label: "Total pelanggan", value: stats.total },
+          { label: "Ada email", value: stats.withEmail, tone: "accent" },
+          { label: "Ada alamat", value: stats.withAddress },
           {
             label: "Tanpa email",
-            value: customers.filter((customer) => !customer.email).length,
+            value: stats.withoutEmail,
             tone: "warning",
           },
         ]}
       />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <input
-          className={`${inputClass} sm:max-w-sm`}
+        <ListSearch
+          path="/admin/pelanggan"
+          state={state}
           placeholder="Cari nama atau nomor HP…"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
         />
         {canManage ? (
           <button type="button" onClick={openCreate} className={buttonPrimary}>
@@ -245,7 +236,7 @@ export function CustomerManager({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {customers.length === 0 ? (
         <EmptyState
           title="Belum ada pelanggan"
           description="Tambahkan pelanggan sebelum membuat perangkat atau order servis."
@@ -264,7 +255,7 @@ export function CustomerManager({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((customer) => (
+                {customers.map((customer) => (
                   <tr key={customer.id} className="border-t border-[color:var(--bjork-border)]">
                     <td className="px-4 py-3">
                       <p className="font-medium text-[color:var(--bjork-text)]">{customer.full_name}</p>
@@ -311,6 +302,12 @@ export function CustomerManager({
           </div>
         </Card>
       )}
+
+      <Pager
+        path="/admin/pelanggan"
+        state={state}
+        total={stats.total}
+      />
 
       {!canDelete ? (
         <p className="text-xs text-[color:var(--bjork-text-muted)]">
