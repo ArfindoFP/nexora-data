@@ -217,6 +217,11 @@ export const invoicesQuerySchema = z.strictObject({
   ...paginationFields,
 });
 
+export const listCandidatesQuerySchema = z.strictObject({
+  search: z.string().trim().max(120).optional(),
+  ...paginationFields,
+});
+
 export const invoiceItemCreateSchema = z.strictObject({
   sparepart_id: uuidSchema.nullish(),
   description: z.string().trim().min(1).max(300),

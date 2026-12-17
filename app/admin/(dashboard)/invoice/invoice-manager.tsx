@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -16,6 +16,8 @@ import {
   formatRupiahInput,
   inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import {
   Card,
   EmptyState,
@@ -35,6 +37,7 @@ import {
   invoiceStatusLabels,
   parseRibuan,
 } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import type {
   Invoice,
   InvoiceStatus,
@@ -43,47 +46,83 @@ import type {
 
 const STATUSES = Object.keys(invoiceStatusLabels) as InvoiceStatus[];
 
+const STATUS_OPTIONS = [
+  { value: "all", label: "Semua status" },
+  ...STATUSES.map((status) => ({
+    value: status,
+    label: invoiceStatusLabels[status],
+  })),
+];
+
 export function InvoiceManager({
   invoices,
-  total,
-  availableOrders,
+  stats,
+  state,
+  statusFilter,
   canManage,
   canDelete,
 }: {
   invoices: Invoice[];
-  total: number;
-  availableOrders: OrderOption[];
+  stats: {
+    total: number;
+    draft: number;
+    unpaid: number;
+    outstanding: number;
+  };
+  state: ListState;
+  statusFilter: "all" | InvoiceStatus;
   canManage: boolean;
   canDelete: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | InvoiceStatus>("all");
   const [showForm, setShowForm] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderOptions, setOrderOptions] = useState<OrderOption[]>([]);
+  const [optionsLoaded, setOptionsLoaded] = useState(false);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return invoices.filter((invoice) => {
-      if (statusFilter !== "all" && invoice.status !== statusFilter) return false;
-      if (!term) return true;
-      return (
-        invoice.invoice_number.toLowerCase().includes(term) ||
-        (invoice.order?.ticket_number ?? "").toLowerCase().includes(term) ||
-        (invoice.order?.customer?.full_name ?? "")
-          .toLowerCase()
-          .includes(term)
-      );
-    });
-  }, [invoices, search, statusFilter]);
+  const filters = {
+    status: statusFilter === "all" ? undefined : statusFilter,
+  };
+
+  useEffect(() => {
+    if (!showForm) return;
+    let active = true;
+    const term = orderSearch.trim();
+    const timer = setTimeout(
+      () => {
+        const query = `/api/admin/invoices/candidates?limit=50${term ? `&search=${encodeURIComponent(term)}` : ""}`;
+        void apiRequest<{ items: OrderOption[] }>(query).then((result) => {
+          if (!active) return;
+          if (result.ok) {
+            setOrderOptions(result.data.items);
+            setOptionsError(null);
+            setOptionsLoaded(true);
+          } else {
+            setOptionsError(result.message);
+          }
+        });
+      },
+      term ? 250 : 0,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showForm, orderSearch]);
 
   function openCreate() {
     setError(null);
+    setOptionsError(null);
+    setOptionsLoaded(false);
+    setOrderSearch("");
+    setOrderOptions([]);
     setFormKey((value) => value + 1);
     setShowForm(true);
     requestAnimationFrame(() => {
@@ -144,79 +183,44 @@ export function InvoiceManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total invoice", value: total },
-          {
-            label: "Draft",
-            value: invoices.filter((invoice) => invoice.status === "draft")
-              .length,
-            tone: "warning",
-          },
-          {
-            label: "Belum lunas",
-            value: invoices.filter(
-              (invoice) =>
-                invoice.status === "draft" || invoice.status === "terkirim",
-            ).length,
-            tone: "accent",
-          },
+          { label: "Total invoice", value: stats.total },
+          { label: "Draft", value: stats.draft, tone: "warning" },
+          { label: "Belum lunas", value: stats.unpaid, tone: "accent" },
           {
             label: "Sisa tagihan",
-            value: formatRupiah(
-              invoices.reduce(
-                (total, invoice) =>
-                  total +
-                  Math.max(
-                    0,
-                    invoice.total_amount - invoice.paid_amount,
-                  ),
-                0,
-              ),
-            ),
-            hint: "Dari data termuat",
+            value: formatRupiah(stats.outstanding),
+            hint: "Dari semua invoice",
           },
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            className={`${inputClass} sm:max-w-xs`}
+          <ListSearch
+            path="/admin/invoice"
+            state={state}
+            filters={filters}
             placeholder="Cari nomor invoice, tiket, pelanggan…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
           />
-          <select
-            className={`${inputClass} sm:max-w-[10rem]`}
+          <ListSelect
+            path="/admin/invoice"
+            state={state}
+            filters={filters}
+            name="status"
+            label="Status invoice"
             value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as "all" | InvoiceStatus)
-            }
-          >
-            <option value="all">Semua status</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {invoiceStatusLabels[status]}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS}
+          />
         </div>
         {canManage ? (
           <button
             type="button"
             onClick={openCreate}
             className={buttonPrimary}
-            disabled={availableOrders.length === 0}
           >
             Invoice baru
           </button>
         ) : null}
       </div>
-
-      {availableOrders.length === 0 ? (
-        <p className="rounded-lg border border-[var(--blk-warning)]/30 bg-[var(--blk-warning-soft)] px-3 py-2 text-xs text-[color:var(--blk-warning)]">
-          Semua order sudah punya invoice. Buat order servis baru untuk membuat
-          invoice berikutnya.
-        </p>
-      ) : null}
 
       {showForm && canManage ? (
         <div id="invoice-form">
@@ -241,7 +245,22 @@ export function InvoiceManager({
             </div>
 
             <form key={formKey} onSubmit={handleSubmit} className="space-y-4">
+              {optionsError ? (
+                <p className="text-xs text-[color:var(--blk-error)]">
+                  {optionsError}
+                </p>
+              ) : null}
               <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Cari order" hint="Ketik nomor tiket atau nama pelanggan.">
+                  <input
+                    type="search"
+                    value={orderSearch}
+                    onChange={(event) => setOrderSearch(event.target.value)}
+                    placeholder="Tiket atau nama pelanggan…"
+                    aria-label="Cari order"
+                    className={inputClass}
+                  />
+                </Field>
                 <Field label="Order servis">
                   <select
                     name="order_id"
@@ -250,9 +269,11 @@ export function InvoiceManager({
                     defaultValue=""
                   >
                     <option value="" disabled>
-                      Pilih order
+                      {optionsLoaded && orderOptions.length === 0
+                        ? "Tidak ada order tanpa invoice yang cocok"
+                        : "Pilih order"}
                     </option>
-                    {availableOrders.map((order) => (
+                    {orderOptions.map((order) => (
                       <option key={order.id} value={order.id}>
                         {order.ticket_number}
                         {order.customer?.full_name
@@ -307,7 +328,7 @@ export function InvoiceManager({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {invoices.length === 0 ? (
         <EmptyState
           title="Belum ada invoice"
           description="Buat invoice dari order servis yang sudah selesai atau sedang dikerjakan."
@@ -329,7 +350,7 @@ export function InvoiceManager({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((invoice) => {
+                {invoices.map((invoice) => {
                   const remaining = invoice.total_amount - invoice.paid_amount;
                   return (
                     <tr key={invoice.id} className="border-t border-[color:var(--bjork-border)]">
@@ -400,6 +421,13 @@ export function InvoiceManager({
           </div>
         </Card>
       )}
+
+      <Pager
+        path="/admin/invoice"
+        state={state}
+        total={stats.total}
+        filters={filters}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
