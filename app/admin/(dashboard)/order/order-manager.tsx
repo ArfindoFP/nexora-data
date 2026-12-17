@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -16,6 +16,8 @@ import {
   formatRupiahInput,
   inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
+import { Pager } from "@/components/admin/pager";
 import {
   Badge,
   Card,
@@ -38,6 +40,13 @@ import {
   parseRibuan,
   serviceStatusLabels,
 } from "@/lib/admin/format";
+import { listHref, type ListState } from "@/lib/admin/list-params";
+import {
+  orderListFilters,
+  type OrderFilter,
+  type OrderSort,
+  type OrderSortKey,
+} from "@/lib/admin/order-list";
 import type {
   CustomerOption,
   Device,
@@ -50,23 +59,37 @@ import { EquipmentField } from "./equipment-field";
 
 const STATUSES = Object.keys(serviceStatusLabels) as ServiceStatus[];
 
-type OrderSortKey = "ticket" | "customer" | "status" | "cost" | "created";
-type OrderSort = { key: OrderSortKey; dir: "asc" | "desc" };
-
-const PAGE_SIZE = 25;
+const STATUS_OPTIONS = [
+  { value: "all", label: "Semua status" },
+  { value: "pengajuan_batal", label: "Pengajuan batal" },
+  ...STATUSES.map((status) => ({
+    value: status,
+    label: serviceStatusLabels[status],
+  })),
+];
 
 function SortHead({
   label,
   sortKey,
   sort,
-  onSort,
+  state,
+  filters,
 }: {
   label: string;
   sortKey: OrderSortKey;
   sort: OrderSort;
-  onSort: (key: OrderSortKey) => void;
+  state: ListState;
+  filters: Record<string, string | undefined>;
 }) {
   const active = sort.key === sortKey;
+  const nextDir =
+    sort.key === sortKey
+      ? sort.dir === "desc"
+        ? "asc"
+        : "desc"
+      : sortKey === "created" || sortKey === "cost"
+        ? "desc"
+        : "asc";
 
   return (
     <th
@@ -75,50 +98,47 @@ function SortHead({
       }
       className="px-4 py-3 font-semibold"
     >
-      <button
-        type="button"
-        onClick={() => onSort(sortKey)}
+      <Link
+        href={listHref("/admin/order", state, filters, {
+          page: 1,
+          sort: sortKey,
+          dir: nextDir,
+        })}
         className="inline-flex items-center gap-1 uppercase tracking-[0.14em] hover:text-[color:var(--bjork-text)]"
       >
         {label}
         <span aria-hidden className="text-[10px]">
           {active ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
         </span>
-      </button>
+      </Link>
     </th>
   );
 }
 
-export type OrderFilter = "all" | ServiceStatus | "pengajuan_batal";
-
 export function OrderManager({
   orders,
-  total,
-  customers,
-  devices,
-  referrals,
+  stats,
+  state,
+  status,
+  sort,
   canDelete,
   canCreate,
-  initialFilter = "all",
 }: {
   orders: Order[];
-  total: number;
-  customers: CustomerOption[];
-  devices: Device[];
-  referrals: ReferralOption[];
+  stats: {
+    total: number;
+    active: number;
+    pending_approval: number;
+    total_amount: number;
+  };
+  state: ListState;
+  status: OrderFilter;
+  sort: OrderSort;
   canDelete: boolean;
   canCreate: boolean;
-  initialFilter?: OrderFilter;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<OrderFilter>(initialFilter);
-  const [sort, setSort] = useState<OrderSort>({
-    key: "created",
-    dir: "desc",
-  });
-  const [page, setPage] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [customerId, setCustomerId] = useState("");
@@ -128,80 +148,94 @@ export function OrderManager({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Order | null>(null);
 
-  const customerDevices = useMemo(
-    () => devices.filter((device) => device.customer_id === customerId),
-    [devices, customerId],
-  );
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerOptions, setCustomerOptions] = useState<CustomerOption[]>([]);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<CustomerOption | null>(null);
+  const [deviceOptions, setDeviceOptions] = useState<Device[]>([]);
+  const [referralOptions, setReferralOptions] = useState<ReferralOption[]>([]);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return orders.filter((order) => {
-      if (statusFilter === "pengajuan_batal") {
-        if (!order.cancel_requested_at || order.status === "batal") return false;
-      } else if (statusFilter !== "all" && order.status !== statusFilter) {
-        return false;
-      }
-      if (!term) return true;
-      return (
-        order.ticket_number.toLowerCase().includes(term) ||
-        (order.customer?.full_name ?? "").toLowerCase().includes(term) ||
-        (order.customer?.phone ?? "").includes(term) ||
-        (order.device?.brand ?? "").toLowerCase().includes(term) ||
-        (order.device?.model ?? "").toLowerCase().includes(term) ||
-        order.complaint.toLowerCase().includes(term)
-      );
-    });
-  }, [orders, search, statusFilter]);
+  const filters = orderListFilters(status, sort);
 
-  const sorted = useMemo(() => {
-    const direction = sort.dir === "asc" ? 1 : -1;
-    const value = (order: Order) => {
-      switch (sort.key) {
-        case "ticket":
-          return order.ticket_number;
-        case "customer":
-          return (order.customer?.full_name ?? "").toLowerCase();
-        case "status":
-          return order.status;
-        case "cost":
-          return order.total_amount;
-        default:
-          return order.created_at;
-      }
-    };
-
-    return [...filtered].sort((a, b) => {
-      const left = value(a);
-      const right = value(b);
-      if (left === right) return 0;
-      const compared =
-        typeof left === "number" && typeof right === "number"
-          ? left - right
-          : String(left).localeCompare(String(right));
-      return compared * direction;
-    });
-  }, [filtered, sort]);
-
-  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const paged = sorted.slice(
-    currentPage * PAGE_SIZE,
-    currentPage * PAGE_SIZE + PAGE_SIZE,
-  );
-
-  function toggleSort(key: OrderSortKey) {
-    setSort((current) =>
-      current.key === key
-        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
-        : { key, dir: key === "created" || key === "cost" ? "desc" : "asc" },
+  useEffect(() => {
+    if (!showForm) return;
+    let active = true;
+    const term = customerSearch.trim();
+    const timer = setTimeout(
+      () => {
+        const query = `/api/admin/customers?limit=50${term ? `&search=${encodeURIComponent(term)}` : ""}`;
+        void apiRequest<{ items: CustomerOption[] }>(query).then((result) => {
+          if (!active) return;
+          if (result.ok) {
+            setCustomerOptions(result.data.items);
+            setOptionsError(null);
+          } else {
+            setOptionsError(result.message);
+          }
+        });
+      },
+      term ? 250 : 0,
     );
-    setPage(0);
-  }
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [showForm, customerSearch]);
+
+  useEffect(() => {
+    if (!showForm) return;
+    let active = true;
+    void apiRequest<{ items: ReferralOption[] }>("/api/admin/referrals").then(
+      (result) => {
+        if (!active) return;
+        if (result.ok) setReferralOptions(result.data.items);
+        else setOptionsError(result.message);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [showForm]);
+
+  useEffect(() => {
+    if (!showForm || !customerId) return;
+    let active = true;
+    void apiRequest<{ items: Device[] }>(
+      `/api/admin/devices?customer_id=${customerId}&limit=100`,
+    ).then((result) => {
+      if (!active) return;
+      if (result.ok) {
+        setDeviceOptions(result.data.items);
+        setOptionsError(null);
+      } else {
+        setOptionsError(result.message);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [showForm, customerId]);
+
+  const customerDevices = useMemo(
+    () => deviceOptions.filter((device) => device.customer_id === customerId),
+    [deviceOptions, customerId],
+  );
+
+  const customerChoices =
+    selectedCustomer &&
+    !customerOptions.some((customer) => customer.id === selectedCustomer.id)
+      ? [selectedCustomer, ...customerOptions]
+      : customerOptions;
 
   function openCreate() {
     setError(null);
+    setOptionsError(null);
     setCustomerId("");
     setDeviceId("");
+    setCustomerSearch("");
+    setSelectedCustomer(null);
+    setDeviceOptions([]);
     setFormKey((value) => value + 1);
     setShowForm(true);
     requestAnimationFrame(() => {
@@ -277,58 +311,37 @@ export function OrderManager({
     <div className="space-y-5">
       <StatStrip
         items={[
-          { label: "Total order", value: total },
-          {
-            label: "Aktif",
-            value: orders.filter(
-              (order) =>
-                !["selesai", "diambil", "batal"].includes(order.status),
-            ).length,
-            tone: "accent",
-          },
+          { label: "Total order", value: stats.total },
+          { label: "Aktif", value: stats.active, tone: "accent" },
           {
             label: "Perlu persetujuan",
-            value: orders.filter(
-              (order) => order.status === "menunggu_persetujuan",
-            ).length,
+            value: stats.pending_approval,
             tone: "warning",
           },
           {
             label: "Estimasi biaya",
-            value: formatRupiah(
-              orders.reduce((total, order) => total + order.total_amount, 0),
-            ),
-            hint: "Dari order terbaru",
+            value: formatRupiah(stats.total_amount),
+            hint: "Dari semua order",
           },
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            className={`${inputClass} sm:max-w-xs`}
+          <ListSearch
+            path="/admin/order"
+            state={state}
+            filters={filters}
             placeholder="Cari tiket, pelanggan, perangkat, keluhan…"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(0);
-            }}
           />
-          <select
-            className={`${inputClass} sm:max-w-[11rem]`}
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as OrderFilter);
-              setPage(0);
-            }}
-          >
-            <option value="all">Semua status</option>
-            <option value="pengajuan_batal">Pengajuan batal</option>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {serviceStatusLabels[status]}
-              </option>
-            ))}
-          </select>
+          <ListSelect
+            path="/admin/order"
+            state={state}
+            filters={filters}
+            name="status"
+            label="Status order"
+            value={status}
+            options={STATUS_OPTIONS}
+          />
         </div>
         {canCreate ? (
           <button type="button" onClick={openCreate} className={buttonPrimary}>
@@ -359,7 +372,22 @@ export function OrderManager({
             </div>
 
             <form key={formKey} onSubmit={handleSubmit} className="space-y-4">
+              {optionsError ? (
+                <p className="text-xs text-[color:var(--blk-error)]">
+                  {optionsError}
+                </p>
+              ) : null}
               <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Cari pelanggan" hint="Ketik nama atau nomor HP.">
+                  <input
+                    type="search"
+                    value={customerSearch}
+                    onChange={(event) => setCustomerSearch(event.target.value)}
+                    placeholder="Nama atau nomor HP…"
+                    aria-label="Cari pelanggan"
+                    className={inputClass}
+                  />
+                </Field>
                 <Field label="Pelanggan">
                   <select
                     name="customer_id"
@@ -367,14 +395,21 @@ export function OrderManager({
                     required
                     value={customerId}
                     onChange={(event) => {
-                      setCustomerId(event.target.value);
+                      const id = event.target.value;
+                      setCustomerId(id);
                       setDeviceId("");
+                      setSelectedCustomer(
+                        customerChoices.find((customer) => customer.id === id) ??
+                          null,
+                      );
                     }}
                   >
                     <option value="" disabled>
-                      Pilih pelanggan
+                      {customerChoices.length === 0
+                        ? "Tidak ada pelanggan cocok"
+                        : "Pilih pelanggan"}
                     </option>
-                    {customers.map((customer) => (
+                    {customerChoices.map((customer) => (
                       <option key={customer.id} value={customer.id}>
                         {customer.full_name} · {customer.phone}
                       </option>
@@ -496,7 +531,7 @@ export function OrderManager({
                 />
               </Field>
 
-              {referrals.length > 0 ? (
+              {referralOptions.length > 0 ? (
                 <Field label="Kode referral (opsional)">
                   <select
                     name="referral_code_id"
@@ -504,7 +539,7 @@ export function OrderManager({
                     defaultValue=""
                   >
                     <option value="">Tanpa referral</option>
-                    {referrals.map((referral) => (
+                    {referralOptions.map((referral) => (
                       <option key={referral.id} value={referral.id}>
                         {referral.code}
                       </option>
@@ -534,7 +569,7 @@ export function OrderManager({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {orders.length === 0 ? (
         <EmptyState
           title="Belum ada order"
           description="Buat order baru setelah pelanggan dan perangkatnya terdaftar."
@@ -549,40 +584,45 @@ export function OrderManager({
                     label="Tiket"
                     sortKey="ticket"
                     sort={sort}
-                    onSort={toggleSort}
+                    state={state}
+                    filters={filters}
                   />
                   <SortHead
                     label="Pelanggan"
                     sortKey="customer"
                     sort={sort}
-                    onSort={toggleSort}
+                    state={state}
+                    filters={filters}
                   />
                   <th className="px-4 py-3 font-semibold">Perangkat</th>
                   <SortHead
                     label="Status"
                     sortKey="status"
                     sort={sort}
-                    onSort={toggleSort}
+                    state={state}
+                    filters={filters}
                   />
                   <th className="px-4 py-3 font-semibold">Teknisi</th>
                   <SortHead
                     label="Biaya"
                     sortKey="cost"
                     sort={sort}
-                    onSort={toggleSort}
+                    state={state}
+                    filters={filters}
                   />
                   <th className="px-4 py-3 font-semibold">Estimasi</th>
                   <SortHead
                     label="Masuk"
                     sortKey="created"
                     sort={sort}
-                    onSort={toggleSort}
+                    state={state}
+                    filters={filters}
                   />
                   <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {paged.map((order) => (
+                {orders.map((order) => (
                   <tr key={order.id} className="border-t border-[color:var(--bjork-border)]">
                     <td className="whitespace-nowrap px-4 py-3">
                       <Link
@@ -662,33 +702,15 @@ export function OrderManager({
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col gap-2 border-t border-[color:var(--bjork-border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-[color:var(--bjork-text-muted)]">
-              {currentPage * PAGE_SIZE + 1}–
-              {Math.min(sorted.length, (currentPage + 1) * PAGE_SIZE)} dari{" "}
-              {sorted.length} order
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={`${buttonSmall} disabled:opacity-40`}
-                disabled={currentPage === 0}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                Sebelumnya
-              </button>
-              <button
-                type="button"
-                className={`${buttonSmall} disabled:opacity-40`}
-                disabled={currentPage >= pageCount - 1}
-                onClick={() => setPage(currentPage + 1)}
-              >
-                Berikutnya
-              </button>
-            </div>
-          </div>
         </Card>
       )}
+
+      <Pager
+        path="/admin/order"
+        state={state}
+        total={stats.total}
+        filters={filters}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
