@@ -11,7 +11,8 @@ export type ListPatch = {
   page?: number;
   pageSize?: number;
   search?: string;
-} & ListFilters;
+  [key: string]: string | number | undefined;
+};
 
 function firstValue(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
@@ -77,7 +78,8 @@ export function listHref(
   const mergedFilters: ListFilters = { ...filters };
   for (const [key, value] of Object.entries(patch)) {
     if (key === "page" || key === "pageSize" || key === "search") continue;
-    mergedFilters[key] = value;
+    if (value === undefined) delete mergedFilters[key];
+    else if (typeof value === "string") mergedFilters[key] = value;
   }
 
   const page = patch.page ?? state.page;
