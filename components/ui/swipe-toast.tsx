@@ -69,7 +69,7 @@ const velocityOf = (hist: Sample[]) => {
 };
 
 const SwipeToast: React.FC<SwipeToastProps> = ({
-  title = "File diarsipkan",
+  title,
   description = "",
   icon,
   actionLabel = "",
@@ -347,7 +347,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
               </span>
             ) : null}
             <span className="flex min-w-0 flex-auto flex-col gap-px">
-              <span className="leading-normal font-medium">{title}</span>
+              {title ? <span className="leading-normal font-medium">{title}</span> : null}
               {description ? (
                 <span className="leading-[1.4] font-normal [color:color-mix(in_srgb,var(--st-ink)_66%,transparent)]">
                   {description}
