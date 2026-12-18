@@ -193,7 +193,7 @@ export function InvoiceManager({
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row lg:flex-1">
           <ListSearch
             path="/admin/invoice"
             state={state}

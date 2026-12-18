@@ -217,7 +217,7 @@ export function DeviceManager({
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row lg:flex-1">
           <ListSearch
             path="/admin/perangkat"
             state={state}

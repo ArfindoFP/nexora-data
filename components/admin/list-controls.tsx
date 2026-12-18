@@ -31,7 +31,7 @@ export function ListSearch({
     <form
       method="get"
       action={path}
-      className="flex min-w-0 flex-1 items-center gap-2"
+      className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md"
     >
       {hidden.map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
