@@ -231,17 +231,73 @@ export async function loadStatusUpdatePhotoUrls(
   return signedUrls.filter((url): url is string => Boolean(url));
 }
 
+export type OrderPostFailure =
+  | "channel-config"
+  | "token-config"
+  | "no-photo"
+  | "claim-failed"
+  | "signed-url-failed"
+  | "data-read-failed"
+  | "telegram-failed";
+
+export type OrderPostResult = "posted" | "exists" | OrderPostFailure;
+
+/** Respons error posting channel yang menyebut sebab dan langkah perbaikan. */
+export function orderPostFailure(
+  result: "posted" | OrderPostFailure,
+): { status: number; message: string } | null {
+  const map: Record<OrderPostFailure, { status: number; message: string }> = {
+    "channel-config": {
+      status: 422,
+      message:
+        "TELEGRAM_CHANNEL_ID belum diisi atau bukan angka di server. Isi env TELEGRAM_CHANNEL_ID dengan ID channel angka lalu restart server.",
+    },
+    "token-config": {
+      status: 422,
+      message:
+        "TELEGRAM_BOT_TOKEN belum diisi di server. Isi token bot yang benar di environment server lalu coba lagi.",
+    },
+    "no-photo": {
+      status: 422,
+      message:
+        "Order belum punya foto Before. Unggah minimal 1 foto before dulu lalu kirim ke channel.",
+    },
+    "claim-failed": {
+      status: 500,
+      message:
+        "Posting channel gagal diklaim di database. Coba kirim lagi beberapa saat lagi.",
+    },
+    "signed-url-failed": {
+      status: 500,
+      message:
+        "URL foto dari bucket service-photos gagal dibuat. Periksa bucket service-photos lalu coba kirim lagi.",
+    },
+    "data-read-failed": {
+      status: 500,
+      message:
+        "Data order gagal dibaca untuk posting channel. Muat ulang halaman lalu coba kirim lagi.",
+    },
+    "telegram-failed": {
+      status: 502,
+      message:
+        "Telegram menolak kiriman ke channel. Periksa bot sudah admin channel dan token benar lalu coba lagi.",
+    },
+  };
+  return result === "posted" ? null : map[result];
+}
+
 /**
  * Pastikan order punya tepat satu post channel.
  * Klaim baris dulu (PK order_id), baru kirim, supaya tidak ada post ganda.
  */
 export async function ensureOrderPost(
   orderId: string,
-): Promise<"posted" | "exists" | "skipped" | "no-photo" | "failed"> {
+): Promise<OrderPostResult> {
   const rawChannelId = process.env.TELEGRAM_CHANNEL_ID;
-  if (!rawChannelId) return "skipped";
+  if (!rawChannelId) return "channel-config";
   const channelId = Number(rawChannelId);
-  if (!Number.isFinite(channelId)) return "skipped";
+  if (!Number.isFinite(channelId)) return "channel-config";
+  if (!process.env.TELEGRAM_BOT_TOKEN) return "token-config";
 
   const supabase = createSupabaseAdminClient();
 
@@ -256,7 +312,7 @@ export async function ensureOrderPost(
 
   if (claimError) {
     console.error("order_channel_posts klaim gagal:", claimError);
-    return "failed";
+    return "claim-failed";
   }
   if (!claim) return "exists";
 
@@ -288,10 +344,10 @@ export async function ensureOrderPost(
     // Foto ada tapi tidak satu pun bisa diunduh Telegram: batalkan klaim
     // supaya percobaan berikutnya masih bisa posting.
     await supabase.from("order_channel_posts").delete().eq("order_id", orderId);
-    return "failed";
+    return "signed-url-failed";
   }
 
-  const { data: order } = await supabase
+  const { data: order, error: orderError } = await supabase
     .from("service_orders")
     .select(
       "id, ticket_number, complaint, action_plan, device_password, customer_note, pickup_scheduled_at, equipment, customer:customers(full_name, phone), device:devices(device_type, brand, model), referral:referral_codes(code)",
@@ -299,9 +355,10 @@ export async function ensureOrderPost(
     .eq("id", orderId)
     .maybeSingle<RawOrder>();
 
-  if (!order) {
+  if (orderError || !order) {
+    if (orderError) console.error("order channel gagal dibaca:", orderError);
     await supabase.from("order_channel_posts").delete().eq("order_id", orderId);
-    return "failed";
+    return "data-read-failed";
   }
 
   const caption = buildOrderCaption({
@@ -343,7 +400,7 @@ export async function ensureOrderPost(
 
   if (!messageId) {
     await supabase.from("order_channel_posts").delete().eq("order_id", orderId);
-    return "failed";
+    return "telegram-failed";
   }
 
   const { error: updateError } = await supabase

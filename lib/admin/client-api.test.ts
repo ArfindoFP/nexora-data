@@ -17,7 +17,7 @@ describe("apiRequest", () => {
 
     expect(result).toEqual({
       ok: false,
-      message: "Gagal menghubungi server. Coba lagi.",
+      message: "Gagal menghubungi server. Periksa koneksi lalu coba lagi.",
     });
     expect(getApiPending()).toBe(0);
   });

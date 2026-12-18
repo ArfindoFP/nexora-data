@@ -9,7 +9,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "testimonials", "view");
   if (forbidden) return forbidden;
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 /** Tambah ulasan yang disalin admin dari Google Maps; langsung tayang. */
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "testimonials", "manage");
   if (forbidden) return forbidden;
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
 
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
-  if (!data) return jsonError("Testimoni gagal disimpan", 500);
+  if (!data) return jsonError("Testimoni gagal disimpan. Muat ulang halaman testimoni lalu coba simpan lagi.", 500);
 
   await logAudit({
     action: "testimonial.create",

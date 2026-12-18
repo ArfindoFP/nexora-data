@@ -29,20 +29,20 @@ describe("validateAttachment", () => {
 
   it("menolak tipe yang tidak diizinkan", () => {
     expect(validateAttachment({ type: "image/gif", size: 1000 })).toBe(
-      "Format foto harus JPG, PNG, atau WebP.",
+      "Format foto harus JPG, PNG, atau WebP. Pilih foto dengan format itu lalu unggah lagi.",
     );
   });
 
   it("menolak berkas kosong", () => {
     expect(validateAttachment({ type: "image/png", size: 0 })).toBe(
-      "Berkas kosong.",
+      "Berkas kosong. Pilih file foto yang berisi lalu unggah lagi.",
     );
   });
 
   it("menolak berkas melebihi 5 MB", () => {
     expect(
       validateAttachment({ type: "image/png", size: MAX_ATTACHMENT_BYTES + 1 }),
-    ).toBe("Ukuran foto maksimal 5 MB.");
+    ).toBe("Ukuran foto maksimal 5 MB. Kompres foto lalu unggah lagi.");
   });
 });
 

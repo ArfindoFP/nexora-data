@@ -2,6 +2,7 @@ import type { PermissionRow } from "@/lib/admin/access";
 import type { StaffMember, StaffRole } from "@/lib/admin/types";
 
 import { createSupabaseAdminClient } from "./admin";
+import { dbErrorMessage } from "./http";
 
 /**
  * Daftar staf = profil (sumber kebenaran role/status) + email dari auth.users.
@@ -25,10 +26,22 @@ export async function listStaffMembers(): Promise<{
   ]);
 
   if (usersResult.error) {
-    return { members: [], error: usersResult.error.message };
+    return {
+      members: [],
+      error:
+        dbErrorMessage({
+          message: usersResult.error.message,
+          code: "code" in usersResult.error ? String(usersResult.error.code) : null,
+        }) ?? "Daftar akun staf gagal dimuat dari auth. Muat ulang halaman staf lalu coba lagi.",
+    };
   }
   if (profilesResult.error) {
-    return { members: [], error: profilesResult.error.message };
+    return {
+      members: [],
+      error:
+        dbErrorMessage(profilesResult.error) ??
+        "Daftar profil staf gagal dimuat. Muat ulang halaman staf lalu coba lagi.",
+    };
   }
 
   const usersById = new Map(

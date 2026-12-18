@@ -6,7 +6,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export async function POST(request: Request) {
   const limit = await rateLimit(`admin-login:${getClientIp(request)}`, 10, 5 * 60_000);
   if (!limit.ok) {
-    return jsonError("Terlalu banyak percobaan login. Coba lagi nanti.", 429);
+    return jsonError(
+      "Terlalu banyak percobaan login. Tunggu 5 menit lalu coba login lagi.",
+      429,
+    );
   }
 
   const body = await parseBody(request, loginSchema);
@@ -20,7 +23,10 @@ export async function POST(request: Request) {
   });
 
   if (error || !data.user) {
-    return jsonError("Email atau password salah", 401);
+    return jsonError(
+      "Email atau password salah. Periksa kembali lalu coba login lagi.",
+      401,
+    );
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -30,12 +36,21 @@ export async function POST(request: Request) {
     .maybeSingle<{ role: string; full_name: string | null; is_active: boolean }>();
 
   if (profileError) {
-    return dbErrorResponse(profileError) ?? jsonError("Gagal membaca profil", 500);
+    return (
+      dbErrorResponse(profileError) ??
+      jsonError(
+        "Gagal membaca profil akun. Tunggu beberapa saat lalu coba login lagi.",
+        500,
+      )
+    );
   }
 
   if (!profile || !profile.is_active) {
     await supabase.auth.signOut();
-    return jsonError("Akun tidak aktif atau bukan staf", 403);
+    return jsonError(
+      "Akun tidak aktif atau bukan staf. Minta owner mengaktifkan akun Anda lalu login lagi.",
+      403,
+    );
   }
 
   if (
@@ -44,7 +59,10 @@ export async function POST(request: Request) {
     profile.role !== "teknisi"
   ) {
     await supabase.auth.signOut();
-    return jsonError("Akun tidak memiliki akses admin", 403);
+    return jsonError(
+      "Akun tidak memiliki akses admin. Minta owner memakai akun staf yang terdaftar.",
+      403,
+    );
   }
 
   return jsonOk({

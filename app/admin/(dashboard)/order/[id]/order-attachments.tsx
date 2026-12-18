@@ -121,7 +121,10 @@ function PhotoGroup({
         | null;
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Gagal mengunggah foto.");
+        setError(
+          payload?.error?.message ??
+            `Unggah foto gagal (HTTP ${response.status}). Coba unggah lagi beberapa saat lagi.`,
+        );
         return;
       }
 
@@ -129,7 +132,7 @@ function PhotoGroup({
       router.refresh();
       toast.success(`Foto ${label.toLowerCase()} diunggah.`);
     } catch {
-      setError("Gagal menghubungi server. Coba lagi.");
+      setError("Gagal menghubungi server. Periksa koneksi lalu coba unggah lagi.");
     } finally {
       setBusy(false);
     }
@@ -149,14 +152,17 @@ function PhotoGroup({
         | null;
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Gagal menghapus foto.");
+        setError(
+          payload?.error?.message ??
+            `Hapus foto gagal (HTTP ${response.status}). Muat ulang halaman lalu coba lagi.`,
+        );
         return;
       }
 
       router.refresh();
       toast.success(`Foto ${label.toLowerCase()} dihapus.`);
     } catch {
-      setError("Gagal menghubungi server. Coba lagi.");
+      setError("Gagal menghubungi server. Periksa koneksi lalu coba lagi.");
     } finally {
       setBusy(false);
       setConfirmId(null);

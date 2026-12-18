@@ -76,16 +76,16 @@ export function orderStepError(
 ): string | null {
   const step = ORDER_STEP_FORM[target];
   if (step.fields.includes("diagnosis") && input.diagnosis.trim().length < 10) {
-    return "Diagnosa wajib diisi minimal 10 karakter.";
+    return "Diagnosa wajib diisi minimal 10 karakter. Lengkapi diagnosa lalu simpan lagi.";
   }
   if (step.fields.includes("amount") && input.amount <= 0) {
-    return "Estimasi biaya wajib diisi lebih dari 0.";
+    return "Estimasi biaya wajib diisi lebih dari 0. Isi nominal biaya lalu simpan lagi.";
   }
   if (step.requiresApproval && !input.approval) {
-    return "Centang persetujuan pelanggan dulu.";
+    return "Centang persetujuan pelanggan dulu sebelum mengubah status.";
   }
   if (step.noteRequired && input.note.trim().length < 3) {
-    return "Catatan wajib diisi minimal 3 karakter.";
+    return "Catatan wajib diisi minimal 3 karakter. Lengkapi catatan lalu simpan lagi.";
   }
   return null;
 }
@@ -97,7 +97,23 @@ export function warrantyDaysError(days: string): string | null {
   const value = Number(trimmed);
   return Number.isInteger(value) && value >= 1 && value <= 3650
     ? null
-    : "Durasi garansi 1–3650 hari, atau kosongkan.";
+    : "Durasi garansi harus berupa angka bulat 1–3650 hari. Perbaiki isian lalu simpan lagi.";
+}
+
+/** Alasan unit belum boleh berstatus diambil: invoice harus ada dan lunas. */
+export function pickupInvoiceBlocker(
+  status: InvoiceStatus | null | undefined,
+): string | null {
+  if (!status) {
+    return "Invoice untuk order ini belum dibuat. Buat invoice di menu Invoice, lalu lunasi sebelum menyerahkan unit.";
+  }
+  if (status === "batal") {
+    return "Invoice order ini sudah dibatalkan. Owner perlu menghapus invoice batal, membuat invoice baru, dan melunasinya sebelum unit diserahkan.";
+  }
+  if (status !== "lunas") {
+    return "Invoice belum lunas. Lunasi invoice sampai status Lunas sebelum menyerahkan unit.";
+  }
+  return null;
 }
 
 /**

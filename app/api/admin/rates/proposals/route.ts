@@ -20,7 +20,7 @@ type SubmitResult = {
 /** Admin mengusulkan perubahan tarif; owner yang mengusulkan langsung berlaku. */
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "rates", "manage");
   if (forbidden) return forbidden;
@@ -52,19 +52,23 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    if (error.code === "P0002") return jsonError(error.message, 404);
-    if (error.code === "P0001") return jsonError(error.message, 409);
-    if (error.code === "42501") return jsonError("Akses ditolak", 403);
-
     const mapped = dbErrorResponse(error);
     if (mapped) return mapped;
 
     console.error("rate submit:", error);
-    return jsonError("Gagal menyimpan pengajuan tarif", 500);
+    return jsonError(
+      "Gagal menyimpan pengajuan tarif. Muat ulang halaman tarif lalu coba lagi.",
+      500,
+    );
   }
 
   const row = (Array.isArray(data) ? data[0] : data) as SubmitResult | null;
-  if (!row) return jsonError("Gagal menyimpan pengajuan tarif", 500);
+  if (!row) {
+    return jsonError(
+      "Respons pengajuan tarif tidak berisi data. Muat ulang halaman tarif lalu coba lagi.",
+      500,
+    );
+  }
 
   await logAudit({
     action: row.applied ? "rate.apply" : "rate.propose",

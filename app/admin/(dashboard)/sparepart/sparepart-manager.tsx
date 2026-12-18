@@ -216,16 +216,16 @@ export function SparepartManager({
 
     const quantity = Number(stockQuantity);
     if (!Number.isInteger(quantity)) {
-      setStockError("Jumlah harus bilangan bulat.");
+      setStockError("Jumlah harus bilangan bulat. Isi jumlah tanpa desimal lalu simpan lagi.");
       return;
     }
     if (stockType === "penyesuaian") {
       if (quantity === 0) {
-        setStockError("Penyesuaian tidak boleh 0.");
+        setStockError("Penyesuaian tidak boleh 0. Isi jumlah positif atau negatif lalu simpan lagi.");
         return;
       }
     } else if (quantity < 1) {
-      setStockError("Jumlah masuk/keluar minimal 1.");
+      setStockError("Jumlah masuk/keluar minimal 1. Isi jumlah 1 atau lebih lalu simpan lagi.");
       return;
     }
 

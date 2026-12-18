@@ -3,7 +3,7 @@ import { jsonError, jsonOk } from "@/lib/supabase/http";
 
 export async function GET() {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   return jsonOk({
     user: {

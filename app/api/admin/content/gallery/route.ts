@@ -8,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "content", "manage");
   if (forbidden) return forbidden;

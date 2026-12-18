@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/access";
 import { requireStaffPage } from "@/lib/admin/guard";
 import type { Rate, RateProposal } from "@/lib/admin/types";
+import { dbErrorMessage } from "@/lib/supabase/http";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { RateManager } from "./rate-manager";
@@ -32,7 +33,7 @@ export default async function RatesPage() {
   ]);
 
   const loadError =
-    ratesResult.error?.message ?? proposalsResult.error?.message ?? null;
+    dbErrorMessage(ratesResult.error) ?? dbErrorMessage(proposalsResult.error);
 
   return (
     <>

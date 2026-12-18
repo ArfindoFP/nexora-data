@@ -21,16 +21,28 @@ export async function uploadAdminImage(
       | { data?: { url?: string }; error?: { message?: string } }
       | null;
 
-    if (!response.ok || !payload?.data?.url) {
+    if (!response.ok) {
       return {
         ok: false,
-        message: payload?.error?.message ?? "Gagal mengunggah foto.",
+        message:
+          payload?.error?.message ??
+          `Unggah foto gagal (HTTP ${response.status}). Coba unggah lagi beberapa saat lagi.`,
+      };
+    }
+    if (!payload?.data?.url) {
+      return {
+        ok: false,
+        message:
+          "Server tidak mengembalikan URL foto. Muat ulang halaman lalu coba unggah lagi.",
       };
     }
 
     return { ok: true, url: payload.data.url };
   } catch {
-    return { ok: false, message: "Gagal menghubungi server. Coba lagi." };
+    return {
+      ok: false,
+      message: "Gagal menghubungi server. Periksa koneksi lalu coba unggah lagi.",
+    };
   }
 }
 

@@ -27,7 +27,7 @@ async function attachCosts(
 
 export async function GET(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const query = parseQuery(request, sparepartsQuerySchema);
   if ("error" in query) return query.error;
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "spareparts", "manage");
   if (forbidden) return forbidden;
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
   const { cost_price, ...payload } = body.data;
 
   if (cost_price !== undefined && session.role !== "owner") {
-    return jsonError("Hanya owner yang boleh mengatur harga modal", 403);
+    return jsonError("Hanya owner yang boleh mengatur harga modal. Minta owner mengubah harga modal ini.", 403);
   }
 
   const supabase = await createSupabaseServerClient();
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
 
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
-  if (!data) return jsonError("Gagal menyimpan sparepart", 500);
+  if (!data) return jsonError("Gagal menyimpan sparepart. Muat ulang halaman sparepart lalu coba lagi.", 500);
 
   if (cost_price !== undefined) {
     const { error: costError } = await setSparepartCost(

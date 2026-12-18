@@ -25,7 +25,9 @@ export function SetPasswordForm() {
     setSuccess(null);
 
     if (password !== confirm) {
-      setError("Konfirmasi password tidak sama.");
+      setError(
+        "Konfirmasi password tidak sama. Ketik ulang password yang sama lalu simpan lagi.",
+      );
       return;
     }
 
@@ -36,7 +38,16 @@ export function SetPasswordForm() {
       const { error: updateError } = await supabase.auth.updateUser({ password });
 
       if (updateError) {
-        setError(updateError.message);
+        const code = String(
+          "code" in updateError ? (updateError.code ?? "") : "",
+        );
+        const message =
+          code === "weak_password"
+            ? "Password terlalu lemah. Gunakan minimal 8 karakter yang sulit ditebak lalu simpan lagi."
+            : code === "same_password"
+              ? "Password baru masih sama dengan password lama. Gunakan password lain lalu simpan lagi."
+              : "Gagal menyimpan password karena server menolak permintaan. Periksa password lalu coba lagi; bila berulang, hubungi pengembang.";
+        setError(message);
         setBusy(false);
         return;
       }
@@ -46,7 +57,7 @@ export function SetPasswordForm() {
       router.replace("/admin");
       router.refresh();
     } catch {
-      setError("Gagal menghubungi server. Coba lagi.");
+      setError("Gagal menghubungi server. Periksa koneksi lalu coba simpan lagi.");
       setBusy(false);
     }
   }

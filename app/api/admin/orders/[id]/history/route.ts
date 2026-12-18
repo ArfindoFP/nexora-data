@@ -8,11 +8,11 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const rawId = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawId.id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const query = parseQuery(request, paginationQuerySchema);
   if ("error" in query) return query.error;
@@ -29,7 +29,7 @@ export async function GET(request: Request, context: Context) {
   const orderMapped = dbErrorResponse(orderError);
   if (orderMapped) return orderMapped;
   if (!order || !canAccessOrder(session.role, session.userId, order)) {
-    return jsonError("Order servis tidak ditemukan", 404);
+    return jsonError("Order servis tidak ditemukan. Muat ulang daftar order lalu pilih order yang masih ada.", 404);
   }
 
   const { data, error, count } = await supabase

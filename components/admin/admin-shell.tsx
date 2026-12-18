@@ -430,14 +430,22 @@ export function AdminShell({
     try {
       const response = await fetch("/api/admin/auth/logout", { method: "POST" });
       if (!response.ok) {
-        toast.error("Gagal keluar. Coba lagi.");
+        const payload = (await response.json().catch(() => null)) as
+          | { error?: { message?: string } }
+          | null;
+        toast.error(
+          payload?.error?.message ??
+            `Logout gagal diproses server (HTTP ${response.status}). Muat ulang halaman lalu coba logout lagi.`,
+        );
         setLoggingOut(false);
         return;
       }
       router.replace("/admin/login");
       router.refresh();
     } catch {
-      toast.error("Gagal keluar. Coba lagi.");
+      toast.error(
+        "Gagal menghubungi server saat logout. Periksa koneksi lalu coba logout lagi.",
+      );
       setLoggingOut(false);
     }
   }

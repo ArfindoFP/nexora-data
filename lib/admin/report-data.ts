@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { dbErrorMessage } from "@/lib/supabase/http";
 
 import {
   buildReportLines,
@@ -84,7 +85,13 @@ export async function loadMonthlyReport(
 
   const failed =
     invoicesResult.error ?? paymentsResult.error ?? completedResult.error;
-  if (failed) return { error: failed.message };
+  if (failed) {
+    return {
+      error:
+        dbErrorMessage({ message: failed.message, code: failed.code }) ??
+        "Laporan bulan ini gagal dimuat dari database. Muat ulang halaman laporan lalu coba lagi.",
+    };
+  }
 
   const lines = buildReportLines(
     ((invoicesResult.data ?? []) as unknown as InvoiceRow[]).map((row) => ({

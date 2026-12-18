@@ -1,7 +1,12 @@
 import { logAudit } from "@/lib/admin/audit";
 import { ATTACHMENT_BUCKET } from "@/lib/admin/attachments";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
-import { dbErrorResponse, jsonError, jsonOk } from "@/lib/supabase/http";
+import {
+  dbErrorResponse,
+  jsonError,
+  jsonOk,
+  storageErrorResponse,
+} from "@/lib/supabase/http";
 import { uuidParamSchema } from "@/lib/supabase/schemas";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -10,20 +15,20 @@ type Context = { params: Promise<{ id: string; attachmentId: string }> };
 
 export async function DELETE(_request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "orders", "manage");
   if (forbidden) return forbidden;
 
   if (session.role === "teknisi") {
-    return jsonError("Hanya owner/admin yang boleh menghapus foto.", 403);
+    return jsonError("Hanya owner/admin yang boleh menghapus foto. Minta owner/admin menghapus foto ini.", 403);
   }
 
   const rawParams = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawParams.id);
   const parsedAttachmentId = uuidParamSchema.safeParse(rawParams.attachmentId);
   if (!parsedId.success || !parsedAttachmentId.success) {
-    return jsonError("ID tidak valid", 422);
+    return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
   }
 
   const supabase = await createSupabaseServerClient();
@@ -36,14 +41,22 @@ export async function DELETE(_request: Request, context: Context) {
 
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
-  if (!data) return jsonError("Foto tidak ditemukan", 404);
+  if (!data) return jsonError("Foto tidak ditemukan. Muat ulang halaman order lalu pilih foto yang masih ada.", 404);
 
   // Berkas dihapus lebih dulu supaya tidak ada objek yatim tanpa baris metadata.
   const { error: removeError } = await createSupabaseAdminClient()
     .storage.from(ATTACHMENT_BUCKET)
     .remove([data.storage_path]);
 
-  if (removeError) return jsonError("Gagal menghapus berkas foto", 400);
+  if (removeError) {
+    return (
+      storageErrorResponse(removeError, ATTACHMENT_BUCKET) ??
+      jsonError(
+        "Gagal menghapus berkas foto dari storage. Muat ulang halaman lalu coba lagi.",
+        400,
+      )
+    );
+  }
 
   const { error: deleteError } = await supabase
     .from("service_attachments")

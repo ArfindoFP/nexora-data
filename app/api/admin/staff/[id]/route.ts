@@ -59,19 +59,19 @@ function resolveRows(input: {
 
 export async function PATCH(request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = ownerOnly(session);
   if (forbidden) return forbidden;
 
   const rawId = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawId.id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const body = await parseBody(request, staffUpdateSchema);
   if ("error" in body) return body.error;
   if (Object.keys(body.data).length === 0) {
-    return jsonError("Tidak ada field untuk diubah", 422);
+    return jsonError("Tidak ada field yang dikirim untuk diubah. Ubah minimal satu isian lalu simpan lagi.", 422);
   }
 
   const targetId = parsedId.data;
@@ -98,10 +98,10 @@ export async function PATCH(request: Request, context: Context) {
 
   const targetMapped = dbErrorResponse(targetError);
   if (targetMapped) return targetMapped;
-  if (!target) return jsonError("Staf tidak ditemukan", 404);
+  if (!target) return jsonError("Staf tidak ditemukan. Muat ulang daftar staf lalu pilih akun yang masih ada.", 404);
 
   if (target.role === "owner" && wantsPermissions) {
-    return jsonError("Owner selalu punya akses penuh.", 400);
+    return jsonError("Owner selalu punya akses penuh sehingga izinnya tidak bisa diubah. Edit akun owner lain atau ubah role-nya dulu.", 400);
   }
 
   const removesOwner =
@@ -117,7 +117,7 @@ export async function PATCH(request: Request, context: Context) {
     const ownerMapped = dbErrorResponse(ownerError);
     if (ownerMapped) return ownerMapped;
     if (!allowed) {
-      return jsonError("Harus ada minimal satu owner aktif.", 400);
+      return jsonError("Harus ada minimal satu owner aktif. Aktifkan atau tambahkan owner lain dulu sebelum mengubah akun ini.", 400);
     }
   }
 
@@ -145,7 +145,7 @@ export async function PATCH(request: Request, context: Context) {
 
     const mapped = dbErrorResponse(error);
     if (mapped) return mapped;
-    if (!data) return jsonError("Staf tidak ditemukan", 404);
+    if (!data) return jsonError("Staf tidak ditemukan. Muat ulang daftar staf lalu pilih akun yang masih ada.", 404);
     profile = data;
   }
 
@@ -205,19 +205,19 @@ export async function PATCH(request: Request, context: Context) {
 
 export async function DELETE(_request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = ownerOnly(session);
   if (forbidden) return forbidden;
 
   const rawId = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawId.id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const targetId = parsedId.data;
 
   if (targetId === session.userId) {
-    return jsonError("Tidak bisa menghapus akun sendiri.", 400);
+    return jsonError("Tidak bisa menghapus akun sendiri. Minta owner lain menghapus akun ini.", 400);
   }
 
   const admin = createSupabaseAdminClient();
@@ -229,7 +229,7 @@ export async function DELETE(_request: Request, context: Context) {
 
   const targetMapped = dbErrorResponse(targetError);
   if (targetMapped) return targetMapped;
-  if (!target) return jsonError("Staf tidak ditemukan", 404);
+  if (!target) return jsonError("Staf tidak ditemukan. Muat ulang daftar staf lalu pilih akun yang masih ada.", 404);
 
   if (target.role === "owner") {
     const { allowed, error: ownerError } = await hasAnotherActiveOwner(
@@ -239,14 +239,14 @@ export async function DELETE(_request: Request, context: Context) {
     const ownerMapped = dbErrorResponse(ownerError);
     if (ownerMapped) return ownerMapped;
     if (!allowed) {
-      return jsonError("Harus ada minimal satu owner aktif.", 400);
+      return jsonError("Harus ada minimal satu owner aktif. Aktifkan atau tambahkan owner lain dulu sebelum mengubah akun ini.", 400);
     }
   }
 
   const { error } = await admin.auth.admin.deleteUser(targetId);
   if (error) {
     console.error("staff delete:", error);
-    return jsonError("Gagal menghapus akun staf.", 400);
+    return jsonError("Gagal menghapus akun staf. Muat ulang halaman staf lalu coba lagi.", 400);
   }
 
   return jsonOk({ deleted: true, id: targetId });

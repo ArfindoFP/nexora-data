@@ -191,15 +191,15 @@ export function InvoiceDetailManager({
     const unitPrice = parseRibuan(itemUnitPrice);
 
     if (!Number.isInteger(quantity) || quantity < 1) {
-      setItemError("Jumlah minimal 1.");
+      setItemError("Jumlah item minimal 1. Isi jumlah lalu simpan lagi.");
       return;
     }
     if (!Number.isInteger(unitPrice) || unitPrice < 0) {
-      setItemError("Harga satuan tidak valid.");
+      setItemError("Harga satuan tidak valid. Isi nominal 0 atau lebih lalu simpan lagi.");
       return;
     }
     if (itemDescription.trim().length === 0) {
-      setItemError("Deskripsi item wajib diisi.");
+      setItemError("Deskripsi item wajib diisi. Lengkapi deskripsi lalu simpan lagi.");
       return;
     }
 
@@ -252,7 +252,7 @@ export function InvoiceDetailManager({
     }));
 
     if (rows.some((row) => !Number.isInteger(row.amount) || row.amount < 1)) {
-      setPaymentError("Setiap baris pembayaran minimal Rp1.");
+      setPaymentError("Setiap baris pembayaran minimal Rp1. Isi nominal pembayaran lalu coba lagi.");
       return;
     }
 

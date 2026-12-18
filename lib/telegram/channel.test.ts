@@ -4,6 +4,7 @@ import {
   buildChannelMedia,
   buildOrderCaption,
   maskPhone,
+  orderPostFailure,
   photoWindow,
   type OrderPostData,
 } from "./channel";
@@ -59,6 +60,28 @@ describe("photoWindow", () => {
 
   it("kosong: tidak ada rentang", () => {
     expect(photoWindow([])).toBeNull();
+  });
+});
+
+describe("orderPostFailure", () => {
+  it("tidak menganggap posted sebagai kegagalan", () => {
+    expect(orderPostFailure("posted")).toBeNull();
+  });
+
+  it("membedakan konfigurasi, foto, database, dan Telegram", () => {
+    expect(orderPostFailure("channel-config")?.status).toBe(422);
+    expect(orderPostFailure("channel-config")?.message).toContain("TELEGRAM_CHANNEL_ID");
+
+    expect(orderPostFailure("token-config")?.message).toContain("TELEGRAM_BOT_TOKEN");
+    expect(orderPostFailure("no-photo")?.message).toContain("Unggah minimal 1 foto before");
+
+    expect(orderPostFailure("claim-failed")?.message).toContain("diklaim");
+    expect(orderPostFailure("signed-url-failed")?.message).toContain("service-photos");
+    expect(orderPostFailure("data-read-failed")?.message).toContain("Muat ulang halaman");
+
+    expect(orderPostFailure("telegram-failed")?.status).toBe(502);
+    expect(orderPostFailure("telegram-failed")?.message).toContain("admin channel");
+    expect(orderPostFailure("telegram-failed")?.message).toContain("token benar");
   });
 });
 

@@ -3,6 +3,7 @@ import { can } from "@/lib/admin/access";
 import { requireStaffPage } from "@/lib/admin/guard";
 import { referralIsActive } from "@/lib/admin/referral";
 import type { Referral } from "@/lib/admin/types";
+import { dbErrorMessage } from "@/lib/supabase/http";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { ReferralManager, type ReferralListed } from "./referral-manager";
@@ -46,7 +47,7 @@ export default async function ReferralsPage() {
           role="alert"
           className="rounded-xl border border-[var(--blk-error)]/40 bg-[var(--blk-error-soft)] px-4 py-3 text-sm text-[color:var(--blk-error)]"
         >
-          Gagal memuat kode referral: {error.message}
+          Gagal memuat kode referral: {dbErrorMessage(error)}
         </p>
       ) : null}
 

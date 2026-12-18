@@ -10,7 +10,7 @@ const ORDER_SELECT =
 
 export async function GET(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const query = parseQuery(request, ordersQuerySchema);
   if ("error" in query) return query.error;
@@ -40,13 +40,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "orders", "manage");
   if (forbidden) return forbidden;
 
   if (!canCreateOrders(session.role)) {
-    return jsonError("Hanya owner/admin yang boleh membuat order.", 403);
+    return jsonError("Hanya owner/admin yang boleh membuat order. Minta owner/admin membuat order ini.", 403);
   }
 
   const body = await parseBody(request, orderCreateSchema);
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
         discount_value: number;
       }>();
     if (!referral || !referralIsActive(referral)) {
-      return jsonError("Kode referral tidak ditemukan atau tidak berlaku.", 422);
+      return jsonError("Kode referral tidak ditemukan atau tidak berlaku. Pilih kode referral yang masih aktif lalu simpan lagi.", 422);
     }
   }
 

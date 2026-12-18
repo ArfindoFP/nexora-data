@@ -13,7 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET() {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -34,7 +34,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "referrals", "manage");
   if (forbidden) return forbidden;
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error?.code === "23505") {
-    return jsonError("Kode referral sudah digunakan.", 409);
+    return jsonError("Kode referral sudah digunakan order lain. Pilih kode lain atau hapus relasinya dulu.", 409);
   }
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;

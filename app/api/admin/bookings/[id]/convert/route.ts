@@ -1,7 +1,7 @@
 import { logAudit } from "@/lib/admin/audit";
 import { canCreateOrders } from "@/lib/admin/order-access";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
-import { jsonError, jsonOk } from "@/lib/supabase/http";
+import { dbErrorResponse, jsonError, jsonOk } from "@/lib/supabase/http";
 import { uuidParamSchema } from "@/lib/supabase/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -12,7 +12,7 @@ type ConvertedRow = { order_id: string; ticket_number: string };
 /** Booking → pelanggan + perangkat + order servis lewat satu transaksi DB. */
 export async function POST(_request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const bookingForbidden = requirePermission(session, "bookings", "manage");
   if (bookingForbidden) return bookingForbidden;
@@ -21,12 +21,12 @@ export async function POST(_request: Request, context: Context) {
   if (orderForbidden) return orderForbidden;
 
   if (!canCreateOrders(session.role)) {
-    return jsonError("Hanya owner/admin yang boleh membuat order.", 403);
+    return jsonError("Hanya owner/admin yang boleh membuat order. Minta owner/admin membuat order ini.", 403);
   }
 
   const { id } = await context.params;
   const parsedId = uuidParamSchema.safeParse(id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("convert_booking", {
@@ -34,17 +34,22 @@ export async function POST(_request: Request, context: Context) {
   });
 
   if (error) {
-    if (error.code === "P0002") {
-      return jsonError("Booking tidak ditemukan", 404);
-    }
-    if (error.code === "P0001") return jsonError(error.message, 409);
-    if (error.code === "42501") return jsonError("Akses ditolak", 403);
+    const mapped = dbErrorResponse(error);
+    if (mapped) return mapped;
     console.error("booking convert:", error);
-    return jsonError("Gagal mengonversi booking", 500);
+    return jsonError(
+      "Gagal mengonversi booking menjadi order. Muat ulang data booking lalu coba lagi.",
+      500,
+    );
   }
 
   const row = (Array.isArray(data) ? data[0] : data) as ConvertedRow | null;
-  if (!row) return jsonError("Gagal mengonversi booking", 500);
+  if (!row) {
+    return jsonError(
+      "Respons konversi tidak berisi order. Muat ulang daftar booking lalu coba lagi.",
+      500,
+    );
+  }
 
   await logAudit({
     action: "booking.convert",

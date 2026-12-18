@@ -33,6 +33,7 @@ import {
   ORDER_STEP_FORM,
   nextOrderStatuses,
   orderStepError,
+  pickupInvoiceBlocker,
   warrantyDaysError,
 } from "@/lib/admin/status-flow";
 import type {
@@ -152,8 +153,10 @@ export function OrderDetailManager({
         approval,
       })
     : null;
-  const invoiceBlocked =
-    needsWarranty && invoiceStatus !== null && invoiceStatus !== "lunas";
+  const invoiceBlocker = needsWarranty
+    ? pickupInvoiceBlocker(invoiceStatus)
+    : null;
+  const invoiceBlocked = invoiceBlocker !== null;
   const qcReady = qcChecks.length > 0 || qcExtra.trim() !== "";
   const warrantyDaysErrorText = warrantyDaysError(warrantyDays);
   const warrantyReady = !needsWarranty || warrantyDaysErrorText === null;
@@ -1046,9 +1049,9 @@ export function OrderDetailManager({
           </label>
         ) : null}
 
-        {invoiceBlocked ? (
+        {invoiceBlocker ? (
           <p className="mb-3 rounded-lg border border-[var(--blk-error)]/40 bg-[var(--blk-error-soft)] px-3 py-2 text-[12px] text-[color:var(--blk-error)]">
-            Invoice belum lunas. Lunasi invoice dulu sebelum menyerahkan unit.
+            {invoiceBlocker}
           </p>
         ) : null}
 

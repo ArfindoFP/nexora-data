@@ -22,10 +22,14 @@ export function validateAttachment(file: {
   size: number;
 }): string | null {
   if (!attachmentExtension(file.type)) {
-    return "Format foto harus JPG, PNG, atau WebP.";
+    return "Format foto harus JPG, PNG, atau WebP. Pilih foto dengan format itu lalu unggah lagi.";
   }
-  if (file.size <= 0) return "Berkas kosong.";
-  if (file.size > MAX_ATTACHMENT_BYTES) return "Ukuran foto maksimal 5 MB.";
+  if (file.size <= 0) {
+    return "Berkas kosong. Pilih file foto yang berisi lalu unggah lagi.";
+  }
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    return "Ukuran foto maksimal 5 MB. Kompres foto lalu unggah lagi.";
+  }
   return null;
 }
 

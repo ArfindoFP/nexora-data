@@ -6,6 +6,7 @@ import type {
   ServiceOfferingRow,
   SiteHeroRow,
 } from "@/lib/site-content";
+import { dbErrorMessage } from "@/lib/supabase/http";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { ContentManager } from "./content-manager";
@@ -34,10 +35,9 @@ export default async function ContentPage() {
   ]);
 
   const loadError =
-    heroResult.error?.message ??
-    servicesResult.error?.message ??
-    galleryResult.error?.message ??
-    null;
+    dbErrorMessage(heroResult.error) ??
+    dbErrorMessage(servicesResult.error) ??
+    dbErrorMessage(galleryResult.error);
 
   return (
     <>

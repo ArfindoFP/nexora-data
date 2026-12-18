@@ -36,7 +36,10 @@ export function LoginForm() {
         | null;
 
       if (!response.ok) {
-        setError(payload?.error?.message ?? "Gagal masuk.");
+        setError(
+          payload?.error?.message ??
+            `Login gagal diproses server (HTTP ${response.status}). Periksa email dan password lalu coba lagi.`,
+        );
         setBusy(false);
         return;
       }
@@ -46,7 +49,7 @@ export function LoginForm() {
       router.replace("/admin");
       router.refresh();
     } catch {
-      setError("Gagal menghubungi server. Coba lagi.");
+      setError("Gagal menghubungi server. Periksa koneksi lalu coba login lagi.");
       setBusy(false);
     }
   }

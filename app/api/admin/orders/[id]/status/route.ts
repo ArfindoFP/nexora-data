@@ -1,5 +1,9 @@
 import { canAccessOrder } from "@/lib/admin/order-access";
-import { canTransitionOrder } from "@/lib/admin/status-flow";
+import {
+  canTransitionOrder,
+  pickupInvoiceBlocker,
+} from "@/lib/admin/status-flow";
+import { serviceStatusLabels } from "@/lib/admin/format";
 import { loadStatusUpdatePhotoUrls, postOrderUpdate } from "@/lib/telegram/channel";
 import { getStaffSession, isOwner, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
@@ -14,25 +18,25 @@ type Context = { params: Promise<{ id: string }> };
  */
 export async function POST(request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "orders", "manage");
   if (forbidden) return forbidden;
 
   const rawId = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawId.id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const body = await parseBody(request, orderStatusSchema);
   if ("error" in body) return body.error;
 
   if (body.data.status === "batal" && !isOwner(session)) {
-    return jsonError("Hanya owner yang boleh membatalkan order.", 403);
+    return jsonError("Hanya owner yang boleh membatalkan order. Minta owner membatalkan order ini.", 403);
   }
 
   if (body.data.status === "diambil") {
     if (session.role === "teknisi") {
-      return jsonError("Hanya owner/admin yang boleh menyerahkan unit.", 403);
+      return jsonError("Hanya owner/admin yang boleh menyerahkan unit. Minta owner/admin memproses penyerahan ini.", 403);
     }
   }
 
@@ -54,7 +58,7 @@ export async function POST(request: Request, context: Context) {
   const currentMapped = dbErrorResponse(currentError);
   if (currentMapped) return currentMapped;
   if (!current || !canAccessOrder(session.role, session.userId, current)) {
-    return jsonError("Order tidak ditemukan", 404);
+    return jsonError("Order tidak ditemukan atau tidak dapat diakses. Muat ulang daftar order lalu pilih order yang masih ada.", 404);
   }
 
   if (
@@ -80,19 +84,17 @@ export async function POST(request: Request, context: Context) {
       .maybeSingle<{ status: string }>();
     const invoiceMapped = dbErrorResponse(invoiceError);
     if (invoiceMapped) return invoiceMapped;
-    if (invoice && invoice.status !== "lunas") {
-      return jsonError(
-        "Invoice belum lunas. Lunasi dulu sebelum menyerahkan unit.",
-        422,
-      );
-    }
+    const blocker = pickupInvoiceBlocker(
+      (invoice?.status as "draft" | "terkirim" | "lunas" | "batal" | undefined) ?? null,
+    );
+    if (blocker) return jsonError(blocker, 422);
   }
 
   const from = current.status as Parameters<typeof canTransitionOrder>[0];
   const to = body.data.status;
   if (from !== to && !canTransitionOrder(from, to)) {
     return jsonError(
-      `Status tidak bisa berpindah dari ${from} ke ${to}.`,
+      `Status tidak bisa berpindah dari ${serviceStatusLabels[from] ?? from} ke ${serviceStatusLabels[to] ?? to}. Muat ulang halaman lalu pilih status yang tersedia.`,
       422,
     );
   }

@@ -6,6 +6,7 @@ import {
   canTransitionBooking,
   canTransitionOrder,
   orderStepError,
+  pickupInvoiceBlocker,
   warrantyDaysError,
 } from "./status-flow";
 
@@ -44,14 +45,14 @@ describe("isian popup per alur status", () => {
 
   it("meminta diagnosa lalu biaya saat menunggu persetujuan", () => {
     expect(orderStepError("menunggu_persetujuan", empty)).toBe(
-      "Diagnosa wajib diisi minimal 10 karakter.",
+      "Diagnosa wajib diisi minimal 10 karakter. Lengkapi diagnosa lalu simpan lagi.",
     );
     expect(
       orderStepError("menunggu_persetujuan", {
         ...empty,
         diagnosis: "LCD rusak total",
       }),
-    ).toBe("Estimasi biaya wajib diisi lebih dari 0.");
+    ).toBe("Estimasi biaya wajib diisi lebih dari 0. Isi nominal biaya lalu simpan lagi.");
     expect(
       orderStepError("menunggu_persetujuan", {
         ...empty,
@@ -63,7 +64,7 @@ describe("isian popup per alur status", () => {
 
   it("meminta persetujuan pelanggan sebelum dikerjakan", () => {
     expect(orderStepError("dikerjakan", empty)).toBe(
-      "Centang persetujuan pelanggan dulu.",
+      "Centang persetujuan pelanggan dulu sebelum mengubah status.",
     );
     expect(orderStepError("dikerjakan", { ...empty, approval: true })).toBeNull();
   });
@@ -71,7 +72,7 @@ describe("isian popup per alur status", () => {
   it("mewajibkan catatan saat menunggu sparepart", () => {
     expect(ORDER_STEP_FORM.menunggu_sparepart.noteRequired).toBe(true);
     expect(orderStepError("menunggu_sparepart", empty)).toBe(
-      "Catatan wajib diisi minimal 3 karakter.",
+      "Catatan wajib diisi minimal 3 karakter. Lengkapi catatan lalu simpan lagi.",
     );
     expect(
       orderStepError("menunggu_sparepart", { ...empty, note: "tunggu LCD" }),
@@ -93,9 +94,29 @@ describe("durasi garansi opsional", () => {
   });
 
   it("menolak nilai di luar rentang", () => {
-    expect(warrantyDaysError("0")).not.toBeNull();
-    expect(warrantyDaysError("3651")).not.toBeNull();
-    expect(warrantyDaysError("abc")).not.toBeNull();
+    for (const value of ["0", "3651", "abc"]) {
+      const message = warrantyDaysError(value);
+      expect(message).toContain("1–3650 hari");
+      expect(message).toContain("Perbaiki isian");
+    }
+  });
+});
+
+describe("penyerahan unit butuh invoice lunas", () => {
+  it("membedakan invoice belum ada, batal, belum lunas, dan lunas", () => {
+    expect(pickupInvoiceBlocker(null)).toBe(
+      "Invoice untuk order ini belum dibuat. Buat invoice di menu Invoice, lalu lunasi sebelum menyerahkan unit.",
+    );
+    expect(pickupInvoiceBlocker("batal")).toBe(
+      "Invoice order ini sudah dibatalkan. Owner perlu menghapus invoice batal, membuat invoice baru, dan melunasinya sebelum unit diserahkan.",
+    );
+    expect(pickupInvoiceBlocker("draft")).toBe(
+      "Invoice belum lunas. Lunasi invoice sampai status Lunas sebelum menyerahkan unit.",
+    );
+    expect(pickupInvoiceBlocker("terkirim")).toBe(
+      "Invoice belum lunas. Lunasi invoice sampai status Lunas sebelum menyerahkan unit.",
+    );
+    expect(pickupInvoiceBlocker("lunas")).toBeNull();
   });
 });
 

@@ -35,14 +35,14 @@ async function loadOrder(id: string) {
  */
 export async function POST(request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "orders", "manage");
   if (forbidden) return forbidden;
 
   const rawId = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawId.id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const body = await parseBody(request, orderCancelRequestSchema);
   if ("error" in body) return body.error;
@@ -50,15 +50,15 @@ export async function POST(request: Request, context: Context) {
   const { supabase, data: current, mappedError } = await loadOrder(parsedId.data);
   if (mappedError) return mappedError;
   if (!current || !canAccessOrder(session.role, session.userId, current)) {
-    return jsonError("Order tidak ditemukan", 404);
+    return jsonError("Order tidak ditemukan atau tidak dapat diakses. Muat ulang daftar order lalu pilih order yang masih ada.", 404);
   }
 
   if (!canTransitionOrder(current.status, "batal")) {
-    return jsonError("Order pada status ini tidak bisa dibatalkan.", 422);
+    return jsonError("Order pada status ini tidak bisa dibatalkan. Muat ulang halaman order lalu pilih aksi yang tersedia.", 422);
   }
 
   if (current.cancel_requested_at) {
-    return jsonError("Sudah ada pengajuan pembatalan untuk order ini.", 409);
+    return jsonError("Sudah ada pengajuan pembatalan untuk order ini. Tunggu owner meninjau pengajuan yang ada.", 409);
   }
 
   const { data, error } = await supabase
@@ -74,7 +74,7 @@ export async function POST(request: Request, context: Context) {
 
   const updateMapped = dbErrorResponse(error);
   if (updateMapped) return updateMapped;
-  if (!data) return jsonError("Order tidak ditemukan", 404);
+  if (!data) return jsonError("Order tidak ditemukan atau tidak dapat diakses. Muat ulang daftar order lalu pilih order yang masih ada.", 404);
 
   await logAudit({
     action: "order.cancel_request",
@@ -92,21 +92,21 @@ export async function POST(request: Request, context: Context) {
 /** Owner menolak pengajuan; kolom pengajuan dikosongkan. */
 export async function DELETE(_request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   if (!isOwner(session)) {
-    return jsonError("Hanya owner yang boleh menolak pengajuan batal.", 403);
+    return jsonError("Hanya owner yang boleh menolak pengajuan batal. Minta owner meninjau pengajuan ini.", 403);
   }
 
   const rawId = await context.params;
   const parsedId = uuidParamSchema.safeParse(rawId.id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const { supabase, data: current, mappedError } = await loadOrder(parsedId.data);
   if (mappedError) return mappedError;
-  if (!current) return jsonError("Order tidak ditemukan", 404);
+  if (!current) return jsonError("Order tidak ditemukan atau tidak dapat diakses. Muat ulang daftar order lalu pilih order yang masih ada.", 404);
   if (!current.cancel_requested_at) {
-    return jsonError("Tidak ada pengajuan pembatalan.", 404);
+    return jsonError("Tidak ada pengajuan pembatalan untuk order ini. Muat ulang halaman order lalu coba lagi.", 404);
   }
 
   const { data, error } = await supabase
@@ -122,7 +122,7 @@ export async function DELETE(_request: Request, context: Context) {
 
   const updateMapped = dbErrorResponse(error);
   if (updateMapped) return updateMapped;
-  if (!data) return jsonError("Order tidak ditemukan", 404);
+  if (!data) return jsonError("Order tidak ditemukan atau tidak dapat diakses. Muat ulang daftar order lalu pilih order yang masih ada.", 404);
 
   await logAudit({
     action: "order.cancel_reject",

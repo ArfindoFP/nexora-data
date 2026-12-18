@@ -9,7 +9,7 @@ import { jsonError } from "@/lib/supabase/http";
 
 export async function GET(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = ownerOnly(session);
   if (forbidden) return forbidden;
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     new URL(request.url).searchParams.get("bulan") ??
     jakartaMonthKey(new Date());
   if (!isMonthKey(bulan)) {
-    return jsonError("Format bulan harus YYYY-MM.", 422);
+    return jsonError("Format bulan harus YYYY-MM. Perbaiki parameter bulan lalu coba lagi.", 422);
   }
 
   const report = await loadMonthlyReport(bulan);

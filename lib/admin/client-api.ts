@@ -40,21 +40,44 @@ export async function apiRequest<T>(
     });
 
     const payload = (await response.json().catch(() => null)) as
-      | { data?: T; error?: { message?: string } }
+      | {
+          data?: T;
+          error?: {
+            message?: string;
+            details?: Array<{ path?: string; message?: string }>;
+          };
+        }
       | null;
 
     if (!response.ok) {
+      const detail = Array.isArray(payload?.error?.details)
+        ? payload.error.details[0]
+        : undefined;
+      const detailMessage = detail?.message
+        ? `${detail.path ? `${detail.path}: ` : ""}${detail.message}`
+        : null;
       return {
         ok: false,
-        message: payload?.error?.message ?? "Gagal memproses permintaan.",
+        message:
+          payload?.error?.message ??
+          detailMessage ??
+          `Gagal memproses permintaan (HTTP ${response.status}). Coba lagi beberapa saat lagi.`,
       };
     }
 
-    return { ok: true, data: payload?.data as T };
+    if (!payload || payload.data === undefined) {
+      return {
+        ok: false,
+        message:
+          "Respons server tidak berisi data yang diharapkan. Muat ulang halaman lalu coba lagi.",
+      };
+    }
+
+    return { ok: true, data: payload.data };
   } catch {
     return {
       ok: false,
-      message: "Gagal menghubungi server. Coba lagi.",
+      message: "Gagal menghubungi server. Periksa koneksi lalu coba lagi.",
     };
   } finally {
     setPending(-1);

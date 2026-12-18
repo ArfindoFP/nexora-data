@@ -16,14 +16,17 @@ type Context = { params: Promise<{ id: string }> };
 /** Owner menyetujui atau menolak pengajuan tarif. */
 export async function PATCH(request: Request, context: Context) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
   if (session.role !== "owner") {
-    return jsonError("Hanya owner yang boleh menyetujui tarif", 403);
+    return jsonError(
+      "Hanya owner yang boleh menyetujui tarif. Minta owner meninjau pengajuan ini.",
+      403,
+    );
   }
 
   const { id } = await context.params;
   const parsedId = uuidParamSchema.safeParse(id);
-  if (!parsedId.success) return jsonError("ID tidak valid", 422);
+  if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const body = await parseBody(request, rateDecisionSchema);
   if ("error" in body) return body.error;
@@ -47,7 +50,10 @@ export async function PATCH(request: Request, context: Context) {
     const mapped = dbErrorResponse(error);
     if (mapped) return mapped;
     if (!data) {
-      return jsonError("Pengajuan sudah diproses atau tidak ditemukan", 409);
+      return jsonError(
+        "Pengajuan tidak ditemukan atau sudah diproses. Muat ulang daftar tarif untuk melihat status terbaru.",
+        409,
+      );
     }
 
     await logAudit({
@@ -65,12 +71,14 @@ export async function PATCH(request: Request, context: Context) {
   });
 
   if (error) {
-    if (error.code === "P0002") return jsonError(error.message, 404);
-    if (error.code === "P0001") return jsonError(error.message, 409);
-    if (error.code === "42501") return jsonError("Akses ditolak", 403);
+    const mapped = dbErrorResponse(error);
+    if (mapped) return mapped;
 
     console.error("rate approve:", error);
-    return jsonError("Gagal menyetujui pengajuan tarif", 500);
+    return jsonError(
+      "Gagal menyetujui pengajuan tarif. Muat ulang halaman tarif lalu coba lagi.",
+      500,
+    );
   }
 
   revalidateTag("rates", "max");

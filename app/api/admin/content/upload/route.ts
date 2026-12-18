@@ -8,26 +8,26 @@ import { deleteUnusedGalleryImage } from "@/lib/admin/site-content-storage";
 import { GALLERY_BUCKET } from "@/lib/site-content";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
-import { jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
+import { jsonError, jsonOk, parseBody, storageErrorResponse } from "@/lib/supabase/http";
 import { uploadedImageCleanupSchema } from "@/lib/supabase/schemas";
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "content", "manage");
   if (forbidden) return forbidden;
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > MAX_ATTACHMENT_BYTES + 64 * 1024) {
-    return jsonError("Ukuran foto maksimal 5 MB.", 413);
+    return jsonError("Ukuran foto maksimal 5 MB. Kompres foto lalu unggah lagi.", 413);
   }
 
   const form = await request.formData().catch(() => null);
-  if (!form) return jsonError("Body harus form-data yang valid", 400);
+  if (!form) return jsonError("Body harus form-data yang valid. Muat ulang halaman lalu pilih foto lagi.", 400);
 
   const file = form.get("file");
-  if (!(file instanceof File)) return jsonError("Berkas foto wajib diisi", 422);
+  if (!(file instanceof File)) return jsonError("Berkas foto wajib diisi. Pilih satu foto JPG, PNG, atau WebP lalu unggah lagi.", 422);
 
   const invalid = validateAttachment(file);
   if (invalid) return jsonError(invalid, 422);
@@ -43,8 +43,13 @@ export async function POST(request: Request) {
     .upload(path, file, { contentType: file.type, upsert: false });
 
   if (uploadError) {
-    console.error("content upload:", uploadError);
-    return jsonError("Gagal mengunggah foto.", 400);
+    return (
+      storageErrorResponse(uploadError, GALLERY_BUCKET) ??
+      jsonError(
+        "Gagal mengunggah foto ke storage. Coba unggah lagi beberapa saat lagi.",
+        400,
+      )
+    );
   }
 
   const { data } = storage.storage.from(GALLERY_BUCKET).getPublicUrl(path);
@@ -63,7 +68,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = requirePermission(session, "content", "manage");
   if (forbidden) return forbidden;

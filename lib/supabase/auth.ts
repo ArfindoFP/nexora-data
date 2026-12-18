@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   FULL_PERMISSIONS,
+  MODULE_LABELS,
   can,
   type Module,
   type PermissionAction,
@@ -88,10 +89,19 @@ export async function getStaffSession(): Promise<StaffSession | null> {
   };
 }
 
+const ACTION_LABELS: Record<PermissionAction, string> = {
+  view: "lihat",
+  manage: "kelola",
+  delete: "hapus",
+};
+
 /** Mengembalikan respons 403 bila bukan owner, atau null bila boleh lanjut. */
 export function ownerOnly(session: StaffSession): NextResponse | null {
   if (session.role !== "owner") {
-    return jsonError("Hanya owner yang boleh melakukan aksi ini", 403);
+    return jsonError(
+      "Hanya owner yang boleh melakukan aksi ini. Minta owner menjalankan atau menyetujui aksi tersebut.",
+      403,
+    );
   }
   return null;
 }
@@ -107,5 +117,8 @@ export function requirePermission(
   action: PermissionAction = "view",
 ): NextResponse | null {
   if (can(session.permissions, module, action)) return null;
-  return jsonError("Anda tidak punya akses ke aksi ini.", 403);
+  return jsonError(
+    `Role Anda tidak punya izin ${ACTION_LABELS[action]} pada modul ${MODULE_LABELS[module]}. Minta owner menambahkan izin itu lewat menu Staf.`,
+    403,
+  );
 }

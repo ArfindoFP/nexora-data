@@ -32,7 +32,7 @@ function resolveRows(input: {
 
 export async function GET() {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = ownerOnly(session);
   if (forbidden) return forbidden;
@@ -45,7 +45,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
-  if (!session) return jsonError("Tidak terautentikasi", 401);
+  if (!session) return jsonError("Sesi admin tidak ditemukan atau sudah habis. Login ulang di /admin/login lalu coba lagi.", 401);
 
   const forbidden = ownerOnly(session);
   if (forbidden) return forbidden;
@@ -73,17 +73,24 @@ export async function POST(request: Request) {
   const createdUser = "data" in created ? created.data.user : null;
 
   if (created.error || !createdUser) {
+    console.error("staff create auth:", created.error);
     const message = created.error?.message ?? "";
     if (/already|registered|exists/i.test(message)) {
-      return jsonError("Email sudah terdaftar.", 409);
+      return jsonError(
+        "Email sudah terdaftar. Gunakan email lain atau undang ulang staf yang sudah ada.",
+        409,
+      );
     }
     if (invite) {
       return jsonError(
-        `Undangan gagal dikirim: ${message || "periksa SMTP dan Site URL Supabase"}. Gunakan mode password manual bila email belum dikonfigurasi.`,
+        "Undangan gagal dikirim. Periksa SMTP dan Site URL Supabase, atau gunakan mode password manual.",
         400,
       );
     }
-    return jsonError(message || "Gagal membuat akun staf.", 400);
+    return jsonError(
+      "Gagal membuat akun staf. Periksa email dan password lalu coba lagi.",
+      400,
+    );
   }
 
   const userId = createdUser.id;
@@ -99,7 +106,7 @@ export async function POST(request: Request) {
       await admin.auth.admin.deleteUser(userId);
       return (
         dbErrorResponse(roleError) ??
-        jsonError("Gagal menetapkan role akun.", 500)
+        jsonError("Gagal menetapkan role akun. Muat ulang halaman staf lalu coba lagi.", 500)
       );
     }
   }
@@ -117,7 +124,7 @@ export async function POST(request: Request) {
       await admin.auth.admin.deleteUser(userId);
       return (
         dbErrorResponse(permissionError) ??
-        jsonError("Gagal menyimpan izin staf.", 500)
+        jsonError("Gagal menyimpan izin staf. Muat ulang halaman staf lalu coba lagi.", 500)
       );
     }
   }

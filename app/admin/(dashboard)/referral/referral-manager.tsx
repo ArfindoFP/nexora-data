@@ -103,7 +103,7 @@ export function ReferralManager({
     };
 
     if (payload.discount_value < 1) {
-      setFormError("Nilai diskon minimal 1.");
+      setFormError("Nilai diskon minimal 1. Isi diskon 1 atau lebih lalu simpan lagi.");
       return;
     }
 

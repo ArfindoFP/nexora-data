@@ -133,7 +133,7 @@ export function BookingManager({
     const iso = fromJakartaInput(value);
 
     if (!iso) {
-      setError("Jadwal wajib diisi.");
+      setError("Jadwal wajib diisi. Isi tanggal dan jam lalu simpan lagi.");
       return;
     }
 
