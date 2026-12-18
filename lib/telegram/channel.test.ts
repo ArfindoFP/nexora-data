@@ -4,6 +4,7 @@ import {
   buildChannelMedia,
   buildOrderCaption,
   maskPhone,
+  photoWindow,
   type OrderPostData,
 } from "./channel";
 
@@ -33,6 +34,31 @@ describe("maskPhone", () => {
 
   it("null bila kosong", () => {
     expect(maskPhone(null)).toBeNull();
+  });
+});
+
+describe("photoWindow", () => {
+  it("dua riwayat: batas bawah dari riwayat lama, batas atas riwayat baru", () => {
+    expect(
+      photoWindow([
+        { created_at: "2026-12-18T10:00:00Z" },
+        { created_at: "2026-12-18T09:00:00Z" },
+      ]),
+    ).toEqual({
+      after: "2026-12-18T09:00:00Z",
+      until: "2026-12-18T10:00:00Z",
+    });
+  });
+
+  it("satu riwayat: tanpa batas bawah", () => {
+    expect(photoWindow([{ created_at: "2026-12-18T10:00:00Z" }])).toEqual({
+      after: null,
+      until: "2026-12-18T10:00:00Z",
+    });
+  });
+
+  it("kosong: tidak ada rentang", () => {
+    expect(photoWindow([])).toBeNull();
   });
 });
 
