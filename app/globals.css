@@ -136,33 +136,33 @@
 /* Reveal on scroll. Content stays visible if JavaScript never runs. */
 html.js [data-reveal] {
   opacity: 0;
-  transform: translateY(14px);
-  /* ponytail: 600 ms sengaja di luar aturan 200-400 ms (preferensi user) */
+  transform: translateY(24px);
+  /* ponytail: 800 ms sengaja di luar aturan 200-400 ms (preferensi user) */
   transition:
-    opacity 600ms var(--ease-out-expo) var(--reveal-delay, 0ms),
-    transform 600ms var(--ease-out-expo) var(--reveal-delay, 0ms);
+    opacity 800ms var(--ease-out-expo) var(--reveal-delay, 0ms),
+    transform 800ms var(--ease-out-expo) var(--reveal-delay, 0ms);
 }
 
 html.js [data-reveal="left"] {
-  transform: translateX(-16px);
+  transform: translateX(-24px);
 }
 
 html.js [data-reveal="right"] {
-  transform: translateX(16px);
+  transform: translateX(24px);
 }
 
 html.js [data-reveal="scale"] {
-  transform: translateY(10px) scale(0.985);
+  transform: translateY(20px) scale(0.97);
 }
 
 html.js [data-reveal="mask"] {
   opacity: 1;
-  transform: translateY(10px);
+  transform: translateY(16px);
   clip-path: inset(0 0 100% 0);
-  /* ponytail: 600 ms sengaja di luar aturan 200-400 ms (preferensi user) */
+  /* ponytail: 800 ms sengaja di luar aturan 200-400 ms (preferensi user) */
   transition:
-    clip-path 600ms var(--ease-out-expo) var(--reveal-delay, 0ms),
-    transform 600ms var(--ease-out-expo) var(--reveal-delay, 0ms);
+    clip-path 800ms var(--ease-out-expo) var(--reveal-delay, 0ms),
+    transform 800ms var(--ease-out-expo) var(--reveal-delay, 0ms);
 }
 
 html.js [data-reveal].is-in {
