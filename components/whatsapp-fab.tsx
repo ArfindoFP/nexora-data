@@ -22,8 +22,10 @@ export function WhatsAppFab() {
       aria-label={`Chat WhatsApp ${site.name}`}
       initial={{ scale: 0, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
+      whileHover={reduce ? undefined : { scale: 1.05 }}
+      whileTap={reduce ? undefined : { scale: 0.94 }}
       transition={reduce ? { duration: 0 } : spring.snappy}
-      className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_12px_28px_-10px_rgba(37,211,102,0.7)] transition-transform hover:scale-105 active:scale-95 lg:hidden"
+      className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-[0_12px_28px_-10px_rgba(37,211,102,0.7)] lg:hidden"
     >
       <BrandWhatsAppIcon size={28} />
     </motion.a>

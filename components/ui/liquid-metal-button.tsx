@@ -108,7 +108,7 @@ export function LiquidMetalButton({
           <>
             {label}
             {icon ?? (
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out-expo group-hover:translate-x-0.5" />
             )}
           </>
         )}
@@ -117,8 +117,7 @@ export function LiquidMetalButton({
   );
 
   const classes = cn(
-    "group relative inline-flex select-none items-center justify-center overflow-hidden rounded-full",
-    "transition-transform duration-200 active:scale-95",
+    "group press relative inline-flex select-none items-center justify-center overflow-hidden rounded-full",
     "disabled:pointer-events-none disabled:opacity-50",
     isIcon ? "h-12 w-12" : "h-[var(--lm-h,3.25rem)] px-[var(--lm-px,1.5rem)]",
     className,

@@ -35,7 +35,7 @@ export function ButtonLink({
   className,
 }: ButtonLinkProps) {
   const classes = cn(
-    "inline-flex items-center gap-2 text-[15px] font-semibold transition-colors",
+    "press inline-flex items-center gap-2 text-[15px] font-semibold",
     sizeClass[size],
     toneClass[tone],
     className,

@@ -28,7 +28,7 @@ export function ShinyButton({
     <button
       ref={buttonRef}
       className={cn(
-        "shiny",
+        "press shiny",
         tone === "chrome" ? "shiny-chrome text-ink" : "shiny-electric text-white",
         className,
       )}

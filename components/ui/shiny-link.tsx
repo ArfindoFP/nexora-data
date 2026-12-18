@@ -33,7 +33,7 @@ export function ShinyLink({
   cursor,
 }: ShinyLinkProps) {
   const classes = cn(
-    "shiny",
+    "press shiny",
     tone === "chrome" ? "shiny-chrome text-ink" : "shiny-electric text-white",
     className,
   );

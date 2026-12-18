@@ -93,7 +93,7 @@ export function ContactForm() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <button
           type="submit"
-          className="bg-[#25D366] px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-navy"
+          className="press bg-[#25D366] px-6 py-4 text-[15px] font-semibold text-white hover:bg-navy"
         >
           Kirim lewat WhatsApp
         </button>

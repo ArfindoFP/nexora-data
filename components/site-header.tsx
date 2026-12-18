@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  AnimatePresence,
   motion,
   useMotionValueEvent,
   useScroll,
@@ -13,6 +14,7 @@ import {
 } from "motion/react";
 import { BrandWhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { cn } from "@/lib/cn";
+import { ease } from "@/lib/motion";
 import { site, waDefault } from "@/lib/site";
 
 const serviceLinks = [
@@ -119,7 +121,7 @@ function NavDropdown({
         aria-haspopup="true"
         onClick={onToggle}
         className={cn(
-          "inline-flex items-center gap-1 rounded-full px-3.5 py-2 transition-colors hover:bg-white/10",
+          "press inline-flex items-center gap-1 rounded-full px-3.5 py-2 hover:bg-white/10",
           active && "bg-white/10 text-white",
         )}
       >
@@ -133,23 +135,32 @@ function NavDropdown({
         />
       </button>
 
-      {open ? (
-        <div className="absolute left-0 top-full w-[220px] pt-3">
-          <ul className="overflow-hidden rounded-2xl border border-white/10 bg-navy p-1.5 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)]">
-            {items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={onClose}
-                  className="block rounded-xl px-3.5 py-2.5 text-[14px] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: -6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: -4 }}
+            transition={{ duration: 0.22, ease: ease.out }}
+            style={{ transformOrigin: "top left" }}
+            className="absolute left-0 top-full w-[220px] pt-3"
+          >
+            <ul className="overflow-hidden rounded-2xl border border-white/10 bg-navy p-1.5 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)]">
+              {items.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onClose}
+                    className="block rounded-xl px-3.5 py-2.5 text-[14px] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -285,7 +296,7 @@ export function SiteHeader() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-full px-3.5 py-2 transition-colors hover:bg-white/10",
+                      "press rounded-full px-3.5 py-2 hover:bg-white/10",
                       active ? "bg-white/10 text-white" : "text-white/80",
                     )}
                   >
@@ -299,7 +310,7 @@ export function SiteHeader() {
               href={waDefault}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-[14px] font-semibold text-ink transition-colors hover:bg-navy hover:text-white"
+              className="press inline-flex shrink-0 items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-[14px] font-semibold text-ink hover:bg-navy hover:text-white"
             >
               <BrandWhatsAppIcon className="h-4.5 w-4.5" />
               WhatsApp

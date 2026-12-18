@@ -157,7 +157,7 @@ export default function KontakPage() {
                   href={mapsLinkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-7 flex w-fit bg-[#1e5eff] px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-navy"
+                  className="press mt-7 flex w-fit bg-[#1e5eff] px-5 py-3 text-[15px] font-semibold text-white hover:bg-navy"
                 >
                   Buka di Google Maps
                 </a>

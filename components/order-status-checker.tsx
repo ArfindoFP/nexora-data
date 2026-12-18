@@ -217,7 +217,7 @@ export function OrderStatusChecker() {
           <button
             type="submit"
             disabled={busy || !isTicketNumber(ticket) || phone.length < 8}
-            className="bg-electric px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="press bg-electric px-6 py-4 text-[15px] font-semibold text-white hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Mencari…" : "Cek status"}
           </button>

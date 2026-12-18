@@ -110,7 +110,7 @@ export default function TentangPage() {
           </Reveal>
           <div className="mt-6 space-y-4">
             {aboutStory.map((paragraph, index) => (
-              <Reveal key={index} delay={index * 60}>
+              <Reveal key={index} delay={index * 50}>
                 <p className="text-[16px] leading-relaxed text-ink-soft">
                   {paragraph}
                 </p>
@@ -221,7 +221,7 @@ export default function TentangPage() {
           <ul className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
             {aboutAdvantages.map((item, index) => (
               <li key={item.title}>
-                <Reveal delay={Math.min(index * 30, 120)}>
+                <Reveal delay={index * 50}>
                   <h3 className="font-display text-[17px] font-semibold text-ink">
                     {item.title}
                   </h3>
@@ -295,7 +295,7 @@ export default function TentangPage() {
           <ul className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
             {capabilities.map((item, index) => (
               <li key={item.title}>
-                <Reveal delay={Math.min(index * 30, 120)}>
+                <Reveal delay={index * 50}>
                   <h3 className="font-display text-[17px] font-semibold text-ink">
                     {item.title}
                   </h3>

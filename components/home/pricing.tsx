@@ -146,7 +146,7 @@ export function Pricing() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "text-[22px] leading-none text-electric-soft transition-transform duration-300",
+                      "text-[22px] leading-none text-electric-soft transition-transform duration-300 ease-out-expo",
                       isOpen && "rotate-45",
                     )}
                   >

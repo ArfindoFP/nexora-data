@@ -126,7 +126,7 @@ export function WordmarkFooter({
             <details key={col.title} className="group rounded-2xl open:bg-foreground/[0.03]">
               <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
                 <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground uppercase">{col.title}</span>
-                <Plus className="size-4 text-muted-foreground/80 transition-transform duration-300 group-open:rotate-45 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden="true" />
+                <Plus className="size-4 text-muted-foreground/80 transition-transform duration-300 ease-out-expo group-open:rotate-45 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden="true" />
               </summary>
               <ul className="px-4 pb-3">
                 {col.links.map((l) => (

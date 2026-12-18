@@ -133,7 +133,7 @@ export function BookingForm() {
           )}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex bg-[#25D366] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-navy"
+          className="press mt-6 inline-flex bg-[#25D366] px-6 py-3.5 text-[15px] font-semibold text-white hover:bg-navy"
         >
           Konfirmasi via WhatsApp
         </a>
@@ -377,7 +377,7 @@ export function BookingForm() {
         <button
           type="submit"
           disabled={busy}
-          className="bg-electric px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+          className="press bg-electric px-6 py-4 text-[15px] font-semibold text-white hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? "Mengirim…" : "Kirim booking"}
         </button>

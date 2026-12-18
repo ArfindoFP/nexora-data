@@ -52,7 +52,7 @@ export function Estimate({
                 aria-pressed={active}
                 onClick={() => pickDevice(key)}
                 className={cn(
-                  "relative px-5 py-3 text-[15px] font-semibold transition-colors duration-200",
+                  "press relative px-5 py-3 text-[15px] font-semibold",
                   active ? "text-white" : "text-ink hover:bg-ink/10",
                 )}
               >

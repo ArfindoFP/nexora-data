@@ -17,32 +17,32 @@ export function formatRupiahInput(event: ChangeEvent<HTMLInputElement>) {
 }
 
 export const buttonPrimary = cn(
-  "inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--blk-accent-fill)] px-4 py-2 text-sm font-semibold text-[color:var(--blk-accent-fill-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] shadow-sm shadow-blue-500/20 transition-[filter,opacity] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
+  "press inline-flex min-h-9 items-center justify-center rounded-lg bg-[var(--blk-accent-fill)] px-4 py-2 text-sm font-semibold text-[color:var(--blk-accent-fill-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] shadow-sm shadow-blue-500/20 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
   focus,
 );
 
 export const buttonGhost = cn(
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[color:var(--bjork-border-strong)] px-3 py-2 text-sm font-medium text-[color:var(--bjork-text)] transition-colors hover:bg-[var(--bjork-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50",
+  "press inline-flex min-h-9 items-center justify-center rounded-lg border border-[color:var(--bjork-border-strong)] px-3 py-2 text-sm font-medium text-[color:var(--bjork-text)] hover:bg-[var(--bjork-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50",
   focus,
 );
 
 export const buttonDanger = cn(
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--blk-error)]/40 px-3 py-2 text-sm font-medium text-[color:var(--blk-error)] transition-colors hover:bg-[var(--blk-error-soft)] disabled:cursor-not-allowed disabled:opacity-50",
+  "press inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--blk-error)]/40 px-3 py-2 text-sm font-medium text-[color:var(--blk-error)] hover:bg-[var(--blk-error-soft)] disabled:cursor-not-allowed disabled:opacity-50",
   focus,
 );
 
 export const buttonSmall = cn(
-  "inline-flex min-h-8 items-center justify-center rounded-md border border-[color:var(--bjork-border-strong)] px-2.5 py-1 text-xs font-medium text-[color:var(--bjork-text)] transition-colors hover:bg-[var(--bjork-surface-hover)]",
+  "press inline-flex min-h-8 items-center justify-center rounded-md border border-[color:var(--bjork-border-strong)] px-2.5 py-1 text-xs font-medium text-[color:var(--bjork-text)] hover:bg-[var(--bjork-surface-hover)]",
   focus,
 );
 
 export const buttonSmallDanger = cn(
-  "inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--blk-error)]/40 px-2.5 py-1 text-xs font-medium text-[color:var(--blk-error)] transition-colors hover:bg-[var(--blk-error-soft)]",
+  "press inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--blk-error)]/40 px-2.5 py-1 text-xs font-medium text-[color:var(--blk-error)] hover:bg-[var(--blk-error-soft)]",
   focus,
 );
 
 export const buttonSmallSuccess = cn(
-  "inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--color-live)]/40 px-2.5 py-1 text-xs font-medium text-[color:var(--blk-success)] transition-colors hover:bg-[var(--blk-success-soft)]",
+  "press inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--color-live)]/40 px-2.5 py-1 text-xs font-medium text-[color:var(--blk-success)] hover:bg-[var(--blk-success-soft)]",
   focus,
 );
 

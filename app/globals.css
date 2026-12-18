@@ -349,3 +349,28 @@ html.js [data-reveal].is-in {
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Efek tekan: cepat mengecil, lalu memantul balik ke ukuran semula. */
+@layer utilities {
+  .press {
+    transition-property: transform, color, background-color, border-color, opacity, box-shadow, filter;
+    transition-duration: 280ms, 200ms, 200ms, 200ms, 200ms, 200ms, 200ms;
+    transition-timing-function:
+      cubic-bezier(0.34, 1.56, 0.64, 1), var(--ease-out-soft), var(--ease-out-soft),
+      var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft);
+  }
+
+  .press:active {
+    transform: scale(0.96);
+    transition-duration: 90ms, 200ms, 200ms, 200ms, 200ms, 200ms, 200ms;
+    transition-timing-function:
+      var(--ease-out-expo), var(--ease-out-soft), var(--ease-out-soft),
+      var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft), var(--ease-out-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .press:active {
+      transform: none;
+    }
+  }
+}

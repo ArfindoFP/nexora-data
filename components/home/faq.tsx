@@ -66,7 +66,7 @@ export function Faq({ limit, id, moreHref }: FaqProps) {
             const isOpen = open === index;
 
             return (
-              <Reveal key={item.question} delay={Math.min(index * 30, 150)}>
+              <Reveal key={item.question} delay={index * 50}>
                 <li className="rounded-2xl border border-line bg-white">
                   <button
                     type="button"
@@ -82,7 +82,7 @@ export function Faq({ limit, id, moreHref }: FaqProps) {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "mt-0.5 shrink-0 text-[22px] leading-none text-electric transition-transform duration-300",
+                        "mt-0.5 shrink-0 text-[22px] leading-none text-electric transition-transform duration-300 ease-out-expo",
                         isOpen && "rotate-45",
                       )}
                     >

@@ -46,7 +46,7 @@ export function IconButton({
       aria-pressed={pressed}
       {...rest}
       className={cn(
-        "inline-grid shrink-0 cursor-pointer place-items-center rounded-[9px] text-[color:var(--bjork-text-muted)] transition-colors duration-150 hover:bg-[var(--bjork-surface-hover)] hover:text-[color:var(--bjork-text)] disabled:pointer-events-none disabled:opacity-40",
+        "press inline-grid shrink-0 cursor-pointer place-items-center rounded-[9px] text-[color:var(--bjork-text-muted)] hover:bg-[var(--bjork-surface-hover)] hover:text-[color:var(--bjork-text)] disabled:pointer-events-none disabled:opacity-40",
         size === "sm" ? "size-7 [&_svg]:size-3.5" : "size-8 [&_svg]:size-[17px]",
         focusRing,
         className,

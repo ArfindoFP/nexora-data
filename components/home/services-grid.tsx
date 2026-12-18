@@ -54,14 +54,14 @@ export async function ServicesGrid({ services }: { services: ServiceOffering[] }
                   <Link
                     href={href || "/layanan"}
                     aria-label={title}
-                    className="group relative block h-full min-h-[360px] overflow-hidden rounded-xl border border-line bg-card shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-2 hover:shadow-2xl motion-reduce:hover:transform-none"
+                    className="group relative block h-full min-h-[360px] overflow-hidden rounded-xl border border-line bg-card shadow-lg transition-all duration-300 ease-out-expo hover:-translate-y-2 hover:shadow-2xl motion-reduce:hover:transform-none"
                   >
                     <Image
                       src={src}
                       alt={alt}
                       fill
                       sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110 motion-reduce:group-hover:scale-100"
+                      className="object-cover transition-transform duration-500 ease-out-expo group-hover:scale-110 motion-reduce:group-hover:scale-100"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-black/30" />
 
@@ -72,7 +72,7 @@ export async function ServicesGrid({ services }: { services: ServiceOffering[] }
                         </div>
                       </div>
 
-                      <div className="space-y-3 transition-transform duration-500 ease-in-out group-hover:-translate-y-16 motion-reduce:group-hover:translate-y-0">
+                      <div className="space-y-3 transition-transform duration-500 ease-out-expo group-hover:-translate-y-16 motion-reduce:group-hover:translate-y-0">
                         <h3 className="text-2xl font-bold leading-tight text-white drop-shadow-md">
                           {title}
                         </h3>
@@ -81,7 +81,7 @@ export async function ServicesGrid({ services }: { services: ServiceOffering[] }
                         </p>
                       </div>
 
-                      <div className="absolute -bottom-20 left-0 w-full p-6 opacity-0 transition-all duration-500 ease-in-out group-hover:bottom-0 group-hover:opacity-100 motion-reduce:group-hover:bottom-[-1.25rem] motion-reduce:opacity-100">
+                      <div className="absolute -bottom-20 left-0 w-full p-6 opacity-0 transition-all duration-500 ease-out-expo group-hover:bottom-0 group-hover:opacity-100 motion-reduce:group-hover:bottom-[-1.25rem] motion-reduce:opacity-100">
                         <div className="flex items-end justify-end">
                           <span className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black">
                             Detail layanan
@@ -115,7 +115,7 @@ export async function ServicesGrid({ services }: { services: ServiceOffering[] }
                     <Link
                       href={href}
                       aria-label={title}
-                      className="group flex h-full flex-col gap-3 rounded-xl border border-line bg-card p-5 transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-electric/40 hover:shadow-lg motion-reduce:hover:transform-none"
+                      className="group flex h-full flex-col gap-3 rounded-xl border border-line bg-card p-5 transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:border-electric/40 hover:shadow-lg motion-reduce:hover:transform-none"
                     >
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-electric/10 text-electric">
                         <Icon aria-hidden="true" strokeWidth={1.7} className="h-5 w-5" />

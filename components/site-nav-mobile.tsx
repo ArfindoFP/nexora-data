@@ -2,11 +2,12 @@
 
 import { Home, Menu, Receipt, ScanSearch, Wrench, X } from "lucide-react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { ease } from "@/lib/motion";
 
 const LABEL_WIDTH = 64;
 
@@ -70,26 +71,42 @@ export function SiteNavMobile() {
 
   return (
     <>
-      {open ? (
-        <div
-          data-bottom-dropup
-          className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] mx-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl border border-line bg-white p-2 shadow-[0_20px_40px_-18px_rgba(6,16,36,0.45)]"
-        >
-          <ul className="flex flex-col">
-            {dropupItems.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className="flex min-h-11 items-center rounded-xl px-3 text-[15px] font-medium text-ink transition-colors hover:bg-paper-deep"
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            data-bottom-dropup
+            initial={{ opacity: 0, scale: 0.86, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.92, y: 8 }}
+            transition={{ duration: 0.24, ease: ease.out }}
+            style={{ transformOrigin: "bottom center" }}
+            className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] mx-auto w-[calc(100vw-1.5rem)] max-w-sm rounded-2xl border border-line bg-white p-2 shadow-[0_20px_40px_-18px_rgba(6,16,36,0.45)]"
+          >
+            <motion.ul
+              initial="hidden"
+              animate="show"
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
+              className="flex flex-col"
+            >
+              {dropupItems.map((item) => (
+                <motion.li
+                  key={item.href}
+                  variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0 } }}
+                  transition={{ duration: 0.18, ease: ease.out }}
                 >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center rounded-xl px-3 text-[15px] font-medium text-ink transition-colors hover:bg-paper-deep"
+                  >
+                    {item.label}
+                  </Link>
+                </motion.li>
+              ))}
+            </motion.ul>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <nav
         aria-label="Navigasi utama"
@@ -105,7 +122,7 @@ export function SiteNavMobile() {
                 aria-expanded={open}
                 aria-label={open ? "Tutup menu" : "Buka menu"}
                 className={cn(
-                  "flex h-11 min-w-0 items-center rounded-full px-2.5 transition-colors",
+                  "press flex h-11 min-w-0 items-center rounded-full px-2.5",
                   open ? "bg-electric/10 text-electric" : "text-ink-soft hover:text-ink",
                 )}
               >
@@ -122,7 +139,7 @@ export function SiteNavMobile() {
               href={tab.href!}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-11 min-w-0 items-center rounded-full px-2.5 transition-colors",
+                "press flex h-11 min-w-0 items-center rounded-full px-2.5",
                 active ? "bg-electric/10 text-electric" : "text-ink-soft hover:text-ink",
               )}
             >

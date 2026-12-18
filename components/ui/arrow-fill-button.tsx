@@ -63,7 +63,7 @@ export default function ArrowFillButton({
   const isExternal = /^https?:/i.test(href);
 
   const classes = cn(
-    "group relative inline-flex min-w-0 select-none items-center overflow-hidden rounded-full border-2 py-3 px-5 touch-manipulation max-w-[calc(100vw-2rem)] sm:max-w-none",
+    "press group relative inline-flex min-w-0 select-none items-center overflow-hidden rounded-full border-2 py-3 px-5 touch-manipulation max-w-[calc(100vw-2rem)] sm:max-w-none",
     "text-[15px] font-semibold",
     palette.border,
     className,
