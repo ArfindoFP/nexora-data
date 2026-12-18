@@ -294,9 +294,10 @@ export function SparepartManager({
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row lg:flex-1">
           <input
-            className={`${inputClass} sm:max-w-xs`}
+            aria-label="Cari sparepart"
+            className={`${inputClass} sm:max-w-sm`}
             placeholder="Cari SKU, nama, kategori…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}

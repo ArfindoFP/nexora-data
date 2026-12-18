@@ -17,7 +17,6 @@ import {
   inputClass,
 } from "@/components/admin/form-controls";
 import { ListSearch, ListSelect } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
 import {
   Card,
   EmptyState,
@@ -194,7 +193,7 @@ export function InvoiceManager({
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row lg:flex-1">
           <ListSearch
             path="/admin/invoice"
             state={state}
@@ -421,13 +420,6 @@ export function InvoiceManager({
           </div>
         </Card>
       )}
-
-      <Pager
-        path="/admin/invoice"
-        state={state}
-        total={stats.total}
-        filters={filters}
-      />
 
       <ConfirmDialog
         open={pendingDelete !== null}

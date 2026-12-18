@@ -439,6 +439,11 @@ export const heroUpdateSchema = z.strictObject({
   image_alt: z.string().trim().min(1).max(160),
 });
 
+/** Rollback unggahan konten yang gagal disimpan ke database. */
+export const uploadedImageCleanupSchema = z.strictObject({
+  url: imageUrlSchema("URL gambar tidak diizinkan"),
+});
+
 const serviceOfferingFields = {
   kind: serviceKindSchema,
   slug: z

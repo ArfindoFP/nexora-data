@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import {
   buttonGhost,
@@ -48,17 +48,16 @@ function StepTitle({ step, title }: { step: number; title: string }) {
 }
 
 export function PenerimaanManager({
-  customers: initialCustomers,
-  devices: initialDevices,
   referrals,
 }: {
-  customers: CustomerOption[];
-  devices: Device[];
   referrals: ReferralOption[];
 }) {
-  const [customers, setCustomers] = useState(initialCustomers);
-  const [devices, setDevices] = useState(initialDevices);
-  const [customerId, setCustomerId] = useState("");
+  const [customer, setCustomer] = useState<CustomerOption | null>(null);
+  const [customerOptions, setCustomerOptions] = useState<CustomerOption[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [devicesLoading, setDevicesLoading] = useState(false);
   const [deviceId, setDeviceId] = useState("");
   const [search, setSearch] = useState("");
   const [showNewCustomer, setShowNewCustomer] = useState(false);
@@ -68,32 +67,82 @@ export function PenerimaanManager({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const customer = customers.find((item) => item.id === customerId) ?? null;
+  const customerId = customer?.id ?? "";
   const device = devices.find((item) => item.id === deviceId) ?? null;
 
-  const matches = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return customers.slice(0, 6);
-    return customers
-      .filter(
-        (item) =>
-          item.full_name.toLowerCase().includes(term) ||
-          item.phone.includes(term),
-      )
-      .slice(0, 6);
-  }, [customers, search]);
+  useEffect(() => {
+    const term = search.trim();
+    if (!term) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void apiRequest<{ items: CustomerOption[] }>(
+        `/api/admin/customers?limit=6&search=${encodeURIComponent(term)}`,
+      ).then((result) => {
+        if (!active) return;
+        setSearching(false);
+        if (result.ok) {
+          setCustomerOptions(result.data.items);
+        } else {
+          setCustomerOptions([]);
+          setOptionsError(result.message);
+        }
+      });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  useEffect(() => {
+    if (!customerId) return;
+    let active = true;
+    void apiRequest<{ items: Device[] }>(
+      `/api/admin/devices?customer_id=${customerId}&limit=100`,
+    ).then((result) => {
+      if (!active) return;
+      setDevicesLoading(false);
+      if (result.ok) {
+        setDevices(result.data.items);
+      } else {
+        setDevices([]);
+        setOptionsError(result.message);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [customerId]);
 
   const customerDevices = useMemo(
     () => devices.filter((item) => item.customer_id === customerId),
     [devices, customerId],
   );
 
-  function selectCustomer(id: string) {
-    setCustomerId(id);
+  function selectCustomer(item: CustomerOption | null) {
+    setCustomer(item);
     setDeviceId("");
+    setDevices([]);
+    setDevicesLoading(Boolean(item));
+    setSearch("");
+    setCustomerOptions([]);
+    setSearching(false);
+    setOptionsError(null);
     setShowNewCustomer(false);
     setShowNewDevice(false);
     setError(null);
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    if (!value.trim()) {
+      setCustomerOptions([]);
+      setSearching(false);
+      setOptionsError(null);
+      return;
+    }
+    setSearching(true);
+    setOptionsError(null);
   }
 
   async function handleCreateCustomer(event: FormEvent<HTMLFormElement>) {
@@ -118,9 +167,14 @@ export function PenerimaanManager({
       return;
     }
 
-    setCustomers((prev) => [...prev, result.data]);
-    setCustomerId(result.data.id);
+    setCustomer(result.data);
     setDeviceId("");
+    setDevices([]);
+    setDevicesLoading(true);
+    setSearch("");
+    setCustomerOptions([]);
+    setSearching(false);
+    setOptionsError(null);
     setShowNewCustomer(false);
     setShowNewDevice(true);
     formEl.reset();
@@ -199,7 +253,12 @@ export function PenerimaanManager({
 
   function resetIntake() {
     setTicket(null);
-    setCustomerId("");
+    setCustomer(null);
+    setCustomerOptions([]);
+    setSearching(false);
+    setOptionsError(null);
+    setDevices([]);
+    setDevicesLoading(false);
     setDeviceId("");
     setSearch("");
     setShowNewCustomer(false);
@@ -251,7 +310,7 @@ export function PenerimaanManager({
             <button
               type="button"
               className={buttonSmall}
-              onClick={() => selectCustomer("")}
+              onClick={() => selectCustomer(null)}
             >
               Ganti
             </button>
@@ -262,7 +321,7 @@ export function PenerimaanManager({
               <Field label="Cari pelanggan" hint="Nama atau nomor HP.">
                 <input
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   placeholder="Contoh: Budi atau 0812"
                   className={inputClass}
                   autoComplete="off"
@@ -270,13 +329,21 @@ export function PenerimaanManager({
               </Field>
             </div>
 
-            {matches.length > 0 ? (
+            {searching ? (
+              <p className="mt-2 text-[12px] text-[color:var(--bjork-text-muted)]">
+                Mencari…
+              </p>
+            ) : optionsError ? (
+              <p className="mt-2 text-[12px] text-[color:var(--blk-error)]">
+                {optionsError}
+              </p>
+            ) : !search.trim() ? null : customerOptions.length > 0 ? (
               <ul className="mt-2 flex flex-col gap-1">
-                {matches.map((item) => (
+                {customerOptions.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
-                      onClick={() => selectCustomer(item.id)}
+                      onClick={() => selectCustomer(item)}
                       className="flex w-full items-center justify-between gap-3 rounded-lg border border-[color:var(--bjork-border)] px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--bjork-surface-hover)]"
                     >
                       <span className="truncate text-[color:var(--bjork-text)]">
@@ -291,9 +358,7 @@ export function PenerimaanManager({
               </ul>
             ) : (
               <p className="mt-2 text-[12px] text-[color:var(--bjork-text-muted)]">
-                {search.trim()
-                  ? "Belum terdaftar. Tambahkan sebagai pelanggan baru."
-                  : "Belum ada pelanggan terdaftar."}
+                Belum terdaftar. Tambahkan sebagai pelanggan baru.
               </p>
             )}
 
@@ -347,7 +412,17 @@ export function PenerimaanManager({
         <Card>
           <StepTitle step={2} title="Perangkat" />
 
-          {customerDevices.length > 0 ? (
+          {optionsError && !devicesLoading ? (
+            <p className="mt-2 text-[12px] text-[color:var(--blk-error)]">
+              {optionsError}
+            </p>
+          ) : null}
+
+          {devicesLoading ? (
+            <p className="mt-2 text-[12px] text-[color:var(--bjork-text-muted)]">
+              Memuat perangkat…
+            </p>
+          ) : customerDevices.length > 0 ? (
             <ul className="mt-3 flex flex-col gap-1">
               {customerDevices.map((item) => (
                 <li key={item.id}>

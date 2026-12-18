@@ -215,11 +215,24 @@ function SidebarContent({
     <>
       <div
         className={cn(
-          "flex h-14 shrink-0 items-center gap-2 border-b border-[color:var(--bjork-border)]",
-          collapsed ? "justify-center px-2" : "px-3",
+          "flex shrink-0 items-center gap-2 border-b border-[color:var(--bjork-border)]",
+          collapsed && mode === "rail"
+            ? "flex-col justify-center px-2 py-2"
+            : "h-14 px-3",
         )}
       >
         <Brand collapsed={collapsed} />
+        {mode === "rail" && (
+          <IconButton
+            label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+            size="sm"
+            onClick={onToggleCollapsed}
+            aria-expanded={!collapsed}
+            className={collapsed ? undefined : "ml-auto"}
+          >
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </IconButton>
+        )}
         {mode === "drawer" && (
           <IconButton label="Tutup menu" size="sm" className="ml-auto" onClick={onClose}>
             <X />
@@ -334,17 +347,6 @@ function SidebarContent({
             >
               <LogOut />
             </IconButton>
-            {mode === "rail" && (
-              <IconButton
-                label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-                size="sm"
-                onClick={onToggleCollapsed}
-                aria-expanded={!collapsed}
-                className="ml-auto max-lg:hidden"
-              >
-                {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-              </IconButton>
-            )}
           </div>
         </div>
       </div>
@@ -374,6 +376,17 @@ export function AdminShell({
   const lastScrollY = useRef(0);
 
   useEffect(() => {
+    try {
+      if (window.localStorage.getItem("nx:sidebar-collapsed") === "1") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- baca preferensi sekali setelah mount, SSR tetap default lebar
+        setCollapsed(true);
+      }
+    } catch {
+      // localStorage bisa diblokir; pakai default lebar.
+    }
+  }, []);
+
+  useEffect(() => {
     const query = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
       if (query.matches) setDrawerOpen(false);
@@ -401,6 +414,16 @@ export function AdminShell({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      window.localStorage.setItem("nx:sidebar-collapsed", next ? "1" : "0");
+    } catch {
+      // localStorage bisa diblokir; preferensi hanya berlaku sesi ini.
+    }
+  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -442,7 +465,7 @@ export function AdminShell({
       badges={badges}
       pathname={pathname}
       onNavigate={() => setDrawerOpen(false)}
-      onToggleCollapsed={() => setCollapsed((value) => !value)}
+      onToggleCollapsed={toggleCollapsed}
       onClose={() => setDrawerOpen(false)}
       onLogout={handleLogout}
       loggingOut={loggingOut}

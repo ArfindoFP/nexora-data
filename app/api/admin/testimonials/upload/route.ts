@@ -1,9 +1,11 @@
 import { logAudit } from "@/lib/admin/audit";
 import { MAX_ATTACHMENT_BYTES, validateAttachment } from "@/lib/admin/attachments";
+import { deleteUnusedGalleryImage } from "@/lib/admin/site-content-storage";
 import { GALLERY_BUCKET } from "@/lib/site-content";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
-import { jsonError, jsonOk } from "@/lib/supabase/http";
+import { jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
+import { uploadedImageCleanupSchema } from "@/lib/supabase/schemas";
 
 export async function POST(request: Request) {
   const session = await getStaffSession();
@@ -48,6 +50,21 @@ export async function POST(request: Request) {
     metadata: { size: file.size, type: file.type },
   });
 
-  // shortcut: unggahan yang tidak pernah dipakai tidak dibersihkan.
+  // shortcut: unggahan hanya terjadi saat simpan; rollback best-effort bila
+  // simpan DB gagal. File bisa yatim kalau rollback gagal/terputus.
   return jsonOk({ url: data.publicUrl }, 201);
+}
+
+export async function DELETE(request: Request) {
+  const session = await getStaffSession();
+  if (!session) return jsonError("Tidak terautentikasi", 401);
+
+  const forbidden = requirePermission(session, "testimonials", "manage");
+  if (forbidden) return forbidden;
+
+  const body = await parseBody(request, uploadedImageCleanupSchema);
+  if ("error" in body) return body.error;
+
+  await deleteUnusedGalleryImage(body.data.url);
+  return jsonOk({ deleted: true });
 }

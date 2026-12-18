@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { buttonSmall, FormError } from "@/components/admin/form-controls";
@@ -77,8 +77,17 @@ function PhotoGroup({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [pending, setPending] = useState<{
+    file: File;
+    previewUrl: string;
+  } | null>(null);
 
-  async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+  useEffect(() => {
+    if (!pending) return;
+    return () => URL.revokeObjectURL(pending.previewUrl);
+  }, [pending]);
+
+  function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -89,12 +98,18 @@ function PhotoGroup({
       return;
     }
 
+    setError(null);
+    setPending({ file, previewUrl: URL.createObjectURL(file) });
+  }
+
+  async function handleUpload() {
+    if (!pending) return;
     setBusy(true);
     setError(null);
 
     const body = new FormData();
     body.append("kind", kind);
-    body.append("file", file);
+    body.append("file", pending.file);
 
     try {
       const response = await fetch(`/api/admin/orders/${orderId}/attachments`, {
@@ -110,6 +125,7 @@ function PhotoGroup({
         return;
       }
 
+      setPending(null);
       router.refresh();
       toast.success(`Foto ${label.toLowerCase()} diunggah.`);
     } catch {
@@ -197,7 +213,39 @@ function PhotoGroup({
         </ul>
       )}
 
-      {canUpload && photos.length < MAX_ATTACHMENTS_PER_KIND ? (
+      {pending ? (
+        <div className="mt-3 rounded-lg border border-dashed border-[color:var(--bjork-border-strong)] p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal sebelum unggah */}
+          <img
+            src={pending.previewUrl}
+            alt={`Pratinjau foto ${label.toLowerCase()}`}
+            className="aspect-square w-full rounded-md object-cover"
+          />
+          <p className="mt-1 text-[11px] text-[color:var(--bjork-text-muted)]">
+            Belum diunggah.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={buttonSmall}
+              onClick={handleUpload}
+              disabled={busy}
+            >
+              {busy ? "Mengunggah…" : "Unggah"}
+            </button>
+            <button
+              type="button"
+              className={buttonSmall}
+              onClick={() => setPending(null)}
+              disabled={busy}
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {canUpload && !pending && photos.length < MAX_ATTACHMENTS_PER_KIND ? (
         <label
           className={cn(
             buttonSmall,

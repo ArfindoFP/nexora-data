@@ -10,9 +10,13 @@ import {
   buttonPrimary,
   inputClass,
 } from "@/components/admin/form-controls";
-import { TestimonialPhotoPicker } from "@/components/admin/testimonial-photo-picker";
+import { TestimonialPhotoPicker, type AvatarDraft } from "@/components/admin/testimonial-photo-picker";
 import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
+import {
+  rollbackAdminImage,
+  uploadAdminImage,
+} from "@/lib/admin/client-upload";
 import type { Testimonial } from "@/lib/admin/types";
 
 /** Tempel ulasan yang disalin dari Google Maps; langsung disetujui dan tayang. */
@@ -24,7 +28,10 @@ export function TestimonialCreateForm() {
   const [reviewDate, setReviewDate] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [message, setMessage] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarDraft, setAvatarDraft] = useState<AvatarDraft>({
+    url: null,
+    file: null,
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +39,22 @@ export function TestimonialCreateForm() {
     event.preventDefault();
     setError(null);
     setBusy(true);
+
+    let uploadedUrl: string | null = null;
+    let avatarUrl = avatarDraft.url;
+    if (avatarDraft.file) {
+      const upload = await uploadAdminImage(
+        "/api/admin/testimonials/upload",
+        avatarDraft.file,
+      );
+      if (!upload.ok) {
+        setBusy(false);
+        setError(upload.message);
+        return;
+      }
+      uploadedUrl = upload.url;
+      avatarUrl = upload.url;
+    }
 
     const result = await apiRequest<Testimonial>("/api/admin/testimonials", {
       method: "POST",
@@ -44,20 +67,24 @@ export function TestimonialCreateForm() {
         ...(reviewDate ? { created_at: reviewDate } : {}),
       }),
     });
-    setBusy(false);
 
     if (!result.ok) {
+      if (uploadedUrl) {
+        await rollbackAdminImage("/api/admin/testimonials/upload", uploadedUrl);
+      }
+      setBusy(false);
       setError(result.message);
       return;
     }
 
+    setBusy(false);
     toast.success("Testimoni Google ditambahkan.");
     setName("");
     setRating("5");
     setReviewDate("");
     setSourceUrl("");
     setMessage("");
-    setAvatarUrl(null);
+    setAvatarDraft({ url: null, file: null });
     router.refresh();
   }
 
@@ -115,8 +142,8 @@ export function TestimonialCreateForm() {
         hint="Opsional. Unggah berkas (maks 5 MB) atau tempel URL foto profil Google."
       >
         <TestimonialPhotoPicker
-          value={avatarUrl}
-          onChange={setAvatarUrl}
+          draft={avatarDraft}
+          onChange={setAvatarDraft}
           onError={setError}
           disabled={busy}
         />

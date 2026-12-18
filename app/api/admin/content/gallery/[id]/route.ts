@@ -1,7 +1,10 @@
 import { revalidateTag } from "next/cache";
 
 import { logAudit } from "@/lib/admin/audit";
-import { deleteUnusedGalleryImage } from "@/lib/admin/site-content-storage";
+import {
+  changedImageUrls,
+  deleteUnusedGalleryImage,
+} from "@/lib/admin/site-content-storage";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
 import {
   dbErrorResponse,
@@ -32,6 +35,16 @@ export async function PATCH(request: Request, context: Context) {
   }
 
   const supabase = await createSupabaseServerClient();
+  const { data: existing, error: existingError } = await supabase
+    .from("gallery_items")
+    .select("id, before_url, after_url")
+    .eq("id", parsedId.data)
+    .maybeSingle<{ id: string; before_url: string; after_url: string }>();
+
+  const mappedExisting = dbErrorResponse(existingError);
+  if (mappedExisting) return mappedExisting;
+  if (!existing) return jsonError("Kasus galeri tidak ditemukan", 404);
+
   const { data, error } = await supabase
     .from("gallery_items")
     .update(body.data)
@@ -42,6 +55,13 @@ export async function PATCH(request: Request, context: Context) {
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
   if (!data) return jsonError("Kasus galeri tidak ditemukan", 404);
+
+  for (const oldUrl of changedImageUrls(
+    { before_url: existing.before_url, after_url: existing.after_url },
+    { before_url: body.data.before_url, after_url: body.data.after_url },
+  )) {
+    await deleteUnusedGalleryImage(oldUrl);
+  }
 
   await logAudit({
     action: "content.gallery.update",

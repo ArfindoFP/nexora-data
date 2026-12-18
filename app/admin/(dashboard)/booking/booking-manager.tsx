@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { buttonSmall, inputClass } from "@/components/admin/form-controls";
 import { ListSearch, ListSelect } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
 import { useToast } from "@/components/admin/toast";
 import { Badge, Card, EmptyState, StatStrip } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
@@ -406,12 +405,6 @@ export function BookingManager({
         </Card>
       )}
 
-      <Pager
-        path="/admin/booking"
-        state={state}
-        total={stats.total}
-        filters={filters}
-      />
     </div>
   );
 }

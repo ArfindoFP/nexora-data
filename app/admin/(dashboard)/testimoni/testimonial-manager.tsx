@@ -5,13 +5,16 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
+  FormError,
   buttonSmall,
   buttonSmallDanger,
   buttonSmallSuccess,
 } from "@/components/admin/form-controls";
 import { ListSearch, ListSelect } from "@/components/admin/list-controls";
-import { Pager } from "@/components/admin/pager";
-import { TestimonialPhotoPicker } from "@/components/admin/testimonial-photo-picker";
+import {
+  TestimonialPhotoPicker,
+  type AvatarDraft,
+} from "@/components/admin/testimonial-photo-picker";
 import {
   Badge,
   Card,
@@ -21,6 +24,10 @@ import {
 } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
+import {
+  rollbackAdminImage,
+  uploadAdminImage,
+} from "@/lib/admin/client-upload";
 import {
   formatDateTime,
   testimonialStatusLabels,
@@ -56,6 +63,103 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
+function TestimonialPhotoEditor({
+  testimonial,
+  disabled,
+  onSaved,
+}: {
+  testimonial: Testimonial;
+  disabled: boolean;
+  onSaved: (message: string) => void;
+}) {
+  const [draft, setDraft] = useState<AvatarDraft>({
+    url: testimonial.avatar_url,
+    file: null,
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const changed = draft.file !== null || draft.url !== testimonial.avatar_url;
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+
+    let uploadedUrl: string | null = null;
+    let avatarUrl = draft.url;
+    if (draft.file) {
+      const upload = await uploadAdminImage(
+        "/api/admin/testimonials/upload",
+        draft.file,
+      );
+      if (!upload.ok) {
+        setBusy(false);
+        setError(upload.message);
+        return;
+      }
+      uploadedUrl = upload.url;
+      avatarUrl = upload.url;
+    }
+
+    const result = await apiRequest<Testimonial>(
+      `/api/admin/testimonials/${testimonial.id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ avatar_url: avatarUrl }),
+      },
+    );
+
+    if (!result.ok) {
+      if (uploadedUrl) {
+        await rollbackAdminImage("/api/admin/testimonials/upload", uploadedUrl);
+      }
+      setBusy(false);
+      setError(result.message);
+      return;
+    }
+
+    setBusy(false);
+    setDraft({ url: avatarUrl, file: null });
+    onSaved(
+      avatarUrl
+        ? `Foto ${testimonial.customer_name} diperbarui.`
+        : `Foto ${testimonial.customer_name} dihapus.`,
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <TestimonialPhotoPicker
+        draft={draft}
+        onChange={setDraft}
+        onError={setError}
+        disabled={disabled || busy}
+      />
+      <FormError message={error} />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={buttonSmall}
+          disabled={disabled || busy || !changed}
+          onClick={save}
+        >
+          {busy ? "Menyimpan…" : "Simpan foto"}
+        </button>
+        <button
+          type="button"
+          className={buttonSmall}
+          disabled={disabled || busy || !changed}
+          onClick={() => {
+            setDraft({ url: testimonial.avatar_url, file: null });
+            setError(null);
+          }}
+        >
+          Batalkan
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function TestimonialManager({
   testimonials,
   stats,
@@ -87,7 +191,7 @@ export function TestimonialManager({
 
   async function patchTestimonial(
     testimonial: Testimonial,
-    payload: { status?: TestimonialStatus; featured?: boolean; avatar_url?: string | null },
+    payload: { status?: TestimonialStatus; featured?: boolean },
     successMessage: string,
   ) {
     setBusyId(testimonial.id);
@@ -259,19 +363,13 @@ export function TestimonialManager({
                         <details className="w-full">
                           <summary className={buttonSmall}>Foto</summary>
                           <div className="mt-2">
-                            <TestimonialPhotoPicker
-                              value={testimonial.avatar_url}
+                            <TestimonialPhotoEditor
+                              testimonial={testimonial}
                               disabled={busyId === testimonial.id}
-                              onError={(message) => toast.error(message)}
-                              onChange={(url) =>
-                                patchTestimonial(
-                                  testimonial,
-                                  { avatar_url: url },
-                                  url
-                                    ? `Foto ${testimonial.customer_name} diperbarui.`
-                                    : `Foto ${testimonial.customer_name} dihapus.`,
-                                )
-                              }
+                              onSaved={(message) => {
+                                toast.success(message);
+                                router.refresh();
+                              }}
                             />
                           </div>
                         </details>
@@ -320,13 +418,6 @@ export function TestimonialManager({
           ))}
         </div>
       )}
-
-      <Pager
-        path="/admin/testimoni"
-        state={state}
-        total={stats.total}
-        filters={filters}
-      />
 
       {!canDelete ? (
         <p className="text-xs text-[color:var(--bjork-text-muted)]">
