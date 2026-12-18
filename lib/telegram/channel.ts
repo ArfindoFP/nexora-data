@@ -153,6 +153,84 @@ export function buildChannelMedia(
   };
 }
 
+export type PhotoWindow = {
+  after: string | null;
+  until: string;
+};
+
+/**
+ * Rentang foto untuk satu perubahan status: setelah riwayat sebelumnya
+ * (bila ada), sampai riwayat yang baru dibuat. Baris urut terbaru dulu.
+ */
+export function photoWindow(
+  history: readonly { created_at: string }[],
+): PhotoWindow | null {
+  const current = history[0];
+  if (!current) return null;
+  return {
+    after: history[1]?.created_at ?? null,
+    until: current.created_at,
+  };
+}
+
+/**
+ * URL foto `Sesudah` yang diunggah sejak perubahan status sebelumnya.
+ */
+// shortcut: foto yang diunggah bot setelah RPC /lapor ikut terhitung untuk
+// transisi dashboard berikutnya; tambah penanda channel_sent_at di
+// service_attachments kalau duplikasi ini mengganggu.
+export async function loadStatusUpdatePhotoUrls(
+  orderId: string,
+): Promise<string[]> {
+  const supabase = createSupabaseAdminClient();
+
+  const { data: history, error: historyError } = await supabase
+    .from("service_status_history")
+    .select("created_at")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(2)
+    .returns<{ created_at: string }[]>();
+
+  if (historyError) {
+    console.error("rentang foto update status gagal dibaca:", historyError);
+    return [];
+  }
+  const window = photoWindow(history ?? []);
+  if (!window) return [];
+
+  const { data: attachments, error: attachmentsError } = await supabase
+    .from("service_attachments")
+    .select("storage_path")
+    .eq("order_id", orderId)
+    .eq("kind", "after")
+    .gt("created_at", window.after ?? "1970-01-01T00:00:00.000Z")
+    .lte("created_at", window.until)
+    .order("created_at", { ascending: true })
+    .limit(MAX_ALBUM)
+    .returns<{ storage_path: string }[]>();
+
+  if (attachmentsError) {
+    console.error("foto update status gagal dibaca:", attachmentsError);
+    return [];
+  }
+  if (!attachments || attachments.length === 0) return [];
+
+  const signedUrls = await Promise.all(
+    attachments.map(async (attachment) => {
+      const { data: signed, error: signedError } = await supabase.storage
+        .from(ATTACHMENT_BUCKET)
+        .createSignedUrl(attachment.storage_path, 600);
+      if (signedError) {
+        console.error("signed URL foto update gagal:", signedError);
+      }
+      return signed?.signedUrl ?? null;
+    }),
+  );
+  return signedUrls.filter((url): url is string => Boolean(url));
+}
+
 /**
  * Pastikan order punya tepat satu post channel.
  * Klaim baris dulu (PK order_id), baru kirim, supaya tidak ada post ganda.

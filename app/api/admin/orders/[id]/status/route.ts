@@ -1,6 +1,6 @@
 import { canAccessOrder } from "@/lib/admin/order-access";
 import { canTransitionOrder } from "@/lib/admin/status-flow";
-import { postOrderUpdate } from "@/lib/telegram/channel";
+import { loadStatusUpdatePhotoUrls, postOrderUpdate } from "@/lib/telegram/channel";
 import { getStaffSession, isOwner, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
 import { orderStatusSchema, uuidParamSchema } from "@/lib/supabase/schemas";
@@ -113,11 +113,13 @@ export async function POST(request: Request, context: Context) {
 
   const updated = data as { ticket_number?: string } | null;
   if (updated?.ticket_number) {
+    const photoUrls = await loadStatusUpdatePhotoUrls(parsedId.data);
     await postOrderUpdate({
       orderId: parsedId.data,
       ticket: updated.ticket_number,
       status: body.data.status,
       note: body.data.public_note ?? null,
+      photoUrls,
     });
   }
 

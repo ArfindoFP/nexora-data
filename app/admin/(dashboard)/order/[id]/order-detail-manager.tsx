@@ -1172,6 +1172,11 @@ export function OrderDetailManager({
             persetujuan, biaya modal, nomor HP/email, atau penilaian tentang pelanggan.
             Komentar yang sudah terkirim tidak bisa ditarik dari dashboard.
           </p>
+          <p className="mt-1 text-[11px] text-[color:var(--bjork-text-muted)]">
+            Foto <strong>Sesudah</strong> yang diunggah sejak perubahan status
+            sebelumnya otomatis ikut ke komentar channel (publik). Unggah lewat kartu
+            Foto sebelum &amp; sesudah sebelum mengubah status.
+          </p>
         </div>
         {stepError ? (
           <p className="mt-3 text-[11px] text-[color:var(--blk-warning)]">
