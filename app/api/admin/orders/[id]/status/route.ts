@@ -1,5 +1,6 @@
 import { canAccessOrder } from "@/lib/admin/order-access";
 import { canTransitionOrder } from "@/lib/admin/status-flow";
+import { postOrderUpdate } from "@/lib/telegram/channel";
 import { getStaffSession, isOwner, requirePermission } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
 import { orderStatusSchema, uuidParamSchema } from "@/lib/supabase/schemas";
@@ -104,10 +105,21 @@ export async function POST(request: Request, context: Context) {
     p_warranty_terms: body.data.warranty_terms ?? null,
     p_returned_equipment: body.data.returned_equipment ?? null,
     p_equipment_snapshot: body.data.equipment_snapshot ?? null,
+    p_public_note: body.data.public_note ?? null,
   });
 
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
+
+  const updated = data as { ticket_number?: string } | null;
+  if (updated?.ticket_number) {
+    await postOrderUpdate({
+      orderId: parsedId.data,
+      ticket: updated.ticket_number,
+      status: body.data.status,
+      note: body.data.public_note ?? null,
+    });
+  }
 
   return jsonOk(data);
 }

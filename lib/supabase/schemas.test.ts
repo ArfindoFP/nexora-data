@@ -117,6 +117,20 @@ describe("orderStatusSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("menerima public_note opsional dan menolak yang lebih dari 500 karakter", () => {
+    const trimmed = orderStatusSchema.safeParse({
+      status: "selesai",
+      public_note: "  Ganti LCD  ",
+    });
+    expect(trimmed.success).toBe(true);
+    if (trimmed.success) expect(trimmed.data.public_note).toBe("Ganti LCD");
+    expect(orderStatusSchema.safeParse({ status: "selesai", public_note: null }).success).toBe(true);
+    expect(orderStatusSchema.safeParse({ status: "selesai" }).success).toBe(true);
+    expect(
+      orderStatusSchema.safeParse({ status: "selesai", public_note: "x".repeat(501) }).success,
+    ).toBe(false);
+  });
 });
 
 describe("referral schemas", () => {

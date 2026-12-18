@@ -990,9 +990,8 @@ async function showOrderList(technicianId: string, chatId: number): Promise<void
     .from("service_orders")
     .select("id, ticket_number, device:devices(device_type), status, created_at")
     .eq("assigned_technician_id", technicianId)
-    .in("status", ["masuk", "diagnosa", "menunggu_persetujuan", "dikerjakan", "menunggu_sparepart", "selesai"])
+    .in("status", ["masuk", "diagnosa", "menunggu_persetujuan", "dikerjakan", "menunggu_sparepart"])
     .order("created_at", { ascending: false })
-    .limit(8)
     .returns<OrderWithDevice[]>();
 
   if (error) {

@@ -95,6 +95,7 @@ export function OrderDetailManager({
   const equipmentFormRef = useRef<HTMLFormElement>(null);
   const [target, setTarget] = useState<ServiceStatus | null>(null);
   const [statusNote, setStatusNote] = useState("");
+  const [publicNote, setPublicNote] = useState("");
   const [stepDiagnosis, setStepDiagnosis] = useState("");
   const [stepEstimate, setStepEstimate] = useState("");
   const [amountInput, setAmountInput] = useState("");
@@ -162,6 +163,7 @@ export function OrderDetailManager({
   function openStatusDialog(status: ServiceStatus) {
     setStatusError(null);
     setStatusNote("");
+    setPublicNote("");
     setStepDiagnosis(order.diagnosis ?? "");
     setStepEstimate(toJakartaInput(order.estimated_finish_at));
     setAmountInput(
@@ -181,6 +183,7 @@ export function OrderDetailManager({
   function closeStatusDialog() {
     setTarget(null);
     setStatusNote("");
+    setPublicNote("");
     setStepDiagnosis("");
     setStepEstimate("");
     setAmountInput("");
@@ -258,6 +261,7 @@ export function OrderDetailManager({
         body: JSON.stringify({
           status: target,
           note: note || null,
+          public_note: publicNote.trim() || null,
           ...(needsWarranty
             ? {
                 ...(warrantyDays.trim()
@@ -1134,7 +1138,9 @@ export function OrderDetailManager({
           <Field
             label={step?.noteRequired ? "Catatan" : "Catatan (opsional)"}
             hint={
-              step?.noteRequired ? "Wajib, minimal 3 karakter." : undefined
+              step?.noteRequired
+                ? "Wajib, minimal 3 karakter. Hanya internal — tidak dikirim ke pelanggan atau channel."
+                : "Hanya internal — tidak dikirim ke pelanggan atau channel."
             }
           >
             <textarea
@@ -1147,6 +1153,26 @@ export function OrderDetailManager({
             />
           </Field>
         ) : null}
+        <div className="mt-3">
+          <Field
+            label="Catatan publik (opsional)"
+            hint="Tampil di pelacakan pelanggan dan komentar channel Telegram."
+          >
+            <textarea
+              className={inputClass}
+              rows={2}
+              maxLength={500}
+              value={publicNote}
+              onChange={(event) => setPublicNote(event.target.value)}
+              placeholder="Contoh: unit selesai, siap diambil."
+            />
+          </Field>
+          <p className="mt-1 text-[11px] font-medium text-[color:var(--blk-warning)]">
+            Peringatan: catatan ini tampil PUBLIK. Jangan tulis info internal — poin QC,
+            persetujuan, biaya modal, nomor HP/email, atau penilaian tentang pelanggan.
+            Komentar yang sudah terkirim tidak bisa ditarik dari dashboard.
+          </p>
+        </div>
         {stepError ? (
           <p className="mt-3 text-[11px] text-[color:var(--blk-warning)]">
             {stepError}
