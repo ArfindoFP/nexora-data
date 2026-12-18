@@ -168,6 +168,7 @@ export const orderStatusSchema = z
   .strictObject({
     status: serviceStatusSchema,
     note: z.string().trim().max(500).nullish(),
+    public_note: z.string().trim().max(500).nullish(),
     warranty_days: z.number().int().min(1).max(3650).optional(),
     warranty_terms: z.string().trim().max(1000).nullish(),
     equipment_snapshot: z.array(z.string().trim().min(1).max(40)).max(10).optional(),

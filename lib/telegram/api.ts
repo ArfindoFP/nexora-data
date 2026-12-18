@@ -29,6 +29,7 @@ async function callMethod(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
