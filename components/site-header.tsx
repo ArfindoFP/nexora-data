@@ -344,7 +344,8 @@ export function SiteHeader() {
               width={140}
               height={55}
               className="h-7 w-auto"
-              priority
+              loading="eager"
+              fetchPriority="high"
             />
           </Link>
         </div>
