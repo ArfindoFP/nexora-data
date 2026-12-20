@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   dbErrorResponse,
+  getClientIp,
   parseBody,
   parseQuery,
   storageErrorResponse,
@@ -189,6 +190,26 @@ describe("validasi server", () => {
     expect(body.error.message).toBe(
       "Validasi gagal pada limit: nilai minimal 1. Perbaiki parameter URL lalu muat ulang.",
     );
+  });
+});
+
+describe("getClientIp", () => {
+  it("mengambil IP klien pertama dari x-forwarded-for (Vercel)", () => {
+    const request = new Request("http://local", {
+      headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
+    });
+    expect(getClientIp(request)).toBe("203.0.113.10");
+  });
+
+  it("memakai x-real-ip bila x-forwarded-for tidak ada", () => {
+    const request = new Request("http://local", {
+      headers: { "x-real-ip": "198.51.100.7" },
+    });
+    expect(getClientIp(request)).toBe("198.51.100.7");
+  });
+
+  it("mengembalikan unknown tanpa header IP", () => {
+    expect(getClientIp(new Request("http://local"))).toBe("unknown");
   });
 });
 

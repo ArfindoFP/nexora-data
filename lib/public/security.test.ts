@@ -288,9 +288,19 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
             id: "order-uuid-rahasia",
             ticket_number: "NXD-2611-001-K9M4",
             device_id: "device-uuid-rahasia",
+            customer_id: "customer-uuid-rahasia",
             customer_name: "Santoso Rahasia",
             phone: "08999999999",
           },
+          error: null,
+        }),
+      };
+
+      const mockCustomerQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: { phone: "08123456789" },
           error: null,
         }),
       };
@@ -322,6 +332,7 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
       mockedAdminClient.mockReturnValue({
         from: vi.fn((table: string) => {
           if (table === "service_orders") return mockOrderQuery;
+          if (table === "customers") return mockCustomerQuery;
           if (table === "devices") return mockDeviceQuery;
           if (table === "service_warranties") return mockWarrantyQuery;
           return mockOrderQuery;
@@ -331,7 +342,10 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
       const request = new Request("http://localhost/api/public/warranty", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticket_number: "NXD-2611-001-K9M4" }),
+        body: JSON.stringify({
+          ticket_number: "NXD-2611-001-K9M4",
+          phone: "08123456789",
+        }),
       });
 
       const res = await warrantyHandler(request);
@@ -355,6 +369,80 @@ describe("Pengujian Keamanan: Anti Brute-Force & Kebocoran Data", () => {
 
       expect(payload.data.ticket_number).toBe("NXD-2611-001-K9M4");
       expect(payload.data.active).toBeDefined();
+    });
+
+    it("menolak cek garansi tanpa nomor HP sebelum menyentuh database", async () => {
+      mockedRateLimit.mockResolvedValue({ ok: true, retryAfterSeconds: 0 });
+
+      const request = new Request("http://localhost/api/public/warranty", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket_number: "NXD-2611-001-K9M4" }),
+      });
+
+      const res = await warrantyHandler(request);
+      expect(res.status).toBe(422);
+      expect(mockedAdminClient).not.toHaveBeenCalled();
+    });
+
+    it("mengembalikan 404 yang sama saat nomor HP tidak cocok", async () => {
+      mockedRateLimit.mockResolvedValue({ ok: true, retryAfterSeconds: 0 });
+
+      const mockOrderQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: {
+            id: "order-uuid-rahasia",
+            ticket_number: "NXD-2611-001-K9M4",
+            device_id: "device-uuid-rahasia",
+            customer_id: "customer-uuid-rahasia",
+          },
+          error: null,
+        }),
+      };
+
+      const mockCustomerQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: { phone: "08199999999" },
+          error: null,
+        }),
+      };
+
+      const mockWarrantyQuery = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+      };
+
+      mockedAdminClient.mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === "service_orders") return mockOrderQuery;
+          if (table === "customers") return mockCustomerQuery;
+          if (table === "service_warranties") return mockWarrantyQuery;
+          return mockOrderQuery;
+        }),
+      } as unknown as ReturnType<typeof createSupabaseAdminClient>);
+
+      const request = new Request("http://localhost/api/public/warranty", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticket_number: "NXD-2611-001-K9M4",
+          phone: "08123456789",
+        }),
+      });
+
+      const res = await warrantyHandler(request);
+      expect(res.status).toBe(404);
+
+      const payload = await res.json();
+      expect(payload.error.message).toBe(
+        "Data garansi tidak ditemukan. Periksa nomor tiket dan nomor WhatsApp.",
+      );
+      expect(mockWarrantyQuery.maybeSingle).not.toHaveBeenCalled();
     });
   });
 

@@ -91,7 +91,10 @@ async function testBruteForce(endpoint, validPayload) {
 // 1. Audit kebocoran data respons
 await checkDataLeak("/api/public/testimonials", "GET");
 await checkDataLeak("/api/public/service-status", "POST", { ticket_number: "NXD-2611-001-K9M4" });
-await checkDataLeak("/api/public/warranty", "POST", { ticket_number: "NXD-2611-001-K9M4" });
+await checkDataLeak("/api/public/warranty", "POST", {
+  ticket_number: "NXD-2611-001-K9M4",
+  phone: "08123456789",
+});
 
 // 2. Simulasi brute force
 await testBruteForce("/api/public/service-status", { ticket_number: "NXD-2611-001-K9M4" });
