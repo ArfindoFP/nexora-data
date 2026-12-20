@@ -51,13 +51,17 @@ type CheckOutcome =
   | { ok: true; data: WarrantyResult }
   | { ok: false; message: string };
 
-async function fetchWarranty(ticketNumber: string): Promise<CheckOutcome> {
+async function fetchWarranty(
+  ticketNumber: string,
+  phone: string,
+): Promise<CheckOutcome> {
   try {
     const response = await fetch("/api/public/warranty", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ticket_number: ticketNumber.trim().toUpperCase(),
+        phone,
       }),
     });
 
@@ -89,6 +93,7 @@ async function fetchWarranty(ticketNumber: string): Promise<CheckOutcome> {
 
 export function WarrantyChecker() {
   const [ticket, setTicket] = useState("");
+  const [phone, setPhone] = useState("");
   const [result, setResult] = useState<WarrantyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,7 +104,7 @@ export function WarrantyChecker() {
     setError(null);
     setResult(null);
 
-    const outcome = await fetchWarranty(ticket);
+    const outcome = await fetchWarranty(ticket, phone);
     setBusy(false);
 
     if (!outcome.ok) {
@@ -114,8 +119,8 @@ export function WarrantyChecker() {
     <div className="border border-white/12 bg-white/[0.04] p-6 sm:p-8">
       <h2 className="font-display text-[clamp(1.4rem,2.2vw,1.8rem)] font-semibold tracking-[-0.02em] text-chrome"><ShinyText>Cek masa garansi</ShinyText></h2>
       <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-dim">
-        Masukkan nomor tiket servis untuk melihat sisa masa garansi. Hanya
-        tiket yang tercatat di sistem yang bisa dicek.
+        Masukkan nomor tiket servis dan nomor WhatsApp terdaftar untuk melihat
+        sisa masa garansi.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-7 grid gap-5">
@@ -144,10 +149,33 @@ export function WarrantyChecker() {
           />
         </div>
 
+        <div className="grid gap-2">
+          <label
+            htmlFor="warranty_phone"
+            className="text-[15px] font-medium text-dim"
+          >
+            Nomor WhatsApp terdaftar
+          </label>
+          <input
+            id="warranty_phone"
+            name="phone"
+            type="tel"
+            required
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="08xxxxxxxxxx"
+            value={phone}
+            onChange={(event) =>
+              setPhone(event.target.value.replace(/\D/g, ""))
+            }
+            className={fieldClass}
+          />
+        </div>
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="submit"
-            disabled={busy || !isTicketNumber(ticket)}
+            disabled={busy || !isTicketNumber(ticket) || phone.length < 8}
             className="press bg-electric px-6 py-4 text-[15px] font-semibold text-white hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Mencari…" : "Cek garansi"}

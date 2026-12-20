@@ -556,6 +556,7 @@ export const publicServiceStatusSchema = z.strictObject({
 
 export const publicWarrantySchema = z.strictObject({
   ticket_number: ticketNumberSchema,
+  phone: phoneSchema,
 });
 
 // Booking publik sebelum unit diterima.

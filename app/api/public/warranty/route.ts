@@ -8,7 +8,11 @@ type OrderRow = {
   id: string;
   ticket_number: string;
   device_id: string;
+  customer_id: string;
 };
+
+const NOT_FOUND_MESSAGE =
+  "Data garansi tidak ditemukan. Periksa nomor tiket dan nomor WhatsApp.";
 
 type WarrantyRow = {
   duration_days: number;
@@ -34,7 +38,7 @@ export async function POST(request: Request) {
   const body = await parseBody(request, publicWarrantySchema);
   if ("error" in body) return body.error;
 
-  const { ticket_number } = body.data;
+  const { ticket_number, phone } = body.data;
 
   const ticketLimit = await rateLimit(
     `warranty:ticket:${ticket_number}`,
@@ -47,7 +51,7 @@ export async function POST(request: Request) {
 
   const { data: order, error: orderError } = await supabase
     .from("service_orders")
-    .select("id, ticket_number, device_id")
+    .select("id, ticket_number, device_id, customer_id")
     .eq("ticket_number", ticket_number)
     .maybeSingle<OrderRow>();
 
@@ -57,7 +61,24 @@ export async function POST(request: Request) {
   }
 
   if (!order) {
-    return jsonError("Nomor tiket tidak ditemukan. Periksa nota servis.", 404);
+    return jsonError(NOT_FOUND_MESSAGE, 404);
+  }
+
+  // Verifikasi nomor WhatsApp terdaftar
+  const { data: customer, error: customerError } = await supabase
+    .from("customers")
+    .select("phone")
+    .eq("id", order.customer_id)
+    .maybeSingle<{ phone: string }>();
+
+  if (customerError) {
+    console.error("public warranty customer query:", customerError);
+    return jsonError("Terjadi kesalahan pada server", 500);
+  }
+
+  if (!customer || customer.phone !== phone) {
+    // Pesan sama dengan tiket tidak ditemukan (tidak bocorkan keberadaan tiket)
+    return jsonError(NOT_FOUND_MESSAGE, 404);
   }
 
   const [deviceResult, warrantyResult] = await Promise.all([
