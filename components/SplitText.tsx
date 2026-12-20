@@ -358,6 +358,7 @@ const SplitText = ({
         wordsClass: 'split-word',
         charsClass: 'split-char',
         reduceWhiteSpace: false,
+        aria: 'none',
         onSplit: (self: GSAPSplitText) => {
           pieces = [self[unit], self.chars, self.words, self.lines].find(list => list.length) || [];
           movers = (mask && self.masks?.length === pieces.length ? self.masks : pieces) as HTMLElement[];

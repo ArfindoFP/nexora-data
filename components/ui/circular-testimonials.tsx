@@ -13,6 +13,7 @@ const AUTOPLAY_MS = 5000;
 function Stars({ rating }: { rating: number }) {
   return (
     <div
+      role="img"
       aria-label={`${rating} dari 5 bintang`}
       className="flex items-center gap-1 text-electric"
     >

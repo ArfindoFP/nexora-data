@@ -40,6 +40,7 @@ function ReviewCard({ item }: { item: PublicTestimonial }) {
         </div>
 
         <div
+          role="img"
           aria-label={`${item.rating} dari 5 bintang`}
           className="flex items-center gap-1 text-electric"
         >

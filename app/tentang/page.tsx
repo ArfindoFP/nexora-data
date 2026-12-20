@@ -163,16 +163,14 @@ export default function TentangPage() {
 
             <dl className="grid gap-6 sm:grid-cols-3">
               {promiseItems.map((item, index) => (
-                <div key={item.term}>
-                  <Reveal delay={index * 50}>
-                    <dt className="font-display text-[18px] font-semibold text-white">
-                      {item.term}
-                    </dt>
-                    <dd className="mt-2 text-[14px] leading-relaxed text-dim">
-                      {item.detail}
-                    </dd>
-                  </Reveal>
-                </div>
+                <Reveal key={item.term} delay={index * 50}>
+                  <dt className="font-display text-[18px] font-semibold text-white">
+                    {item.term}
+                  </dt>
+                  <dd className="mt-2 text-[14px] leading-relaxed text-dim">
+                    {item.detail}
+                  </dd>
+                </Reveal>
               ))}
             </dl>
           </div>
@@ -192,16 +190,18 @@ export default function TentangPage() {
 
           <dl className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {aboutValues.map((item, index) => (
-              <div key={item.term} className="rounded-2xl border border-line bg-white p-5">
-                <Reveal delay={index * 50}>
-                  <dt className="font-display text-[17px] font-semibold text-ink">
-                    {item.term}
-                  </dt>
-                  <dd className="mt-2 text-[14px] leading-relaxed text-ink-soft">
-                    {item.detail}
-                  </dd>
-                </Reveal>
-              </div>
+              <Reveal
+                key={item.term}
+                delay={index * 50}
+                className="rounded-2xl border border-line bg-white p-5"
+              >
+                <dt className="font-display text-[17px] font-semibold text-ink">
+                  {item.term}
+                </dt>
+                <dd className="mt-2 text-[14px] leading-relaxed text-ink-soft">
+                  {item.detail}
+                </dd>
+              </Reveal>
             ))}
           </dl>
         </div>

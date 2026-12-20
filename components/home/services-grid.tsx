@@ -53,7 +53,6 @@ export async function ServicesGrid({ services }: { services: ServiceOffering[] }
                 <Reveal delay={index * 50} className="h-full">
                   <Link
                     href={href || "/layanan"}
-                    aria-label={title}
                     className="group relative block h-full min-h-[360px] overflow-hidden rounded-xl border border-line bg-card shadow-lg transition-all duration-300 ease-out-expo hover:-translate-y-2 hover:shadow-2xl motion-reduce:hover:transform-none"
                   >
                     <Image
@@ -114,7 +113,6 @@ export async function ServicesGrid({ services }: { services: ServiceOffering[] }
                   <Reveal delay={index * 50} className="h-full">
                     <Link
                       href={href}
-                      aria-label={title}
                       className="group flex h-full flex-col gap-3 rounded-xl border border-line bg-card p-5 transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:border-electric/40 hover:shadow-lg motion-reduce:hover:transform-none"
                     >
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-electric/10 text-electric">

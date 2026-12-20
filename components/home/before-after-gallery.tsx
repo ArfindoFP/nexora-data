@@ -161,7 +161,7 @@ function ComparisonCard({ item }: { item: BeforeAfterItem }) {
             className={cn(
               "rounded px-2 py-1 text-[11px] font-medium transition-colors",
               sliderPos === 100
-                ? "bg-electric/10 text-electric font-semibold"
+                ? "bg-electric/10 text-navy font-semibold"
                 : "text-ink-soft hover:text-ink",
             )}
           >
@@ -173,7 +173,7 @@ function ComparisonCard({ item }: { item: BeforeAfterItem }) {
             className={cn(
               "rounded px-2 py-1 text-[11px] font-medium transition-colors",
               sliderPos === 50
-                ? "bg-electric/10 text-electric font-semibold"
+                ? "bg-electric/10 text-navy font-semibold"
                 : "text-ink-soft hover:text-ink",
             )}
           >
@@ -185,7 +185,7 @@ function ComparisonCard({ item }: { item: BeforeAfterItem }) {
             className={cn(
               "rounded px-2 py-1 text-[11px] font-medium transition-colors",
               sliderPos === 0
-                ? "bg-electric/10 text-electric font-semibold"
+                ? "bg-electric/10 text-navy font-semibold"
                 : "text-ink-soft hover:text-ink",
             )}
           >
@@ -200,7 +200,7 @@ function ComparisonCard({ item }: { item: BeforeAfterItem }) {
           <span className="text-[11px] uppercase tracking-wider text-ink-soft">
             {item.deviceModel}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-electric/15 px-2.5 py-0.5 text-[11px] font-semibold text-electric">
+          <span className="inline-flex items-center gap-1 rounded-full bg-electric/15 px-2.5 py-0.5 text-[11px] font-semibold text-navy">
             <Clock aria-hidden="true" className="h-3 w-3" />
             Selesai {item.duration}
           </span>

@@ -66,8 +66,8 @@ export function Faq({ limit, id, moreHref }: FaqProps) {
             const isOpen = open === index;
 
             return (
-              <Reveal key={item.question} delay={index * 50}>
-                <li className="rounded-2xl border border-line bg-white">
+              <li key={item.question} className="rounded-2xl border border-line bg-white">
+                <Reveal delay={index * 50}>
                   <button
                     type="button"
                     id={`faq-q-${index}`}
@@ -107,8 +107,8 @@ export function Faq({ limit, id, moreHref }: FaqProps) {
                       </p>
                     </div>
                   </div>
-                </li>
-              </Reveal>
+                </Reveal>
+              </li>
             );
           })}
         </ul>
