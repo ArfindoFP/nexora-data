@@ -44,6 +44,8 @@ import {
 import { resolveStaffByTelegramId, findProfileByEmail, linkStaff } from "@/lib/telegram/bindings";
 import type { EquipmentItem } from "@/lib/admin/equipment";
 import type { ServiceStatus } from "@/lib/admin/types";
+import { safeEqual } from "@/lib/telegram/secret";
+import { rateLimit } from "@/lib/supabase/rate-limit";
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const BOOTSTRAP_SECRET = process.env.TELEGRAM_BOOTSTRAP_SECRET;
@@ -114,7 +116,7 @@ async function captureDiscussionThread(message: TgMessage): Promise<void> {
 export async function POST(request: Request): Promise<Response> {
   // 1. Validasi secret token di header
   const secretHeader = request.headers.get("x-telegram-bot-api-secret-token");
-  if (!WEBHOOK_SECRET || secretHeader !== WEBHOOK_SECRET) {
+  if (!WEBHOOK_SECRET || !secretHeader || !safeEqual(secretHeader, WEBHOOK_SECRET)) {
     return new Response(null, { status: 401 });
   }
 
@@ -204,12 +206,21 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       case "claim": {
-        if (!hasBootstrap()) {
+        const bootstrapSecret = BOOTSTRAP_SECRET;
+        if (!hasBootstrap() || !bootstrapSecret) {
           await sendTelegramMessage({ chatId: telegramChatId, text: "Bootstrap secret tidak dikonfigurasi." });
           break;
         }
+        const claimLimit = await rateLimit(`telegram-claim:${telegramUserId}`, 5, 15 * 60_000);
+        if (!claimLimit.ok) {
+          await sendTelegramMessage({
+            chatId: telegramChatId,
+            text: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
+          });
+          break;
+        }
         const provided = parsedCmd.args[0] ?? "";
-        if (provided !== BOOTSTRAP_SECRET) {
+        if (!safeEqual(provided, bootstrapSecret)) {
           await sendTelegramMessage({ chatId: telegramChatId, text: "Secret salah." });
           break;
         }
