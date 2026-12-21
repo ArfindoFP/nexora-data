@@ -86,7 +86,7 @@ export default async function ReceiptPage({ params }: Context) {
           </p>
 
           <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:grid-cols-2">
-            <div className="min-w-0 space-y-3">
+            <div className="order-1 min-w-0 space-y-3">
               <dl className="space-y-1">
                 <NotaRow
                   label="Tanggal masuk"
@@ -134,19 +134,7 @@ export default async function ReceiptPage({ params }: Context) {
               </section>
             </div>
 
-            <div className="min-w-0 space-y-3">
-              <section className="border-t border-dashed border-black pt-2">
-                <p>
-                  Diagnosa gratis. Biaya perbaikan disepakati lebih dulu sebelum
-                  pengerjaan.
-                </p>
-                <p className="mt-1">
-                  Garansi mengikuti kesepakatan saat unit diserahkan. Simpan nota
-                  ini untuk klaim garansi.
-                </p>
-                <p className="mt-1">Pengambilan unit pada jam operasional.</p>
-              </section>
-
+            <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2">
               <div className="text-center">
                 <div
                   className="mx-auto size-[22mm] [&>svg]:size-full"
@@ -167,6 +155,21 @@ export default async function ReceiptPage({ params }: Context) {
                 </div>
               </div>
             </div>
+
+            <section className="order-2 border-t border-dashed border-black pt-2 group-data-[paper=a5]:order-3 group-data-[paper=a5]:col-span-2 group-data-[paper=a5]:pt-1 group-data-[paper=a5]:text-[8px] group-data-[paper=a5]:leading-snug">
+              <p>
+                <span className="hidden group-data-[paper=a5]:inline">* </span>
+                Diagnosa gratis. Biaya perbaikan disepakati lebih dulu sebelum
+                pengerjaan.
+              </p>
+              <p className="mt-1 group-data-[paper=a5]:mt-0.5">
+                Garansi mengikuti kesepakatan saat unit diserahkan. Simpan nota
+                ini untuk klaim garansi.
+              </p>
+              <p className="mt-1 group-data-[paper=a5]:mt-0.5">
+                Pengambilan unit pada jam operasional.
+              </p>
+            </section>
           </div>
         </article>
       </NotaPaper>
