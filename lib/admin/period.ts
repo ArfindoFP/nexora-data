@@ -46,7 +46,7 @@ function isCalendarKey(key: string): boolean {
   return dayKeyToUtcMidnight(key).toISOString().slice(0, 10) === key;
 }
 
-function shiftKey(key: string, deltaDays: number): string {
+export function shiftKey(key: string, deltaDays: number): string {
   const date = dayKeyToUtcMidnight(key);
   date.setUTCDate(date.getUTCDate() + deltaDays);
   return date.toISOString().slice(0, 10);

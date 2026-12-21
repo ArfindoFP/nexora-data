@@ -1,0 +1,75 @@
+"use client";
+
+import Script from "next/script";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { isTrackedPath } from "@/lib/analytics/tracking";
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+/**
+ * Pasang gtag hanya setelah pengguna membuka halaman publik. Area admin dan
+ * gerbang sambutan tidak pernah memuat script ini saat dibuka langsung.
+ */
+export function GoogleAnalytics({
+  measurementId,
+}: {
+  measurementId: string | null;
+}) {
+  const pathname = usePathname();
+  const allowed = measurementId !== null && isTrackedPath(pathname);
+  const [enabled, setEnabled] = useState(false);
+  const initialized = useRef(false);
+  const lastPathname = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!allowed || !measurementId) return;
+
+    if (!enabled) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- script dimuat sekali saat pertama kali path publik dibuka
+      setEnabled(true);
+    }
+
+    if (!initialized.current) {
+      window.dataLayer = window.dataLayer || [];
+      const setup =
+        window.gtag ??
+        function gtag() {
+          // gtag.js membaca Arguments object dari dataLayer, bukan array biasa.
+          // eslint-disable-next-line prefer-rest-params
+          window.dataLayer?.push(arguments);
+        };
+      window.gtag = setup;
+      initialized.current = true;
+      setup("js", new Date());
+      setup("config", measurementId, { send_page_view: false });
+    }
+
+    const gtag = window.gtag;
+    if (!gtag) return;
+
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    gtag("event", "page_view", {
+      page_path: pathname,
+      page_location: window.location.href,
+      page_title: document.title,
+    });
+  }, [allowed, enabled, measurementId, pathname]);
+
+  if (!enabled || !measurementId) return null;
+
+  return (
+    <Script
+      id="nx-ga-script"
+      src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
+      strategy="afterInteractive"
+    />
+  );
+}

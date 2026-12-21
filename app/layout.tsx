@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteChrome } from "@/components/site-chrome";
+import { getGaMeasurementId } from "@/lib/analytics/env";
 import { site } from "@/lib/site";
 import { localBusinessJsonLd } from "@/lib/structured-data";
 
@@ -116,6 +118,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <SiteChrome>{children}</SiteChrome>
         </MotionProvider>
+        <GoogleAnalytics measurementId={getGaMeasurementId()} />
       </body>
     </html>
   );
