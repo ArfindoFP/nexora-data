@@ -14,6 +14,7 @@ import {
   orderStatusSchema,
   adminTestimonialCreateSchema,
   nextSparepartSkuQuerySchema,
+  deleteSparepartCategoryQuerySchema,
   sparepartCategoryCreateSchema,
   sparepartCategoryUpdateSchema,
   sparepartCreateSchema,
@@ -95,6 +96,19 @@ describe("sparepartCategoryCreateSchema", () => {
     if (code.success) expect(code.data).toEqual({ code: "CAMERA" });
     expect(sparepartCategoryUpdateSchema.safeParse({ code: "ca1" }).success).toBe(false);
     expect(sparepartCategoryUpdateSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe("deleteSparepartCategoryQuerySchema", () => {
+  it("menerima move_to uuid opsional dan menolak nilai bukan uuid", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(deleteSparepartCategoryQuerySchema.safeParse({}).success).toBe(true);
+    expect(
+      deleteSparepartCategoryQuerySchema.safeParse({ move_to: id }).success,
+    ).toBe(true);
+    expect(
+      deleteSparepartCategoryQuerySchema.safeParse({ move_to: "bukan-uuid" }).success,
+    ).toBe(false);
   });
 });
 

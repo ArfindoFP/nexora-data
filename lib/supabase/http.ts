@@ -170,6 +170,11 @@ const TOKEN_RULES: Array<[string, number, string]> = [
   ["TICKET_SEQUENCE_EXHAUSTED", 500, "Nomor tiket bulan ini habis. Hubungi pengembang untuk menaikkan batas urutan tiket."],
   ["ROW_IMMUTABLE", 403, "Data riwayat tidak bisa diubah atau dihapus. Buat data koreksi baru alih-alih mengubah riwayat."],
   ["JADWAL_WAJIB_DIISI", 422, "Jadwal wajib diisi. Isi tanggal dan jam lalu simpan lagi."],
+  ["AKSES_DITOLAK", 403, "Akses ditolak. Minta owner memberi izin untuk aksi ini."],
+  ["KATEGORI_TIDAK_DITEMUKAN", 404, "Kategori tidak ditemukan. Muat ulang halaman sparepart lalu pilih kategori yang masih ada."],
+  ["KATEGORI_TERAKHIR", 409, "Minimal satu kategori harus tersisa. Tambah kategori lain dulu sebelum menghapus kategori terakhir."],
+  ["KATEGORI_MASIH_DIPAKAI", 409, "Kategori masih dipakai sparepart. Pilih kategori tujuan untuk memindahkan sparepart lalu hapus lagi."],
+  ["KATEGORI_TUJUAN_TIDAK_VALID", 422, "Kategori tujuan tidak ditemukan. Pilih kategori lain lalu coba lagi."],
   ["ORDER_NOT_FOUND", 404, "Order tidak ditemukan. Muat ulang daftar order lalu coba lagi."],
   ["STATUS_UNCHANGED", 422, "Status order sudah sama dengan status sekarang. Pilih status lain yang tersedia."],
 ];

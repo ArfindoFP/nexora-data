@@ -114,16 +114,13 @@ export async function DELETE(_request: Request, context: Context) {
   if (!parsedId.success) return jsonError("ID tidak valid. Muat ulang halaman lalu coba lagi.", 422);
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("spareparts")
-    .delete()
-    .eq("id", parsedId.data)
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("delete_sparepart", {
+    p_id: parsedId.data,
+  });
 
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
   if (!data) return jsonError("Sparepart tidak ditemukan. Muat ulang daftar sparepart lalu pilih sparepart yang masih ada.", 404);
 
-  return jsonOk({ deleted: true, id: data.id });
+  return jsonOk({ deleted: true, id: parsedId.data });
 }

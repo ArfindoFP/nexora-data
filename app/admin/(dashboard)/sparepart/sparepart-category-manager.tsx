@@ -42,7 +42,14 @@ export function SparepartCategoryManager({
   const [pendingDelete, setPendingDelete] = useState<SparepartCategory | null>(
     null,
   );
+  const [moveTo, setMoveTo] = useState("");
   const [deleting, setDeleting] = useState(false);
+
+  function startDelete(category: SparepartCategory) {
+    const fallback = categories.find((item) => item.id !== category.id);
+    setPendingDelete(category);
+    setMoveTo(fallback?.id ?? "");
+  }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,10 +105,14 @@ export function SparepartCategoryManager({
   async function handleDelete() {
     if (!pendingDelete) return;
     setDeleting(true);
-    const result = await apiRequest<{ deleted: boolean }>(
-      `/api/admin/spareparts/categories/${pendingDelete.id}`,
-      { method: "DELETE" },
-    );
+    const query = moveTo ? `?move_to=${encodeURIComponent(moveTo)}` : "";
+    const result = await apiRequest<{
+      deleted: boolean;
+      id: string;
+      moved: number;
+    }>(`/api/admin/spareparts/categories/${pendingDelete.id}${query}`, {
+      method: "DELETE",
+    });
     setDeleting(false);
     if (!result.ok) {
       toast.error(result.message);
@@ -109,8 +120,14 @@ export function SparepartCategoryManager({
       return;
     }
     const deletedName = pendingDelete.name;
+    const moved = result.data.moved;
     setPendingDelete(null);
-    toast.success(`Kategori "${deletedName}" dihapus.`);
+    setMoveTo("");
+    toast.success(
+      moved > 0
+        ? `Kategori "${deletedName}" dihapus. ${moved} sparepart dipindahkan ke kategori tujuan.`
+        : `Kategori "${deletedName}" dihapus.`,
+    );
     router.refresh();
   }
 
@@ -243,7 +260,13 @@ export function SparepartCategoryManager({
                         <button
                           type="button"
                           className={buttonSmallDanger}
-                          onClick={() => setPendingDelete(category)}
+                          disabled={categories.length <= 1}
+                          title={
+                            categories.length <= 1
+                              ? "Minimal satu kategori harus tersisa."
+                              : undefined
+                          }
+                          onClick={() => startDelete(category)}
                         >
                           Hapus
                         </button>
@@ -262,7 +285,7 @@ export function SparepartCategoryManager({
         title="Hapus kategori?"
         description={
           pendingDelete
-            ? `Kategori "${pendingDelete.name}" akan dihapus. Kategori yang masih dipakai sparepart tidak bisa dihapus.`
+            ? `Kategori "${pendingDelete.name}" akan dihapus. Bila masih dipakai sparepart, semua sparepart dipindahkan ke kategori tujuan; SKU tidak berubah.`
             : undefined
         }
         confirmLabel="Hapus kategori"
@@ -270,9 +293,33 @@ export function SparepartCategoryManager({
         busy={deleting}
         onConfirm={handleDelete}
         onClose={() => {
-          if (!deleting) setPendingDelete(null);
+          if (!deleting) {
+            setPendingDelete(null);
+            setMoveTo("");
+          }
         }}
-      />
+      >
+        {pendingDelete && categories.length > 1 ? (
+          <Field
+            label="Pindahkan sparepart ke"
+            hint="Dipakai bila kategori ini masih punya sparepart."
+          >
+            <select
+              className={inputClass}
+              value={moveTo}
+              onChange={(event) => setMoveTo(event.target.value)}
+            >
+              {categories
+                .filter((item) => item.id !== pendingDelete.id)
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.code})
+                  </option>
+                ))}
+            </select>
+          </Field>
+        ) : null}
+      </ConfirmDialog>
     </Card>
   );
 }

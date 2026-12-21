@@ -871,6 +871,7 @@ export function SparepartManager({
       <ConfirmDialog
         open={pendingDelete !== null}
         title={`Hapus sparepart "${pendingDelete?.name ?? ""}"?`}
+        description="Sparepart dan seluruh riwayat stoknya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan."
         confirmLabel="Hapus permanen"
         confirmMode="hold"
         tone="danger"

@@ -370,6 +370,10 @@ export const sparepartCategoryCreateSchema = z.strictObject({
 
 export const sparepartCategoryUpdateSchema = sparepartCategoryCreateSchema.partial();
 
+export const deleteSparepartCategoryQuerySchema = z.strictObject({
+  move_to: uuidSchema.optional(),
+});
+
 export const sparepartsQuerySchema = z.strictObject({
   search: z.string().trim().max(120).optional(),
   is_active: z.enum(["true", "false"]).optional(),

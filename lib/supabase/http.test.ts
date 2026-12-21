@@ -36,6 +36,11 @@ describe("dbErrorResponse token SQL", () => {
     ["SPAREPART_NOT_FOUND", 404, "Sparepart tidak ditemukan", "Muat ulang"],
     ["TICKET_SEQUENCE_EXHAUSTED", 500, "Nomor tiket bulan ini habis", "Hubungi pengembang"],
     ["ROW_IMMUTABLE", 403, "Data riwayat tidak bisa diubah", "Buat data koreksi baru"],
+    ["AKSES_DITOLAK", 403, "Akses ditolak", "Minta owner memberi izin"],
+    ["KATEGORI_TIDAK_DITEMUKAN", 404, "Kategori tidak ditemukan", "Muat ulang halaman sparepart"],
+    ["KATEGORI_TERAKHIR", 409, "Minimal satu kategori harus tersisa", "Tambah kategori lain dulu"],
+    ["KATEGORI_MASIH_DIPAKAI", 409, "Kategori masih dipakai sparepart", "Pilih kategori tujuan"],
+    ["KATEGORI_TUJUAN_TIDAK_VALID", 422, "Kategori tujuan tidak ditemukan", "Pilih kategori lain"],
   ];
 
   for (const [token, status, cause, action] of tokens) {

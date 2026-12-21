@@ -1,6 +1,7 @@
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
-import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
+import { dbErrorResponse, jsonError, jsonOk, parseBody, parseQuery } from "@/lib/supabase/http";
 import {
+  deleteSparepartCategoryQuerySchema,
   sparepartCategoryUpdateSchema,
   uuidParamSchema,
 } from "@/lib/supabase/schemas";
@@ -55,7 +56,7 @@ export async function PATCH(request: Request, context: Context) {
   return jsonOk(data);
 }
 
-export async function DELETE(_request: Request, context: Context) {
+export async function DELETE(request: Request, context: Context) {
   const session = await getStaffSession();
   if (!session) {
     return jsonError(
@@ -73,67 +74,21 @@ export async function DELETE(_request: Request, context: Context) {
     return jsonError("ID kategori tidak valid. Muat ulang halaman lalu coba lagi.", 422);
   }
 
+  const query = parseQuery(request, deleteSparepartCategoryQuerySchema);
+  if ("error" in query) return query.error;
+
   const supabase = await createSupabaseServerClient();
-  const { data: category, error: findError } = await supabase
-    .from("sparepart_categories")
-    .select("id, name")
-    .eq("id", parsedId.data)
-    .maybeSingle();
-
-  const findMapped = dbErrorResponse(findError);
-  if (findMapped) return findMapped;
-  if (!category) {
-    return jsonError(
-      "Kategori tidak ditemukan. Muat ulang halaman sparepart lalu pilih kategori yang masih ada.",
-      404,
-    );
-  }
-
-  const [totalResult, usedResult] = await Promise.all([
-    supabase
-      .from("sparepart_categories")
-      .select("id", { count: "exact", head: true }),
-    supabase
-      .from("spareparts")
-      .select("id", { count: "exact", head: true })
-      .eq("category", category.name),
-  ]);
-
-  const totalMapped = dbErrorResponse(totalResult.error);
-  if (totalMapped) return totalMapped;
-  const usedMapped = dbErrorResponse(usedResult.error);
-  if (usedMapped) return usedMapped;
-
-  if ((totalResult.count ?? 0) <= 1) {
-    return jsonError(
-      "Minimal satu kategori harus tersisa. Tambah kategori lain dulu sebelum menghapus kategori terakhir.",
-      409,
-    );
-  }
-
-  const used = usedResult.count ?? 0;
-  if (used > 0) {
-    return jsonError(
-      `Kategori "${category.name}" masih dipakai oleh ${used} sparepart. Pindahkan sparepart itu ke kategori lain dulu sebelum menghapus kategori ini.`,
-      409,
-    );
-  }
-
-  const { data, error } = await supabase
-    .from("sparepart_categories")
-    .delete()
-    .eq("id", parsedId.data)
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("delete_sparepart_category", {
+    p_id: parsedId.data,
+    p_move_to: query.data.move_to ?? null,
+  });
 
   const mapped = dbErrorResponse(error);
   if (mapped) return mapped;
-  if (!data) {
-    return jsonError(
-      "Kategori tidak ditemukan. Muat ulang halaman sparepart lalu pilih kategori yang masih ada.",
-      404,
-    );
-  }
 
-  return jsonOk({ deleted: true, id: data.id });
+  return jsonOk({
+    deleted: true,
+    id: parsedId.data,
+    moved: typeof data === "number" ? data : 0,
+  });
 }
