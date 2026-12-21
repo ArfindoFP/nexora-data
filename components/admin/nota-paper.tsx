@@ -6,7 +6,7 @@ import { buttonGhost, buttonPrimary } from "@/components/admin/form-controls";
 import { cn } from "@/lib/cn";
 
 /**
- * Kerangka cetak nota: pilih roll thermal 72 mm atau half A4 2 ply
+ * Kerangka cetak nota: roll thermal 72 mm atau half A4 2 ply landscape
  * (putih-pink) untuk Epson LX 310.
  */
 export function NotaPaper({
@@ -21,8 +21,8 @@ export function NotaPaper({
   return (
     <div>
       {a5 ? (
-        // Ganti ukuran kertas saat dicetak ke LX 310 (half A4 2 ply).
-        <style>{"@page { size: A5 portrait; margin: 8mm; }"}</style>
+        // Ganti ukuran kertas saat dicetak ke LX 310 (half A4 2 ply landscape).
+        <style>{"@page { size: A5 landscape; margin: 8mm; }"}</style>
       ) : null}
 
       <div className="mx-auto mb-3 flex w-full max-w-[148mm] flex-wrap items-center justify-between gap-2 px-2 print:hidden">
@@ -54,7 +54,13 @@ export function NotaPaper({
         </div>
       </div>
 
-      <div className={cn("mx-auto", a5 ? "w-[138mm] max-w-full" : "w-[72mm]")}>
+      <div
+        data-paper={a5 ? "a5" : "thermal"}
+        className={cn(
+          "group mx-auto",
+          a5 ? "w-[194mm] max-w-full" : "w-[72mm]",
+        )}
+      >
         {children}
       </div>
     </div>

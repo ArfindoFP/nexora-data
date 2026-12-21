@@ -85,81 +85,87 @@ export default async function ReceiptPage({ params }: Context) {
             {order.ticket_number}
           </p>
 
-          <dl className="mt-3 space-y-1">
-            <NotaRow
-              label="Tanggal masuk"
-              value={formatDateTime(order.created_at)}
-            />
-            <NotaRow
-              label="Pelanggan"
-              value={order.customer?.full_name ?? "—"}
-            />
-            <NotaRow label="WhatsApp" value={order.customer?.phone ?? "—"} />
-            <NotaRow
-              label="Perangkat"
-              value={
-                order.device
-                  ? `${deviceTypeLabels[order.device.device_type]} · ${order.device.brand} ${order.device.model}`
-                  : "—"
-              }
-            />
-            <NotaRow
-              label="Serial"
-              value={order.device?.serial_number ?? "—"}
-            />
-          </dl>
+          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:grid-cols-2">
+            <div className="min-w-0 space-y-3">
+              <dl className="space-y-1">
+                <NotaRow
+                  label="Tanggal masuk"
+                  value={formatDateTime(order.created_at)}
+                />
+                <NotaRow
+                  label="Pelanggan"
+                  value={order.customer?.full_name ?? "—"}
+                />
+                <NotaRow label="WhatsApp" value={order.customer?.phone ?? "—"} />
+                <NotaRow
+                  label="Perangkat"
+                  value={
+                    order.device
+                      ? `${deviceTypeLabels[order.device.device_type]} · ${order.device.brand} ${order.device.model}`
+                      : "—"
+                  }
+                />
+                <NotaRow
+                  label="Serial"
+                  value={order.device?.serial_number ?? "—"}
+                />
+              </dl>
 
-          <section className="mt-3 border-t border-dashed border-black pt-2">
-            <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
-              Kelengkapan unit
-            </h2>
-            {equipment.length === 0 ? (
-              <p className="mt-1">Tidak dicatat.</p>
-            ) : (
-              <ul className="mt-1 space-y-0.5">
-                {equipment.map((item) => (
-                  <li key={item.label}>✓ {item.label}</li>
-                ))}
-              </ul>
-            )}
-          </section>
+              <section className="border-t border-dashed border-black pt-2">
+                <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
+                  Kelengkapan unit
+                </h2>
+                {equipment.length === 0 ? (
+                  <p className="mt-1">Tidak dicatat.</p>
+                ) : (
+                  <ul className="mt-1 space-y-0.5">
+                    {equipment.map((item) => (
+                      <li key={item.label}>✓ {item.label}</li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-          <section className="mt-3 border-t border-dashed border-black pt-2">
-            <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
-              Keluhan
-            </h2>
-            <p className="mt-1 whitespace-pre-line">{order.complaint}</p>
-          </section>
-
-          <section className="mt-3 border-t border-dashed border-black pt-2">
-            <p>
-              Diagnosa gratis. Biaya perbaikan disepakati lebih dulu sebelum
-              pengerjaan.
-            </p>
-            <p className="mt-1">
-              Garansi mengikuti kesepakatan saat unit diserahkan. Simpan nota ini
-              untuk klaim garansi.
-            </p>
-            <p className="mt-1">Pengambilan unit pada jam operasional.</p>
-          </section>
-
-          <div className="mt-4 text-center">
-            <div
-              className="mx-auto size-[22mm] [&>svg]:size-full"
-              // SVG dibuat library dari data internal, bukan input pengguna.
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-            />
-            <p className="mt-1 text-[9px]">Scan untuk cek status servis</p>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-3 text-center">
-            <div>
-              <p>Pelanggan</p>
-              <div className="mt-10 border-t border-black pt-1" />
+              <section className="border-t border-dashed border-black pt-2">
+                <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
+                  Keluhan
+                </h2>
+                <p className="mt-1 whitespace-pre-line">{order.complaint}</p>
+              </section>
             </div>
-            <div>
-              <p>Petugas</p>
-              <div className="mt-10 border-t border-black pt-1" />
+
+            <div className="min-w-0 space-y-3">
+              <section className="border-t border-dashed border-black pt-2">
+                <p>
+                  Diagnosa gratis. Biaya perbaikan disepakati lebih dulu sebelum
+                  pengerjaan.
+                </p>
+                <p className="mt-1">
+                  Garansi mengikuti kesepakatan saat unit diserahkan. Simpan nota
+                  ini untuk klaim garansi.
+                </p>
+                <p className="mt-1">Pengambilan unit pada jam operasional.</p>
+              </section>
+
+              <div className="text-center">
+                <div
+                  className="mx-auto size-[22mm] [&>svg]:size-full"
+                  // SVG dibuat library dari data internal, bukan input pengguna.
+                  dangerouslySetInnerHTML={{ __html: qrSvg }}
+                />
+                <p className="mt-1 text-[9px]">Scan untuk cek status servis</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div>
+                  <p>Pelanggan</p>
+                  <div className="mt-10 border-t border-black pt-1" />
+                </div>
+                <div>
+                  <p>Petugas</p>
+                  <div className="mt-10 border-t border-black pt-1" />
+                </div>
+              </div>
             </div>
           </div>
         </article>
