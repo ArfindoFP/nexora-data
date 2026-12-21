@@ -7,6 +7,7 @@ import { buttonGhost } from "@/components/admin/form-controls";
 import { NotaPaper, NotaRow } from "@/components/admin/nota-paper";
 import {
   deviceTypeLabels,
+  formatDate,
   formatDateTime,
   formatRupiah,
   paymentMethodLabels,
@@ -22,6 +23,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const instant = false;
 
 type Context = { params: Promise<{ id: string }> };
+
+type NotaWarranty = {
+  duration_days: number;
+  starts_at: string;
+  expires_at: string;
+  terms: string | null;
+};
 
 type NotaInvoice = InvoiceDetail & {
   order:
@@ -72,13 +80,21 @@ export default async function PaymentReceiptPage({ params }: Context) {
   const invoice = data as NotaInvoice;
   const order = invoice.order;
   const remaining = invoice.total_amount - invoice.paid_amount;
-  const qrSvg = order
-    ? await QRCode.toString(trackingUrl(order.ticket_number), {
-        type: "svg",
-        margin: 0,
-        width: 200,
-      })
-    : null;
+  const [warrantyResult, qrSvg] = await Promise.all([
+    supabase
+      .from("service_warranties")
+      .select("duration_days, starts_at, expires_at, terms")
+      .eq("order_id", invoice.order_id)
+      .maybeSingle(),
+    order
+      ? QRCode.toString(trackingUrl(order.ticket_number), {
+          type: "svg",
+          margin: 0,
+          width: 200,
+        })
+      : Promise.resolve(null),
+  ]);
+  const warranty = warrantyResult.data as NotaWarranty | null;
 
   return (
     <div className="min-h-screen bg-paper py-6 print:min-h-0 print:bg-white print:py-0">
@@ -89,8 +105,8 @@ export default async function PaymentReceiptPage({ params }: Context) {
           </Link>
         }
       >
-        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black print:rounded-none print:px-0 print:py-0">
-          <header className="border-b border-black pb-2 text-center">
+        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black [overflow-wrap:anywhere] print:rounded-none print:px-0 print:py-0">
+          <header className="break-inside-avoid border-b border-black pb-2 text-center">
             <h1 className="text-[13px] font-bold tracking-[0.08em] uppercase">
               {site.name}
             </h1>
@@ -109,21 +125,23 @@ export default async function PaymentReceiptPage({ params }: Context) {
             </p>
           </header>
 
-          <p className="mt-3 text-center text-[11px] font-semibold tracking-[0.18em] uppercase">
-            Nota Pembayaran
-          </p>
-          <p className="mt-1 text-center font-mono text-[13px] font-bold tracking-[0.06em]">
-            {invoice.invoice_number}
-          </p>
-          {order ? (
-            <p className="mt-0.5 text-center font-mono text-[10px]">
-              Order {order.ticket_number}
+          <div className="mt-3 break-inside-avoid">
+            <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase">
+              Nota Pembayaran
             </p>
-          ) : null}
+            <p className="mt-1 text-center font-mono text-[13px] font-bold tracking-[0.06em]">
+              {invoice.invoice_number}
+            </p>
+            {order ? (
+              <p className="mt-0.5 text-center font-mono text-[10px]">
+                Order {order.ticket_number}
+              </p>
+            ) : null}
+          </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:mt-5 group-data-[paper=a5]:grid-cols-2">
             <div className="min-w-0 space-y-3">
-              <dl className="space-y-1">
+              <dl className="space-y-1 break-inside-avoid">
                 <NotaRow
                   label="Tanggal"
                   value={formatDateTime(invoice.issued_at)}
@@ -165,7 +183,10 @@ export default async function PaymentReceiptPage({ params }: Context) {
                   </thead>
                   <tbody>
                     {invoice.invoice_items.map((item) => (
-                      <tr key={item.id} className="align-top">
+                      <tr
+                        key={item.id}
+                        className="break-inside-avoid align-top"
+                      >
                         <td className="py-0.5">{item.quantity}</td>
                         <td className="py-0.5 pr-1">{item.description}</td>
                         <td className="whitespace-nowrap py-0.5 text-right">
@@ -185,7 +206,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </table>
               </section>
 
-              <section className="space-y-0.5 border-t border-dashed border-black pt-2">
+              <section className="break-inside-avoid space-y-0.5 border-t border-dashed border-black pt-2">
                 <div className="flex justify-between gap-2">
                   <span>Subtotal</span>
                   <span>{formatRupiah(invoice.subtotal)}</span>
@@ -241,7 +262,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                     {invoice.payments.map((payment) => (
                       <li
                         key={payment.id}
-                        className="flex justify-between gap-2"
+                        className="break-inside-avoid flex justify-between gap-2"
                       >
                         <span>
                           {formatDateTime(payment.paid_at)} ·{" "}
@@ -251,6 +272,26 @@ export default async function PaymentReceiptPage({ params }: Context) {
                       </li>
                     ))}
                   </ul>
+                </section>
+              ) : null}
+
+              {warranty ? (
+                <section className="border-t border-dashed border-black pt-2">
+                  <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
+                    Garansi
+                  </h2>
+                  <div className="mt-1 space-y-0.5">
+                    <p>Durasi: {warranty.duration_days} hari</p>
+                    <p>
+                      Berlaku: {formatDate(warranty.starts_at)} –{" "}
+                      {formatDate(warranty.expires_at)}
+                    </p>
+                    {warranty.terms?.trim() ? (
+                      <p className="whitespace-pre-line text-[9px] leading-snug">
+                        Syarat: {warranty.terms.trim()}
+                      </p>
+                    ) : null}
+                  </div>
                 </section>
               ) : null}
 
@@ -264,7 +305,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
               ) : null}
 
               {qrSvg ? (
-                <div className="text-center">
+                <div className="break-inside-avoid text-center">
                   <div
                     className="mx-auto size-[22mm] [&>svg]:size-full"
                     // SVG dibuat library dari data internal, bukan input pengguna.
@@ -283,7 +324,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </p>
               ) : null}
 
-              <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="break-inside-avoid grid grid-cols-2 gap-3 text-center">
                 <div>
                   <p>Pelanggan</p>
                   <div className="h-12" />
@@ -294,7 +335,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </div>
               </div>
 
-              <div className="text-right">
+              <div className="break-inside-avoid text-right">
                 <p>Hormat kami,</p>
                 <p className="font-semibold">{site.name}</p>
               </div>

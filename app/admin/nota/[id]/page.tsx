@@ -63,8 +63,8 @@ export default async function ReceiptPage({ params }: Context) {
           </Link>
         }
       >
-        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black print:rounded-none print:px-0 print:py-0">
-          <header className="border-b border-black pb-2 text-center">
+        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black [overflow-wrap:anywhere] print:rounded-none print:px-0 print:py-0">
+          <header className="break-inside-avoid border-b border-black pb-2 text-center">
             <h1 className="text-[13px] font-bold tracking-[0.08em] uppercase">
               {site.name}
             </h1>
@@ -83,16 +83,18 @@ export default async function ReceiptPage({ params }: Context) {
             </p>
           </header>
 
-          <p className="mt-3 text-center text-[11px] font-semibold tracking-[0.18em] uppercase">
-            Nota Penerimaan
-          </p>
-          <p className="mt-1 text-center font-mono text-[13px] font-bold tracking-[0.06em]">
-            {order.ticket_number}
-          </p>
+          <div className="mt-3 break-inside-avoid">
+            <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase">
+              Nota Penerimaan
+            </p>
+            <p className="mt-1 text-center font-mono text-[13px] font-bold tracking-[0.06em]">
+              {order.ticket_number}
+            </p>
+          </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:mt-5 group-data-[paper=a5]:grid-cols-2">
             <div className="order-1 min-w-0 space-y-3">
-              <dl className="space-y-1">
+              <dl className="space-y-1 break-inside-avoid">
                 <NotaRow
                   label="Tanggal masuk"
                   value={formatDateTime(order.created_at)}
@@ -116,7 +118,7 @@ export default async function ReceiptPage({ params }: Context) {
                 />
               </dl>
 
-              <section className="border-t border-dashed border-black pt-2">
+              <section className="break-inside-avoid border-t border-dashed border-black pt-2">
                 <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                   Kelengkapan unit
                 </h2>
@@ -140,7 +142,7 @@ export default async function ReceiptPage({ params }: Context) {
             </div>
 
             <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2">
-              <div className="text-center">
+              <div className="break-inside-avoid text-center">
                 <div
                   className="mx-auto size-[22mm] [&>svg]:size-full"
                   // SVG dibuat library dari data internal, bukan input pengguna.
@@ -149,7 +151,7 @@ export default async function ReceiptPage({ params }: Context) {
                 <p className="mt-1 text-[9px]">Scan untuk cek status servis</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="break-inside-avoid grid grid-cols-2 gap-3 text-center">
                 <div>
                   <p>Pelanggan</p>
                   <div className="h-12" />
@@ -161,7 +163,7 @@ export default async function ReceiptPage({ params }: Context) {
               </div>
             </div>
 
-            <section className="order-2 border-t border-dashed border-black pt-2 group-data-[paper=a5]:order-3 group-data-[paper=a5]:col-span-2 group-data-[paper=a5]:pt-1 group-data-[paper=a5]:text-[8px] group-data-[paper=a5]:leading-snug">
+            <section className="order-2 break-inside-avoid border-t border-dashed border-black pt-2 group-data-[paper=a5]:order-3 group-data-[paper=a5]:col-span-2 group-data-[paper=a5]:pt-1 group-data-[paper=a5]:text-[8px] group-data-[paper=a5]:leading-snug">
               <p>
                 <span className="hidden group-data-[paper=a5]:inline">* </span>
                 Diagnosa gratis. Biaya perbaikan disepakati lebih dulu sebelum
