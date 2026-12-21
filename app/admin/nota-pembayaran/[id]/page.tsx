@@ -94,13 +94,18 @@ export default async function PaymentReceiptPage({ params }: Context) {
             <h1 className="text-[13px] font-bold tracking-[0.08em] uppercase">
               {site.name}
             </h1>
-            <p className="mt-0.5">{site.address.line1}</p>
-            <p>
-              {site.address.city} {site.address.postal}
-            </p>
-            <p>Telp/WA {site.phone.display}</p>
-            <p className="mt-0.5 text-[9px]">
-              {site.hours.days} {site.hours.open}–{site.hours.close}
+            <div className="mt-0.5 group-data-[paper=a5]:hidden">
+              <p>{site.address.line1}</p>
+              <p>
+                {site.address.city} {site.address.postal}
+              </p>
+              <p>Telp/WA {site.phone.display}</p>
+              <p className="mt-0.5 text-[9px]">
+                {site.hours.days} {site.hours.open}–{site.hours.close}
+              </p>
+            </div>
+            <p className="mt-0.5 hidden whitespace-nowrap group-data-[paper=a5]:block">
+              {`${site.address.line1}, ${site.address.city} ${site.address.postal} · Telp/WA ${site.phone.display} · ${site.hours.days} ${site.hours.open}–${site.hours.close}`}
             </p>
           </header>
 
@@ -281,11 +286,11 @@ export default async function PaymentReceiptPage({ params }: Context) {
               <div className="grid grid-cols-2 gap-3 text-center">
                 <div>
                   <p>Pelanggan</p>
-                  <div className="mt-10 border-t border-black pt-1" />
+                  <div className="h-12" />
                 </div>
                 <div>
                   <p>Petugas</p>
-                  <div className="mt-10 border-t border-black pt-1" />
+                  <div className="h-12" />
                 </div>
               </div>
 
