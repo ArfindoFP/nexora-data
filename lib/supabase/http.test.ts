@@ -85,6 +85,34 @@ describe("dbErrorResponse constraint, transisi, dan fallback", () => {
     });
     expect(stock?.status).toBe(422);
     expect((await read(stock!)).error.message).toContain("Jumlah pergerakan stok");
+
+    const categoryName = dbErrorResponse({
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "sparepart_categories_name_unique"',
+    });
+    expect(categoryName?.status).toBe(409);
+    expect((await read(categoryName!)).error.message).toContain("Nama kategori sudah dipakai");
+
+    const categoryCode = dbErrorResponse({
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "sparepart_categories_code_unique"',
+    });
+    expect(categoryCode?.status).toBe(409);
+    expect((await read(categoryCode!)).error.message).toContain("Kode kategori sudah dipakai");
+
+    const categoryFormat = dbErrorResponse({
+      code: "23514",
+      message: 'violates check constraint "sparepart_categories_code_format"',
+    });
+    expect(categoryFormat?.status).toBe(422);
+    expect((await read(categoryFormat!)).error.message).toContain("2–6 huruf kapital");
+
+    const categoryUsed = dbErrorResponse({
+      code: "23503",
+      message: 'violates foreign key constraint "spareparts_category_fkey"',
+    });
+    expect(categoryUsed?.status).toBe(409);
+    expect((await read(categoryUsed!)).error.message).toContain("Kategori masih dipakai");
   });
 
   it("menampilkan nama status ramah untuk transisi", async () => {

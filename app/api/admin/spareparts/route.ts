@@ -72,6 +72,33 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createSupabaseServerClient();
+  if (!payload.sku) {
+    const { data: category, error: categoryError } = await supabase
+      .from("sparepart_categories")
+      .select("code")
+      .eq("name", payload.category)
+      .maybeSingle();
+    const mappedCategory = dbErrorResponse(categoryError);
+    if (mappedCategory) return mappedCategory;
+    if (!category) {
+      return jsonError(
+        `Kategori "${payload.category}" tidak ditemukan. Pilih kategori dari daftar lalu coba lagi.`,
+        422,
+      );
+    }
+
+    const { data: generated, error: skuError } = await supabase.rpc(
+      "reserve_sparepart_sku",
+      { p_code: category.code },
+    );
+    const mappedSku = dbErrorResponse(skuError);
+    if (mappedSku) return mappedSku;
+    if (!generated) {
+      return jsonError("Gagal membuat SKU otomatis. Isi SKU manual lalu coba lagi.", 500);
+    }
+    payload.sku = generated;
+  }
+
   const { data, error } = await supabase
     .from("spareparts")
     .insert(payload)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
@@ -24,6 +24,10 @@ import {
 import { useToast } from "@/components/admin/toast";
 import { apiRequest } from "@/lib/admin/client-api";
 import {
+  FALLBACK_CATEGORY_CODE,
+  normalizeCategoryCode,
+} from "@/lib/admin/sparepart-categories";
+import {
   booleanValue,
   emptyToNull,
   numberValue,
@@ -39,9 +43,12 @@ import {
 import type {
   OrderOption,
   Sparepart,
+  SparepartCategory,
   StockMovement,
   StockMovementType,
 } from "@/lib/admin/types";
+
+import { SparepartCategoryManager } from "./sparepart-category-manager";
 
 const MOVEMENT_TYPES = Object.keys(
   stockMovementLabels,
@@ -53,6 +60,7 @@ export function SparepartManager({
   spareparts,
   movements,
   orders,
+  categories,
   canManage,
   canDelete,
   canSeeCost,
@@ -60,6 +68,7 @@ export function SparepartManager({
   spareparts: Sparepart[];
   movements: StockMovement[];
   orders: OrderOption[];
+  categories: SparepartCategory[];
   canManage: boolean;
   canDelete: boolean;
   canSeeCost: boolean;
@@ -69,7 +78,15 @@ export function SparepartManager({
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
   const [showForm, setShowForm] = useState(false);
+  const [showCategories, setShowCategories] = useState(false);
   const [editing, setEditing] = useState<Sparepart | null>(null);
+  const [category, setCategory] = useState("");
+  const [sku, setSku] = useState("");
+  const [autoSku, setAutoSku] = useState("");
+  const [skuCode, setSkuCode] = useState(FALLBACK_CATEGORY_CODE);
+  const [skuLoading, setSkuLoading] = useState(false);
+  const [skuError, setSkuError] = useState<string | null>(null);
+  const skuRequestId = useRef(0);
   const [formKey, setFormKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,9 +128,34 @@ export function SparepartManager({
     );
   }, [movements, movementFilter]);
 
+  async function loadAutoSku(code: string) {
+    const requestId = ++skuRequestId.current;
+    setSkuCode(code);
+    setSku("");
+    setAutoSku("");
+    setSkuError(null);
+    setSkuLoading(true);
+    const result = await apiRequest<{ sku: string }>(
+      `/api/admin/spareparts/next-sku?code=${encodeURIComponent(code)}`,
+    );
+    if (skuRequestId.current !== requestId) return;
+    setSkuLoading(false);
+    if (result.ok) {
+      setSku(result.data.sku);
+      setAutoSku(result.data.sku);
+      return;
+    }
+    setSkuError(result.message);
+  }
+
   function openCreate() {
     setEditing(null);
     setError(null);
+    setCategory("");
+    setAutoSku("");
+    setSkuLoading(false);
+    skuRequestId.current += 1;
+    void loadAutoSku(FALLBACK_CATEGORY_CODE);
     setFormKey((value) => value + 1);
     setShowForm(true);
     requestAnimationFrame(() => {
@@ -124,8 +166,21 @@ export function SparepartManager({
   }
 
   function openEdit(sparepart: Sparepart) {
+    const categoryEntry = categories.find(
+      (item) => item.name === sparepart.category,
+    );
     setEditing(sparepart);
     setError(null);
+    setCategory(sparepart.category ?? "");
+    setSku(sparepart.sku);
+    setAutoSku("");
+    setSkuCode(
+      categoryEntry?.code ??
+        normalizeCategoryCode(sparepart.category ?? undefined),
+    );
+    setSkuLoading(false);
+    setSkuError(null);
+    skuRequestId.current += 1;
     setFormKey((value) => value + 1);
     setShowForm(true);
     requestAnimationFrame(() => {
@@ -133,6 +188,18 @@ export function SparepartManager({
         .getElementById("sparepart-form")
         ?.scrollIntoView({ block: "start" });
     });
+  }
+
+  function handleCategoryChange(value: string) {
+    setCategory(value);
+    if (editing) return;
+    if (sku && sku !== autoSku) return;
+
+    const nextCode =
+      categories.find((item) => item.name === value)?.code ??
+      FALLBACK_CATEGORY_CODE;
+    if (nextCode === skuCode) return;
+    void loadAutoSku(nextCode);
   }
 
   function openStock(sparepart: Sparepart) {
@@ -154,10 +221,11 @@ export function SparepartManager({
 
     const form = new FormData(event.currentTarget);
     const rawCostPrice = form.get("cost_price");
+    const skuValue = textValue(form.get("sku"));
     const payload = {
-      sku: textValue(form.get("sku")),
+      ...(skuValue ? { sku: skuValue } : {}),
       name: textValue(form.get("name")),
-      category: emptyToNull(form.get("category")),
+      category: textValue(form.get("category")),
       unit: textValue(form.get("unit")) || "pcs",
       sell_price: parseRibuan(textValue(form.get("sell_price"))),
       min_stock: numberValue(form.get("min_stock"), 0),
@@ -315,11 +383,31 @@ export function SparepartManager({
           </select>
         </div>
         {canManage ? (
-          <button type="button" onClick={openCreate} className={buttonPrimary}>
-            Tambah sparepart
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCategories((value) => !value)}
+              className={buttonGhost}
+              aria-expanded={showCategories}
+              aria-controls="sparepart-category-panel"
+            >
+              {showCategories ? "Tutup kategori" : "Kelola kategori"}
+            </button>
+            <button type="button" onClick={openCreate} className={buttonPrimary}>
+              Tambah sparepart
+            </button>
+          </div>
         ) : null}
       </div>
+
+      {showCategories && canManage ? (
+        <div id="sparepart-category-panel">
+          <SparepartCategoryManager
+            categories={categories}
+            canDelete={canDelete}
+          />
+        </div>
+      ) : null}
 
       {showForm && canManage ? (
         <div id="sparepart-form">
@@ -352,15 +440,59 @@ export function SparepartManager({
               className="space-y-4"
             >
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <Field label="SKU">
-                  <input
-                    name="sku"
+                <Field
+                  label="Kategori"
+                  hint="Wajib dipilih. Tambah, ubah, atau hapus kategori lewat tombol Kelola kategori."
+                >
+                  <select
+                    name="category"
                     className={inputClass}
                     required
+                    value={category}
+                    onChange={(event) =>
+                      handleCategoryChange(event.target.value)
+                    }
+                  >
+                    <option value="">Pilih kategori</option>
+                    {categories.map((item) => (
+                      <option key={item.id} value={item.name}>
+                        {item.name} ({item.code})
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field
+                  label="SKU"
+                  hint={
+                    editing
+                      ? "SKU tidak berubah saat kategori diubah."
+                      : "Terisi otomatis mengikuti kode kategori. Boleh diganti manual atau dikosongkan agar dibuat sistem saat disimpan."
+                  }
+                >
+                  <input
+                    name="sku"
+                    autoComplete="off"
+                    className={inputClass}
+                    required={editing !== null}
                     maxLength={64}
-                    defaultValue={editing?.sku ?? ""}
-                    placeholder="LCD-IP11"
+                    disabled={skuLoading}
+                    aria-invalid={skuError ? true : undefined}
+                    value={sku}
+                    onChange={(event) => setSku(event.target.value)}
+                    placeholder={
+                      editing
+                        ? ""
+                        : skuLoading
+                          ? "Menyiapkan SKU…"
+                          : "SKU otomatis"
+                    }
                   />
+                  {skuError ? (
+                    <span role="alert" className="text-xs text-[color:var(--blk-error)]">
+                      {skuError}
+                    </span>
+                  ) : null}
                 </Field>
 
                 <Field label="Nama">
@@ -371,15 +503,6 @@ export function SparepartManager({
                     minLength={2}
                     maxLength={120}
                     defaultValue={editing?.name ?? ""}
-                  />
-                </Field>
-
-                <Field label="Kategori (opsional)">
-                  <input
-                    name="category"
-                    className={inputClass}
-                    maxLength={80}
-                    defaultValue={editing?.category ?? ""}
                   />
                 </Field>
 

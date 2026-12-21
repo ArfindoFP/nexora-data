@@ -346,9 +346,9 @@ export const staffPasswordResetSchema = z
 // Sparepart & stok
 // ---------------------------------------------------------------------------
 export const sparepartCreateSchema = z.strictObject({
-  sku: z.string().trim().min(1).max(64),
+  sku: z.string().trim().min(1).max(64).optional(),
   name: z.string().trim().min(2).max(120),
-  category: z.string().trim().max(80).nullish(),
+  category: z.string().trim().min(1, "Kategori wajib dipilih.").max(80),
   unit: z.string().trim().max(20).optional(),
   cost_price: z.number().int().min(0).max(1_000_000_000_000).optional(),
   sell_price: z.number().int().min(0).max(1_000_000_000_000).optional(),
@@ -359,10 +359,25 @@ export const sparepartCreateSchema = z.strictObject({
 // stock_quantity sengaja tidak ada: stok hanya lewat stock_movements.
 export const sparepartUpdateSchema = sparepartCreateSchema.partial();
 
+export const sparepartCategoryCreateSchema = z.strictObject({
+  name: z.string().trim().min(1, "Nama kategori wajib diisi.").max(80),
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2,6}$/, "Kode kategori harus 2–6 huruf kapital.")
+    .transform((value) => value.toUpperCase()),
+});
+
+export const sparepartCategoryUpdateSchema = sparepartCategoryCreateSchema.partial();
+
 export const sparepartsQuerySchema = z.strictObject({
   search: z.string().trim().max(120).optional(),
   is_active: z.enum(["true", "false"]).optional(),
   ...paginationFields,
+});
+
+export const nextSparepartSkuQuerySchema = z.strictObject({
+  code: z.string().trim().max(20).optional(),
 });
 
 export const stockMovementCreateSchema = z

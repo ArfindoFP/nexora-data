@@ -13,8 +13,98 @@ import {
   serviceOfferingUpdateSchema,
   orderStatusSchema,
   adminTestimonialCreateSchema,
+  nextSparepartSkuQuerySchema,
+  sparepartCategoryCreateSchema,
+  sparepartCategoryUpdateSchema,
+  sparepartCreateSchema,
+  sparepartUpdateSchema,
   testimonialPatchSchema,
 } from "./schemas";
+
+describe("sparepartCreateSchema", () => {
+  it("menerima sparepart tanpa sku agar server mengisi otomatis", () => {
+    expect(
+      sparepartCreateSchema.safeParse({
+        name: "LCD iPhone 11",
+        category: "LCD / Layar",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("menolak sku kosong yang dikirim eksplisit", () => {
+    expect(
+      sparepartCreateSchema.safeParse({
+        sku: "   ",
+        name: "LCD iPhone 11",
+        category: "LCD / Layar",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("mewajibkan kategori diisi", () => {
+    for (const category of [undefined, "", "   ", null]) {
+      expect(
+        sparepartCreateSchema.safeParse({
+          name: "LCD iPhone 11",
+          ...(category === undefined ? {} : { category }),
+        }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("mengizinkan kategori tidak dikirim saat update, tapi menolak kosong/null", () => {
+    expect(
+      sparepartUpdateSchema.safeParse({ name: "LCD iPhone 11" }).success,
+    ).toBe(true);
+    expect(
+      sparepartUpdateSchema.safeParse({ category: "LCD / Layar" }).success,
+    ).toBe(true);
+    expect(sparepartUpdateSchema.safeParse({ category: "" }).success).toBe(false);
+    expect(sparepartUpdateSchema.safeParse({ category: null }).success).toBe(false);
+  });
+});
+
+describe("sparepartCategoryCreateSchema", () => {
+  it("menerima nama dan kode 2-6 huruf lalu menormalkan kode ke kapital", () => {
+    const result = sparepartCategoryCreateSchema.safeParse({
+      name: "  Kamera ",
+      code: " kam ",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({ name: "Kamera", code: "KAM" });
+    }
+  });
+
+  it("menolak nama kosong, kode terlalu pendek/panjang, atau kode non-huruf", () => {
+    for (const payload of [
+      { name: "", code: "KAM" },
+      { name: "Kamera", code: "K" },
+      { name: "Kamera", code: "KAMERA1" },
+      { name: "Kamera", code: "KA1" },
+      { name: "Kamera", code: "KAMERAA" },
+    ]) {
+      expect(sparepartCategoryCreateSchema.safeParse(payload).success).toBe(false);
+    }
+  });
+
+  it("update kategori menerima sebagian isian", () => {
+    expect(sparepartCategoryUpdateSchema.safeParse({ name: "Kamera" }).success).toBe(true);
+    const code = sparepartCategoryUpdateSchema.safeParse({ code: "camera" });
+    expect(code.success).toBe(true);
+    if (code.success) expect(code.data).toEqual({ code: "CAMERA" });
+    expect(sparepartCategoryUpdateSchema.safeParse({ code: "ca1" }).success).toBe(false);
+    expect(sparepartCategoryUpdateSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe("nextSparepartSkuQuerySchema", () => {
+  it("menerima kode opsional", () => {
+    expect(nextSparepartSkuQuerySchema.safeParse({ code: "LCD" }).success).toBe(true);
+    expect(nextSparepartSkuQuerySchema.safeParse({}).success).toBe(true);
+    expect(nextSparepartSkuQuerySchema.safeParse({ category: "LCD" }).success).toBe(false);
+  });
+});
 
 const base = {
   full_name: "Budi Santoso",

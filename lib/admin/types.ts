@@ -194,6 +194,12 @@ export type Sparepart = {
   is_active: boolean;
 };
 
+export type SparepartCategory = {
+  id: string;
+  name: string;
+  code: string;
+};
+
 export type StaffMember = {
   id: string;
   email: string | null;

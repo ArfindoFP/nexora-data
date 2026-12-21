@@ -1,7 +1,12 @@
 import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/access";
 import { requireStaffPage } from "@/lib/admin/guard";
-import type { OrderOption, Sparepart, StockMovement } from "@/lib/admin/types";
+import type {
+  OrderOption,
+  Sparepart,
+  SparepartCategory,
+  StockMovement,
+} from "@/lib/admin/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSparepartCostMap } from "@/lib/supabase/sparepart-costs";
 
@@ -15,7 +20,12 @@ export default async function SparepartsPage() {
   const session = await requireStaffPage("spareparts");
   const supabase = await createSupabaseServerClient();
 
-  const [sparepartsResult, movementsResult, ordersResult] = await Promise.all([
+  const [
+    sparepartsResult,
+    movementsResult,
+    ordersResult,
+    categoriesResult,
+  ] = await Promise.all([
     supabase
       .from("spareparts")
       .select("*")
@@ -33,9 +43,14 @@ export default async function SparepartsPage() {
       .select("id, ticket_number")
       .order("created_at", { ascending: false })
       .limit(200),
+    supabase
+      .from("sparepart_categories")
+      .select("id, name, code")
+      .order("name", { ascending: true }),
   ]);
 
   const spareparts = (sparepartsResult.data ?? []) as Sparepart[];
+  const categories = (categoriesResult.data ?? []) as SparepartCategory[];
   const canSeeCost = session.permissions.spareparts.viewCost;
 
   if (canSeeCost) {
@@ -58,6 +73,7 @@ export default async function SparepartsPage() {
         spareparts={spareparts}
         movements={(movementsResult.data ?? []) as StockMovement[]}
         orders={(ordersResult.data ?? []) as OrderOption[]}
+        categories={categories}
         canManage={can(session.permissions, "spareparts", "manage")}
         canDelete={can(session.permissions, "spareparts", "delete")}
         canSeeCost={canSeeCost}

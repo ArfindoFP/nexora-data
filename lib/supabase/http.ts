@@ -191,6 +191,12 @@ const PHRASE_RULES: Array<[string, number, string]> = [
 const CONSTRAINT_RULES: Array<[string, string]> = [
   ["stock_movements_quantity_check", "Jumlah pergerakan stok harus lebih dari 0. Perbaiki jumlah lalu simpan lagi."],
   ["spareparts_sku_unique", "SKU sparepart sudah dipakai. Gunakan SKU lain lalu simpan lagi."],
+  ["sparepart_categories_name_unique", "Nama kategori sudah dipakai. Pilih nama lain lalu simpan lagi."],
+  ["sparepart_categories_name_lower_idx", "Nama kategori sudah dipakai. Pilih nama lain lalu simpan lagi."],
+  ["sparepart_categories_code_unique", "Kode kategori sudah dipakai. Pilih kode lain lalu simpan lagi."],
+  ["sparepart_categories_name_length", "Nama kategori harus 1–80 karakter. Perbaiki nama lalu simpan lagi."],
+  ["sparepart_categories_code_format", "Kode kategori harus 2–6 huruf kapital (A–Z). Perbaiki kode lalu simpan lagi."],
+  ["spareparts_category_fkey", "Kategori masih dipakai atau tidak ada di daftar kategori. Pindahkan sparepart terkait atau pilih kategori yang tersedia lalu coba lagi."],
   ["customers_phone_unique", "Nomor HP pelanggan sudah terdaftar. Cari pelanggan lama atau gunakan nomor lain."],
   ["customers_phone_format", "Nomor HP harus 8–15 digit angka. Perbaiki nomor HP lalu simpan lagi."],
   ["customers_full_name_length", "Nama pelanggan harus 2–120 karakter. Perbaiki nama lalu simpan lagi."],
