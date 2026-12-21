@@ -19,6 +19,12 @@ export type GaReportRequest = {
   dateRanges: Array<{ startDate: string; endDate: string }>;
   dimensions?: Array<{ name: string }>;
   metrics: Array<{ name: string }>;
+  dimensionFilter?: {
+    filter: {
+      fieldName: string;
+      inListFilter: { values: string[] };
+    };
+  };
   limit?: number;
   orderBys?: Array<{
     dimension?: { dimensionName: string };

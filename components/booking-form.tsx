@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
+import { trackEvent } from "@/lib/analytics/tracking";
 import { buildBookingDays, toJakartaIso, type BookingDay } from "@/lib/booking-slots";
 import { waLink } from "@/lib/site";
 
@@ -109,6 +110,7 @@ export function BookingForm() {
       }
 
       setReference(result.data.reference);
+      trackEvent("booking_terkirim");
     } catch {
       setBusy(false);
       setError("Tidak bisa menghubungi server. Periksa koneksi internet.");

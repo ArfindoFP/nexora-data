@@ -7,7 +7,10 @@ import { Ga4Error, runReport, type GaReportRequest } from "./ga4";
 import {
   channelLabel,
   deviceLabel,
+  eventLabel,
+  landingPageLabel,
   parseDimensionTotals,
+  parseHourTotals,
   parseSummary,
   parseTopPages,
   parseTrend,
@@ -17,6 +20,7 @@ import {
   type SeriesPoint,
   type TopPage,
 } from "./report";
+import { ANALYTICS_EVENTS } from "./tracking";
 
 export type GaReportData = {
   summary: GaSummary;
@@ -25,6 +29,9 @@ export type GaReportData = {
   topPages: TopPage[];
   channels: LabeledTotal[];
   devices: LabeledTotal[];
+  hours: SeriesPoint[];
+  landingPages: LabeledTotal[];
+  events: LabeledTotal[];
 };
 
 export type AnalyticsResult =
@@ -90,16 +97,55 @@ async function fetchGaData(args: LoaderArgs): Promise<GaReportData> {
     limit: 10,
     orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
   };
+  const hoursQuery: GaReportRequest = {
+    dateRanges: [currentRange],
+    dimensions: [{ name: "hour" }],
+    metrics: [{ name: "sessions" }],
+    limit: 24,
+    orderBys: [{ dimension: { dimensionName: "hour" } }],
+  };
+  const landingPagesQuery: GaReportRequest = {
+    dateRanges: [currentRange],
+    dimensions: [{ name: "landingPage" }],
+    metrics: [{ name: "sessions" }],
+    limit: 10,
+    orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+  };
+  const eventsQuery: GaReportRequest = {
+    dateRanges: [currentRange],
+    dimensions: [{ name: "eventName" }],
+    metrics: [{ name: "eventCount" }],
+    dimensionFilter: {
+      filter: {
+        fieldName: "eventName",
+        inListFilter: { values: Object.keys(ANALYTICS_EVENTS) },
+      },
+    },
+    limit: 10,
+    orderBys: [{ metric: { metricName: "eventCount" }, desc: true }],
+  };
 
-  const [summaryRes, previousRes, trendRes, topPagesRes, channelsRes, devicesRes] =
-    await Promise.all([
-      runReport(config, { dateRanges: [currentRange], metrics: SUMMARY_METRICS }),
-      runReport(config, { dateRanges: [previousDates], metrics: SUMMARY_METRICS }),
-      runReport(config, trendQuery),
-      runReport(config, topPagesQuery),
-      runReport(config, channelsQuery),
-      runReport(config, devicesQuery),
-    ]);
+  const [
+    summaryRes,
+    previousRes,
+    trendRes,
+    topPagesRes,
+    channelsRes,
+    devicesRes,
+    hoursRes,
+    landingPagesRes,
+    eventsRes,
+  ] = await Promise.all([
+    runReport(config, { dateRanges: [currentRange], metrics: SUMMARY_METRICS }),
+    runReport(config, { dateRanges: [previousDates], metrics: SUMMARY_METRICS }),
+    runReport(config, trendQuery),
+    runReport(config, topPagesQuery),
+    runReport(config, channelsQuery),
+    runReport(config, devicesQuery),
+    runReport(config, hoursQuery),
+    runReport(config, landingPagesQuery),
+    runReport(config, eventsQuery),
+  ]);
 
   const start = new Date(`${args.startKey}T00:00:00+07:00`);
   const period: Period = {
@@ -122,6 +168,9 @@ async function fetchGaData(args: LoaderArgs): Promise<GaReportData> {
     topPages: parseTopPages(topPagesRes),
     channels: parseDimensionTotals(channelsRes, channelLabel),
     devices: parseDimensionTotals(devicesRes, deviceLabel),
+    hours: parseHourTotals(hoursRes),
+    landingPages: parseDimensionTotals(landingPagesRes, landingPageLabel),
+    events: parseDimensionTotals(eventsRes, eventLabel),
   };
 }
 

@@ -8,9 +8,25 @@ Fitur yang dipasang:
 - Tag gtag di situs publik saja (`/admin`, `/admin/*`, dan `/selamat-datang`
   dikecualikan).
 - Halaman owner-only `/admin/analitik`: pengunjung, tampilan halaman, sesi,
-  durasi, tren, halaman terpopuler, sumber trafik, dan perangkat.
+  durasi, tren, halaman terpopuler, halaman masuk, sumber trafik, perangkat,
+  jam ramai, aksi penting pengunjung, dan penjelasan singkat di setiap grafik.
 - Data diambil server-side lewat GA4 Data API dengan OAuth refresh token,
   di-cache ±15 menit. Tidak ada dependency baru dan tidak ada migrasi database.
+
+## Event yang dilacak di situs publik
+
+| Event | Tercatat saat |
+|---|---|
+| `klik_whatsapp` | Pengunjung mengeklik tautan `wa.me` / `api.whatsapp.com` |
+| `klik_telepon` | Pengunjung mengeklik tautan `tel:` |
+| `klik_email` | Pengunjung mengeklik tautan `mailto:` |
+| `booking_terkirim` | Form booking berhasil dikirim dan mendapat nomor referensi |
+| `kontak_terkirim` | Form kontak dikirim (membuka WhatsApp dengan pesan terisi) |
+
+- Event mulai terhitung sejak versi ini di-deploy; tidak ada data mundur.
+- Tidak perlu konfigurasi tambahan di GA4; nama event langsung terbaca Data API.
+- Pengunjung dengan pemblokir iklan tidak terlacak, jadi angka bisa lebih kecil
+  dari kenyataan.
 
 ## Variabel lingkungan
 
@@ -130,6 +146,8 @@ GOOGLE_REFRESH_TOKEN=1//xxxxxxxx
 | Data selalu 0 padahal Realtime ada isinya | Laporan standar GA4 belum selesai diproses, atau Measurement ID tidak cocok dengan stream | Tunggu 24–48 jam; cocokkan `NEXT_PUBLIC_GA_MEASUREMENT_ID` dengan Data Stream |
 | Analitik berhenti bekerja setelah ±7 hari | OAuth app masih berstatus **Testing** sehingga refresh token kedaluwarsa | Publikasikan app di OAuth consent screen, atau ulangi bagian C untuk mengambil token baru |
 | Request gtag tidak muncul di `/` | `NEXT_PUBLIC_GA_MEASUREMENT_ID` belum ada saat build/restart | Isi env lalu restart `npm run dev` atau deploy ulang |
+| Kartu **Aksi penting pengunjung** masih kosong | Belum ada klik/form sejak versi ini deploy, atau pengunjung memakai pemblokir iklan | Tunggu 24–48 jam setelah deploy; cek cepat lewat GA4 DebugView/Realtime |
+| Jam di **Jam ramai (WIB)** bergeser | Zona waktu properti GA4 bukan Asia/Jakarta | GA4 → Admin → Property settings → Time zone: Indonesia (Jakarta) |
 
 Catatan keamanan: halaman `/admin/analitik` hanya bisa dibuka owner lewat
 `requireOwnerPage()`. Pesan error tidak pernah menampilkan token, secret, atau

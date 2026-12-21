@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { trackEvent } from "@/lib/analytics/tracking";
 import { waLink } from "@/lib/site";
 
 const devices = ["HP", "Laptop", "PC / Desktop", "Printer", "Belum tahu"];
@@ -30,6 +31,7 @@ export function ContactForm() {
     ].join("\n");
 
     window.open(waLink(message), "_blank", "noopener,noreferrer");
+    trackEvent("kontak_terkirim");
     setOpened(true);
   }
 

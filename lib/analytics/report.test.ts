@@ -4,10 +4,13 @@ import { resolvePeriod } from "@/lib/admin/period";
 import {
   channelLabel,
   deviceLabel,
+  eventLabel,
   formatCount,
   formatDelta,
   formatSessionDuration,
+  landingPageLabel,
   parseDimensionTotals,
+  parseHourTotals,
   parseSummary,
   parseTopPages,
   parseTrend,
@@ -91,6 +94,26 @@ describe("parser laporan GA4", () => {
       { label: "Pencarian organik", value: 30 },
       { label: "Rujukan", value: 5 },
     ]);
+  });
+
+  it("parseHourTotals mengisi 24 jam, menjumlahkan per jam, dan membuang jam invalid", () => {
+    const hours = parseHourTotals({
+      rows: [
+        { dimensionValues: [{ value: "08" }], metricValues: [{ value: "4" }] },
+        { dimensionValues: [{ value: "8" }], metricValues: [{ value: "1" }] },
+        { dimensionValues: [{ value: "19" }], metricValues: [{ value: "7" }] },
+        { dimensionValues: [{ value: "24" }], metricValues: [{ value: "9" }] },
+        { dimensionValues: [{ value: "x" }], metricValues: [{ value: "3" }] },
+      ],
+    });
+    expect(hours).toHaveLength(24);
+    expect(hours[0]).toEqual({ label: "00", value: 0 });
+    expect(hours[8]).toEqual({ label: "08", value: 5 });
+    expect(hours[19]).toEqual({ label: "19", value: 7 });
+    expect(hours.reduce((sum, point) => sum + point.value, 0)).toBe(12);
+    expect(
+      parseHourTotals({}).every((point) => point.value === 0),
+    ).toBe(true);
   });
 
   it("parseTrend mengisi bucket kosong dengan 0 untuk bucket harian", () => {
@@ -188,5 +211,14 @@ describe("helper laporan", () => {
     expect(deviceLabel("desktop")).toBe("Komputer");
     expect(deviceLabel("tablet")).toBe("Tablet");
     expect(deviceLabel("smarttv")).toBe("smarttv");
+  });
+
+  it("label event dan halaman masuk diterjemahkan", () => {
+    expect(eventLabel("klik_whatsapp")).toBe("Klik WhatsApp");
+    expect(eventLabel("booking_terkirim")).toBe("Form booking terkirim");
+    expect(eventLabel("event_lain")).toBe("event_lain");
+    expect(landingPageLabel("(not set)")).toBe("Tidak diketahui");
+    expect(landingPageLabel("")).toBe("Tidak diketahui");
+    expect(landingPageLabel("/layanan")).toBe("/layanan");
   });
 });

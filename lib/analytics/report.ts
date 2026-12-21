@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin/period";
 
 import type { GaReportResponse } from "./ga4";
+import { ANALYTICS_EVENTS, type AnalyticsEventName } from "./tracking";
 
 export type GaSummary = {
   users: number;
@@ -57,6 +58,26 @@ export function parseDimensionTotals(
       value: toNumber(row.metricValues?.[0]?.value),
     }))
     .filter((item) => item.value > 0);
+}
+
+/** Total 24 jam (00–23) dari dimensi `hour`; jam tanpa data diisi 0. */
+export function parseHourTotals(res: GaReportResponse): SeriesPoint[] {
+  const totals = new Map<string, number>();
+  for (let hour = 0; hour < 24; hour += 1) {
+    totals.set(String(hour).padStart(2, "0"), 0);
+  }
+
+  for (const row of res.rows ?? []) {
+    const raw = row.dimensionValues?.[0]?.value ?? "";
+    const label = raw.length === 1 ? `0${raw}` : raw;
+    if (!totals.has(label)) continue;
+    totals.set(
+      label,
+      (totals.get(label) ?? 0) + toNumber(row.metricValues?.[0]?.value),
+    );
+  }
+
+  return Array.from(totals, ([label, value]) => ({ label, value }));
 }
 
 /** Tren harian dari GA dijumlahkan ke bucket periode yang sama dengan dashboard. */
@@ -172,4 +193,14 @@ const DEVICE_LABELS: Record<string, string> = {
 /** Terjemahkan kategori perangkat GA4; nilai tak dikenal tampil apa adanya. */
 export function deviceLabel(raw: string): string {
   return DEVICE_LABELS[raw.toLowerCase()] ?? raw;
+}
+
+/** Label grafik untuk event GA4; event tak dikenal tampil apa adanya. */
+export function eventLabel(raw: string): string {
+  return ANALYTICS_EVENTS[raw as AnalyticsEventName] ?? raw;
+}
+
+/** Label halaman masuk; nilai bawaan GA `(not set)` diterjemahkan. */
+export function landingPageLabel(raw: string): string {
+  return raw === "" || raw === "(not set)" ? "Tidak diketahui" : raw;
 }

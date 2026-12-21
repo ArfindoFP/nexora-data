@@ -1,6 +1,13 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { AreaTrend, ChartEmpty, Donut, RankBars } from "@/components/admin/charts";
+import {
+  AreaTrend,
+  BarSeries,
+  ChartEmpty,
+  Donut,
+  RankBars,
+} from "@/components/admin/charts";
 import { buttonPrimary, inputClass } from "@/components/admin/form-controls";
 import { Card, EmptyState, PageHeader, StatStrip } from "@/components/admin/ui";
 import { requireOwnerPage } from "@/lib/admin/guard";
@@ -24,6 +31,36 @@ const PERIOD_PRESETS = [
 
 const linkRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bjork-accent)]";
+
+/** Kartu grafik dengan satu kalimat penjelasan apa & untuk apa. */
+function ChartCard({
+  title,
+  description,
+  action,
+  children,
+}: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
+            {title}
+          </h2>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-[color:var(--bjork-text-muted)]">
+            {description}
+          </p>
+        </div>
+        {action}
+      </div>
+      <div className="mt-4">{children}</div>
+    </Card>
+  );
+}
 
 function PeriodBar({ period }: { period: Period }) {
   return (
@@ -137,10 +174,12 @@ export default async function AnalyticsPage({
     );
   }
 
-  const { summary, previous, trend, topPages, channels, devices } = result.data;
+  const { summary, previous, trend, topPages, channels, devices, hours, landingPages, events } =
+    result.data;
   const hasTrend =
     trend.users.some((point) => point.value > 0) ||
     trend.pageViews.some((point) => point.value > 0);
+  const hasHours = hours.some((point) => point.value > 0);
 
   return (
     <>
@@ -170,12 +209,15 @@ export default async function AnalyticsPage({
           },
         ]}
       />
+      <p className="text-[11.5px] leading-relaxed text-[color:var(--bjork-text-muted)]">
+        Empat angka utama periode ini. Persentase di bawah angka membandingkan
+        dengan periode sebelumnya yang sama panjang.
+      </p>
 
-      <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
-            Tren kunjungan
-          </h2>
+      <ChartCard
+        title="Tren kunjungan"
+        description="Jumlah pengunjung dan tampilan halaman tiap hari atau bulan. Dipakai untuk melihat lonjakan kunjungan dan dampak promosi."
+        action={
           <div className="flex flex-wrap gap-3 text-[11px] text-[color:var(--bjork-text-muted)]">
             <span className="flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-[var(--bjork-chart-primary)]" />
@@ -186,82 +228,130 @@ export default async function AnalyticsPage({
               Tampilan halaman
             </span>
           </div>
-        </div>
-        <div className="mt-4">
-          {hasTrend ? (
-            <AreaTrend
-              points={trend.users}
-              secondary={trend.pageViews}
-              formatValue={formatCount}
-              ariaLabel="Tren pengunjung dan tampilan halaman"
-              tone="var(--bjork-chart-primary)"
-              secondaryTone="var(--bjork-chart-secondary)"
-            />
-          ) : (
-            <ChartEmpty>Belum ada data kunjungan pada periode ini.</ChartEmpty>
-          )}
-        </div>
-      </Card>
+        }
+      >
+        {hasTrend ? (
+          <AreaTrend
+            points={trend.users}
+            secondary={trend.pageViews}
+            formatValue={formatCount}
+            ariaLabel="Tren pengunjung dan tampilan halaman"
+            tone="var(--bjork-chart-primary)"
+            secondaryTone="var(--bjork-chart-secondary)"
+          />
+        ) : (
+          <ChartEmpty>Belum ada data kunjungan pada periode ini.</ChartEmpty>
+        )}
+      </ChartCard>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
-            Halaman terpopuler
-          </h2>
-          <div className="mt-4">
-            {topPages.length === 0 ? (
-              <ChartEmpty>Belum ada data halaman.</ChartEmpty>
-            ) : (
-              <RankBars
-                items={topPages.map((page) => ({
-                  label: page.path,
-                  value: page.pageViews,
-                  hint: `${formatCount(page.users)} pengunjung`,
-                }))}
-                formatValue={formatCount}
-                ariaLabel="Halaman terpopuler"
-              />
-            )}
-          </div>
-        </Card>
+        <ChartCard
+          title="Halaman terpopuler"
+          description="Halaman yang paling sering dilihat pengunjung. Menunjukkan konten yang paling dicari."
+        >
+          {topPages.length === 0 ? (
+            <ChartEmpty>Belum ada data halaman.</ChartEmpty>
+          ) : (
+            <RankBars
+              items={topPages.map((page) => ({
+                label: page.path,
+                value: page.pageViews,
+                hint: `${formatCount(page.users)} pengunjung`,
+              }))}
+              formatValue={formatCount}
+              ariaLabel="Halaman terpopuler"
+            />
+          )}
+        </ChartCard>
 
-        <Card>
-          <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
-            Sumber trafik
-          </h2>
-          <div className="mt-4">
-            {channels.length === 0 ? (
-              <ChartEmpty>Belum ada data sumber trafik.</ChartEmpty>
-            ) : (
-              <Donut
-                segments={channels.map((item) => ({
-                  label: item.label,
-                  value: item.value,
-                }))}
-                centerLabel="sesi"
-              />
-            )}
-          </div>
-        </Card>
+        <ChartCard
+          title="Halaman masuk"
+          description="Halaman pertama yang dibuka pengunjung saat memulai sesi. Menunjukkan pintu masuk utama situs."
+        >
+          {landingPages.length === 0 ? (
+            <ChartEmpty>Belum ada data halaman masuk.</ChartEmpty>
+          ) : (
+            <RankBars
+              items={landingPages.map((page) => ({
+                label: page.label,
+                value: page.value,
+                hint: `${formatCount(page.value)} sesi`,
+              }))}
+              formatValue={formatCount}
+              ariaLabel="Halaman masuk"
+            />
+          )}
+        </ChartCard>
 
-        <Card>
-          <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
-            Jenis perangkat
-          </h2>
-          <div className="mt-4">
-            {devices.length === 0 ? (
-              <ChartEmpty>Belum ada data perangkat.</ChartEmpty>
-            ) : (
-              <Donut
-                segments={devices.map((item) => ({
-                  label: item.label,
-                  value: item.value,
-                }))}
-                centerLabel="sesi"
-              />
-            )}
-          </div>
-        </Card>
+        <ChartCard
+          title="Sumber trafik"
+          description="Kanal asal sesi: pencarian, media sosial, langsung, atau rujukan. Untuk menilai kanal yang mendatangkan kunjungan."
+        >
+          {channels.length === 0 ? (
+            <ChartEmpty>Belum ada data sumber trafik.</ChartEmpty>
+          ) : (
+            <Donut
+              segments={channels.map((item) => ({
+                label: item.label,
+                value: item.value,
+              }))}
+              centerLabel="sesi"
+            />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Jenis perangkat"
+          description="Porsi sesi dari ponsel, komputer, dan tablet. Untuk memastikan situs nyaman di perangkat yang paling dipakai."
+        >
+          {devices.length === 0 ? (
+            <ChartEmpty>Belum ada data perangkat.</ChartEmpty>
+          ) : (
+            <Donut
+              segments={devices.map((item) => ({
+                label: item.label,
+                value: item.value,
+              }))}
+              centerLabel="sesi"
+            />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Jam ramai (WIB)"
+          description="Sebaran sesi menurut jam kunjungan (WIB). Untuk memilih jam layanan dan jadwal promosi."
+        >
+          {hasHours ? (
+            <BarSeries
+              points={hours}
+              formatValue={formatCount}
+              ariaLabel="Sesi per jam"
+            />
+          ) : (
+            <ChartEmpty>Belum ada data jam kunjungan.</ChartEmpty>
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Aksi penting pengunjung"
+          description="Berapa kali pengunjung mengklik WhatsApp, menelepon, mengirim email, atau mengirim form booking dan kontak. Untuk mengukur kunjungan yang berujung menghubungi toko."
+        >
+          {events.length === 0 ? (
+            <ChartEmpty>
+              Belum ada aksi penting yang tercatat. Data mulai terkumpul setelah
+              situs diperbarui.
+            </ChartEmpty>
+          ) : (
+            <RankBars
+              items={events.map((item) => ({
+                label: item.label,
+                value: item.value,
+              }))}
+              formatValue={formatCount}
+              ariaLabel="Aksi penting pengunjung"
+            />
+          )}
+        </ChartCard>
       </div>
 
       <p className="text-xs text-[color:var(--bjork-text-muted)]">

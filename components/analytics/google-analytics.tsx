@@ -4,7 +4,7 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { isTrackedPath } from "@/lib/analytics/tracking";
+import { isTrackedPath, eventNameFromHref, trackEvent } from "@/lib/analytics/tracking";
 
 declare global {
   interface Window {
@@ -62,6 +62,22 @@ export function GoogleAnalytics({
       page_title: document.title,
     });
   }, [allowed, enabled, measurementId, pathname]);
+
+  useEffect(() => {
+    if (!allowed || !enabled) return;
+
+    function handleClick(event: MouseEvent) {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      const name = eventNameFromHref(anchor.href);
+      if (name) trackEvent(name, { link_url: anchor.href });
+    }
+
+    document.addEventListener("click", handleClick);
+    return () => document.removeEventListener("click", handleClick);
+  }, [allowed, enabled]);
 
   if (!enabled || !measurementId) return null;
 
