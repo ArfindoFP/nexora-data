@@ -281,7 +281,15 @@ export function PenerimaanManager({
           Cek Status.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button type="button" className={buttonPrimary} onClick={resetIntake}>
+          <Link
+            href={`/admin/nota/${ticket.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonPrimary}
+          >
+            Cetak nota
+          </Link>
+          <button type="button" className={buttonGhost} onClick={resetIntake}>
             Terima unit lagi
           </button>
           <Link href={`/admin/order/${ticket.id}`} className={buttonGhost}>
