@@ -17,7 +17,7 @@ import type {
   DeviceType,
   InvoiceDetail,
 } from "@/lib/admin/types";
-import { site, trackingUrl } from "@/lib/site";
+import { site, qrTrackingUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -87,10 +87,11 @@ export default async function PaymentReceiptPage({ params }: Context) {
       .eq("order_id", invoice.order_id)
       .maybeSingle(),
     order
-      ? QRCode.toString(trackingUrl(order.ticket_number), {
+      ? QRCode.toString(qrTrackingUrl(order.ticket_number), {
           type: "svg",
           margin: 0,
           width: 200,
+          errorCorrectionLevel: "L",
         })
       : Promise.resolve(null),
   ]);
@@ -307,7 +308,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
               {qrSvg ? (
                 <div className="break-inside-avoid text-center">
                   <div
-                    className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[24mm]"
+                    className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[34mm]"
                     // SVG dibuat library dari data internal, bukan input pengguna.
                     dangerouslySetInnerHTML={{ __html: qrSvg }}
                   />

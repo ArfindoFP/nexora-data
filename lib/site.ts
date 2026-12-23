@@ -53,6 +53,11 @@ export function trackingUrl(ticketNumber: string) {
   return `${site.url}/cek-status?kode=${encodeURIComponent(ticketNumber)}`;
 }
 
+/** Tautan halaman cek status pendek untuk QR nota. */
+export function qrTrackingUrl(ticketNumber: string) {
+  return `${site.url}/s/${encodeURIComponent(ticketNumber)}`;
+}
+
 /** Tautan formulir ulasan; nomor tiket ikut terisi otomatis. */
 export function reviewUrl(ticketNumber: string) {
   return `${site.url}/cek-status?kode=${encodeURIComponent(ticketNumber)}#testimoni`;

@@ -44,6 +44,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/s/:code",
+        destination: "/cek-status?kode=:code",
+        permanent: true,
+      },
+    ];
+  },
+  /* other config here */
   /* config options here */
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
