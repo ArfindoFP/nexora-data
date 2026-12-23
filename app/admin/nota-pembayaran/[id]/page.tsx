@@ -116,17 +116,31 @@ export default async function PaymentReceiptPage({ params }: Context) {
             </p>
           </header>
 
-          <div className="mt-3 break-inside-avoid">
+          <div className="mt-3 flex flex-col items-center break-inside-avoid group-data-[paper=a5]:flex-row group-data-[paper=a5]:flex-wrap group-data-[paper=a5]:justify-center group-data-[paper=a5]:gap-x-2">
             <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase group-data-[paper=a5]:text-[12px]">
               Nota Pembayaran
             </p>
-            <p className="mt-1 text-center font-mono text-[13px] font-bold tracking-[0.06em]">
+            <span
+              aria-hidden="true"
+              className="hidden group-data-[paper=a5]:inline"
+            >
+              ·
+            </span>
+            <p className="mt-1 whitespace-nowrap text-center font-mono text-[13px] font-bold tracking-[0.06em] group-data-[paper=a5]:mt-0">
               {invoice.invoice_number}
             </p>
             {order ? (
-              <p className="mt-0.5 text-center font-mono text-[10px]">
-                Order {order.ticket_number}
-              </p>
+              <>
+                <span
+                  aria-hidden="true"
+                  className="hidden group-data-[paper=a5]:inline"
+                >
+                  ·
+                </span>
+                <p className="mt-0.5 whitespace-nowrap text-center font-mono text-[10px] group-data-[paper=a5]:mt-0">
+                  Order {order.ticket_number}
+                </p>
+              </>
             ) : null}
           </div>
 
