@@ -308,7 +308,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
               {qrSvg ? (
                 <div className="break-inside-avoid text-center">
                   <div
-                    className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[34mm]"
+                    className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[44mm]"
                     // SVG dibuat library dari data internal, bukan input pengguna.
                     dangerouslySetInnerHTML={{ __html: qrSvg }}
                   />

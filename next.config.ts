@@ -51,6 +51,11 @@ const nextConfig: NextConfig = {
         destination: "/cek-status?kode=:code",
         permanent: true,
       },
+      {
+        source: "/S/:code",
+        destination: "/cek-status?kode=:code",
+        permanent: true,
+      },
     ];
   },
   /* other config here */

@@ -53,9 +53,12 @@ export function trackingUrl(ticketNumber: string) {
   return `${site.url}/cek-status?kode=${encodeURIComponent(ticketNumber)}`;
 }
 
-/** Tautan halaman cek status pendek untuk QR nota. */
+/**
+ * Tautan halaman cek status pendek untuk QR nota. Tanpa www dan huruf besar
+ * agar seluruh URL masuk mode alphanumeric QR (25 modul, lebih jelas di dot matrix).
+ */
 export function qrTrackingUrl(ticketNumber: string) {
-  return `${site.url}/s/${encodeURIComponent(ticketNumber)}`;
+  return `HTTPS://NEXORA-DATA.COM/S/${encodeURIComponent(ticketNumber)}`;
 }
 
 /** Tautan formulir ulasan; nomor tiket ikut terisi otomatis. */
