@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 
 import { buttonGhost } from "@/components/admin/form-controls";
 import { NotaPaper, NotaRow } from "@/components/admin/nota-paper";
-import { buildQrSvg } from "@/lib/admin/qr-svg";
+import { NotaQr } from "@/components/admin/nota-qr";
 import {
   deviceTypeLabels,
   formatDateTime,
 } from "@/lib/admin/format";
 import { requireStaffPage } from "@/lib/admin/guard";
 import type { Order } from "@/lib/admin/types";
-import { site, qrTrackingUrl } from "@/lib/site";
+import { site } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -49,7 +49,6 @@ export default async function ReceiptPage({ params }: Context) {
 
   const order = data as Order;
   const equipment = order.equipment ?? [];
-  const qrSvg = buildQrSvg(qrTrackingUrl(order.ticket_number));
 
   return (
     <div className="min-h-screen bg-paper py-6 print:min-h-0 print:bg-white print:py-0">
@@ -139,14 +138,7 @@ export default async function ReceiptPage({ params }: Context) {
             </div>
 
             <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2">
-              <div className="break-inside-avoid text-center">
-                <div
-                  className="mx-auto size-[22mm] [&>svg]:size-full group-data-[paper=a5]:size-[30mm]"
-                  // SVG dibuat library dari data internal, bukan input pengguna.
-                  dangerouslySetInnerHTML={{ __html: qrSvg }}
-                />
-                <p className="mt-1 text-[9px]">Scan untuk cek status servis</p>
-              </div>
+              <NotaQr ticketNumber={order.ticket_number} />
 
               <div className="break-inside-avoid grid grid-cols-2 gap-3 text-center">
                 <div>

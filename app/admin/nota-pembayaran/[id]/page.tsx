@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { buttonGhost } from "@/components/admin/form-controls";
 import { NotaPaper, NotaRow } from "@/components/admin/nota-paper";
-import { buildQrSvg } from "@/lib/admin/qr-svg";
+import { NotaQr } from "@/components/admin/nota-qr";
 import {
   deviceTypeLabels,
   formatDate,
@@ -17,7 +17,7 @@ import type {
   DeviceType,
   InvoiceDetail,
 } from "@/lib/admin/types";
-import { site, qrTrackingUrl } from "@/lib/site";
+import { site } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -80,15 +80,12 @@ export default async function PaymentReceiptPage({ params }: Context) {
   const invoice = data as NotaInvoice;
   const order = invoice.order;
   const remaining = invoice.total_amount - invoice.paid_amount;
-  const [warrantyResult, qrSvg] = await Promise.all([
-    supabase
-      .from("service_warranties")
-      .select("duration_days, starts_at, expires_at, terms")
-      .eq("order_id", invoice.order_id)
-      .maybeSingle(),
-    order ? Promise.resolve(buildQrSvg(qrTrackingUrl(order.ticket_number))) : Promise.resolve(null),
-  ]);
-  const warranty = warrantyResult.data as NotaWarranty | null;
+  const { data: warrantyData } = await supabase
+    .from("service_warranties")
+    .select("duration_days, starts_at, expires_at, terms")
+    .eq("order_id", invoice.order_id)
+    .maybeSingle();
+  const warranty = warrantyData as NotaWarranty | null;
 
   return (
     <div className="min-h-screen bg-paper py-6 print:min-h-0 print:bg-white print:py-0">
@@ -298,18 +295,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </section>
               ) : null}
 
-              {qrSvg ? (
-                <div className="break-inside-avoid text-center">
-                  <div
-                    className="mx-auto size-[22mm] [&>svg]:size-full group-data-[paper=a5]:size-[30mm]"
-                    // SVG dibuat library dari data internal, bukan input pengguna.
-                    dangerouslySetInnerHTML={{ __html: qrSvg }}
-                  />
-                  <p className="mt-1 text-[9px]">
-                    Scan untuk cek status servis
-                  </p>
-                </div>
-              ) : null}
+              {order ? <NotaQr ticketNumber={order.ticket_number} /> : null}
 
               {invoice.pph21_enabled ? (
                 <p className="text-[9px]">
