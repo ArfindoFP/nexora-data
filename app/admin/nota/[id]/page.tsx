@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
 
 import { buttonGhost } from "@/components/admin/form-controls";
 import { NotaPaper, NotaRow } from "@/components/admin/nota-paper";
+import { buildQrSvg } from "@/lib/admin/qr-svg";
 import {
   deviceTypeLabels,
   formatDateTime,
@@ -49,10 +49,7 @@ export default async function ReceiptPage({ params }: Context) {
 
   const order = data as Order;
   const equipment = order.equipment ?? [];
-  const qrSvg = await QRCode.toString(
-    qrTrackingUrl(order.ticket_number),
-    { type: "svg", margin: 0, width: 200, errorCorrectionLevel: "L" },
-  );
+  const qrSvg = buildQrSvg(qrTrackingUrl(order.ticket_number));
 
   return (
     <div className="min-h-screen bg-paper py-6 print:min-h-0 print:bg-white print:py-0">
@@ -144,7 +141,7 @@ export default async function ReceiptPage({ params }: Context) {
             <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2">
               <div className="break-inside-avoid text-center">
                 <div
-                  className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[44mm]"
+                  className="mx-auto size-[22mm] [&>svg]:size-full group-data-[paper=a5]:size-[30mm]"
                   // SVG dibuat library dari data internal, bukan input pengguna.
                   dangerouslySetInnerHTML={{ __html: qrSvg }}
                 />

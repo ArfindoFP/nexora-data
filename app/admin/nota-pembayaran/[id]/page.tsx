@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
 
 import { buttonGhost } from "@/components/admin/form-controls";
 import { NotaPaper, NotaRow } from "@/components/admin/nota-paper";
+import { buildQrSvg } from "@/lib/admin/qr-svg";
 import {
   deviceTypeLabels,
   formatDate,
@@ -86,14 +86,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
       .select("duration_days, starts_at, expires_at, terms")
       .eq("order_id", invoice.order_id)
       .maybeSingle(),
-    order
-      ? QRCode.toString(qrTrackingUrl(order.ticket_number), {
-          type: "svg",
-          margin: 0,
-          width: 200,
-          errorCorrectionLevel: "L",
-        })
-      : Promise.resolve(null),
+    order ? Promise.resolve(buildQrSvg(qrTrackingUrl(order.ticket_number))) : Promise.resolve(null),
   ]);
   const warranty = warrantyResult.data as NotaWarranty | null;
 
@@ -253,7 +246,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
               </section>
             </div>
 
-            <div className="min-w-0 space-y-3">
+            <div className="min-w-0 space-y-3 group-data-[paper=a5]:space-y-2">
               {invoice.payments.length > 0 ? (
                 <section className="border-t border-dashed border-black pt-2">
                   <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
@@ -308,7 +301,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
               {qrSvg ? (
                 <div className="break-inside-avoid text-center">
                   <div
-                    className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[44mm]"
+                    className="mx-auto size-[22mm] [&>svg]:size-full group-data-[paper=a5]:size-[30mm]"
                     // SVG dibuat library dari data internal, bukan input pengguna.
                     dangerouslySetInnerHTML={{ __html: qrSvg }}
                   />
@@ -328,11 +321,11 @@ export default async function PaymentReceiptPage({ params }: Context) {
               <div className="break-inside-avoid grid grid-cols-2 gap-3 text-center">
                 <div>
                   <p>Pelanggan</p>
-                  <div className="h-12" />
+                  <div className="h-12 group-data-[paper=a5]:h-8" />
                 </div>
                 <div>
                   <p>Petugas</p>
-                  <div className="h-12" />
+                  <div className="h-12 group-data-[paper=a5]:h-8" />
                 </div>
               </div>
 
