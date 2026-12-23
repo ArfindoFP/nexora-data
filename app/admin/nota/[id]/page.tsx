@@ -63,7 +63,7 @@ export default async function ReceiptPage({ params }: Context) {
           </Link>
         }
       >
-        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black [overflow-wrap:anywhere] print:rounded-none print:px-0 print:py-0">
+        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black [overflow-wrap:anywhere] group-data-[paper=a5]:text-[11px] print:rounded-none print:px-0 print:py-0">
           <header className="break-inside-avoid border-b border-black pb-2 text-center">
             <h1 className="text-[13px] font-bold tracking-[0.08em] uppercase">
               {site.name}
@@ -84,7 +84,7 @@ export default async function ReceiptPage({ params }: Context) {
           </header>
 
           <div className="mt-3 break-inside-avoid">
-            <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-center text-[11px] font-semibold tracking-[0.18em] uppercase group-data-[paper=a5]:text-[12px]">
               Nota Penerimaan
             </p>
             <p className="mt-1 text-center font-mono text-[13px] font-bold tracking-[0.06em]">
@@ -144,7 +144,7 @@ export default async function ReceiptPage({ params }: Context) {
             <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2">
               <div className="break-inside-avoid text-center">
                 <div
-                  className="mx-auto size-[22mm] [&>svg]:size-full"
+                  className="mx-auto size-[22mm] [&>svg]:size-full [&>svg]:[shape-rendering:crispEdges] group-data-[paper=a5]:size-[24mm]"
                   // SVG dibuat library dari data internal, bukan input pengguna.
                   dangerouslySetInnerHTML={{ __html: qrSvg }}
                 />
@@ -163,7 +163,7 @@ export default async function ReceiptPage({ params }: Context) {
               </div>
             </div>
 
-            <section className="order-2 break-inside-avoid border-t border-dashed border-black pt-2 group-data-[paper=a5]:order-3 group-data-[paper=a5]:col-span-2 group-data-[paper=a5]:pt-1 group-data-[paper=a5]:text-[8px] group-data-[paper=a5]:leading-snug">
+            <section className="order-2 break-inside-avoid border-t border-dashed border-black pt-2 group-data-[paper=a5]:order-3 group-data-[paper=a5]:col-span-2 group-data-[paper=a5]:pt-1 group-data-[paper=a5]:text-[9px] group-data-[paper=a5]:leading-snug">
               <p>
                 <span className="hidden group-data-[paper=a5]:inline">* </span>
                 Diagnosa gratis. Biaya perbaikan disepakati lebih dulu sebelum

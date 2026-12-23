@@ -21,8 +21,8 @@ export function NotaPaper({
   return (
     <div>
       {a5 ? (
-        // Ganti ukuran kertas saat dicetak ke LX 310 (half A4 2 ply landscape).
-        <style>{"@page { size: A5 landscape; margin: 8mm; }"}</style>
+        // Ganti ukuran kertas saat dicetak ke LX 310 (form half A4 2 ply 241x140 mm landscape).
+        <style>{"@page { size: 241mm 140mm; margin: 6mm 16mm; }"}</style>
       ) : null}
 
       <div className="mx-auto mb-3 flex w-full max-w-[148mm] flex-wrap items-center justify-between gap-2 px-2 print:hidden">
