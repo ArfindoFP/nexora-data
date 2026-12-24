@@ -44,7 +44,7 @@ export function NotaPaper({
     <div>
       {a5 ? (
         // Ganti ukuran kertas saat dicetak ke LX 310 (form half A4 2 ply 241x140 mm landscape).
-        <style>{"@page { size: 241mm 140mm; margin: 5mm 20.5mm; }"}</style>
+        <style>{"@page { size: 241mm 140mm; margin: 7mm 37.5mm 3mm; }"}</style>
       ) : null}
 
       <div className="mx-auto mb-3 flex w-full max-w-[148mm] flex-wrap items-center justify-between gap-2 px-2 print:hidden">
@@ -81,7 +81,7 @@ export function NotaPaper({
           <>
             <p>
               LX-310: kertas Half A4 2 ply 24,1×14 cm · Portrait · Skala 100% ·
-              Margins Default (konten 200×130 mm center, margin @page 5mm 20,5mm
+              Margins Default (konten 166×130 mm center, margin @page 7mm 37,5mm 3mm
               otomatis).
             </p>
             <details className="mt-1">
@@ -102,17 +102,17 @@ export function NotaPaper({
                 </li>
                 <li>
                   Chrome: pilih form tersebut, Layout Portrait, Scale 100,
-                  Margins Default. Jangan pilih None/Custom agar margin @page
-                  5mm 20,5mm dipakai.
+                  Margins Default. Jangan pilih None/Custom agar margin @page 7mm 37,5mm
+                  3mm dipakai.
                 </li>
                 <li>
                   Kalau driver menukar lebar/tinggi: form 14×24,1 cm +
                   Orientation Landscape.
                 </li>
                 <li>
-                  Lebar cetak head LX-310 sekitar 203 mm; konten 200 mm center
-                  bertepi kanan 220,5 mm. Kalau sisi kanan terpotong, pakai
-                  fallback: lebar konten ~170 mm center atau 200 mm tidak center
+                  Lebar cetak head LX-310 sekitar 203 mm; konten 166 mm center
+                  bertepi kanan 203,5 mm. Kalau sisi kanan masih terpotong, pakai
+                  fallback: lebar konten 162 mm center atau 190 mm tidak center
                   (kiri 13,5 mm).
                 </li>
               </ol>
@@ -155,7 +155,7 @@ export function NotaPaper({
         data-paper={a5 ? "a5" : "thermal"}
         className={cn(
           "group mx-auto",
-          a5 ? "w-[200mm] max-w-full" : "w-[72mm]",
+          a5 ? "w-[166mm] max-w-full" : "w-[72mm]",
         )}
       >
         {children}

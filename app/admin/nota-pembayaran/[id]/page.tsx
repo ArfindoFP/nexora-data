@@ -318,20 +318,22 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </p>
               ) : null}
 
-              <div className="break-inside-avoid grid grid-cols-2 gap-3 text-center">
-                <div>
-                  <p>Pelanggan</p>
-                  <div className="h-12 group-data-[paper=a5]:h-8" />
+              <div className="break-inside-avoid space-y-4">
+                <div className="text-right">
+                  <p>Hormat kami,</p>
+                  <p className="font-semibold">{site.name}</p>
                 </div>
-                <div>
-                  <p>Petugas</p>
-                  <div className="h-12 group-data-[paper=a5]:h-8" />
-                </div>
-              </div>
 
-              <div className="break-inside-avoid text-right">
-                <p>Hormat kami,</p>
-                <p className="font-semibold">{site.name}</p>
+                <div className="grid grid-cols-2 gap-3 text-center">
+                  <div>
+                    <p>Pelanggan</p>
+                    <div className="h-12 group-data-[paper=a5]:h-8" />
+                  </div>
+                  <div>
+                    <p>Petugas</p>
+                    <div className="h-12 group-data-[paper=a5]:h-8" />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
