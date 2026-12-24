@@ -77,44 +77,78 @@ export function NotaPaper({
       </div>
 
       <div className="mx-auto mb-3 max-w-[148mm] px-2 text-[11px] text-black/60 print:hidden">
-        <p>
-          LX-310: kertas Half A4 2 ply 24,1×14 cm · Portrait · Skala 100% ·
-          Margins Default (konten 200×130 mm center, margin @page 5mm 20,5mm
-          otomatis).
-        </p>
-        <details className="mt-1">
-          <summary className="cursor-pointer select-none">
-            Panduan cetak LX-310
-          </summary>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-4">
-            <li>
-              Sekali: buat form kertas Width 24,1 cm × Height 14 cm, margin 0 di
-              Print Server Properties → Forms.
-            </li>
-            <li>
-              Printing Defaults Epson LX-310: pilih form tersebut, Orientation
-              Portrait, Paper Source Tractor.
-            </li>
-            <li>
-              Printer LX-310: Page length for tractor = 5.5 inch (140 mm).
-            </li>
-            <li>
-              Chrome: pilih form tersebut, Layout Portrait, Scale 100, Margins
-              Default. Jangan pilih None/Custom agar margin @page 5mm 20,5mm
-              dipakai.
-            </li>
-            <li>
-              Kalau driver menukar lebar/tinggi: form 14×24,1 cm + Orientation
-              Landscape.
-            </li>
-            <li>
-              Lebar cetak head LX-310 sekitar 203 mm; konten 200 mm center
-              bertepi kanan 220,5 mm. Kalau sisi kanan terpotong, pakai
-              fallback: lebar konten ~170 mm center atau 200 mm tidak center
-              (kiri 13,5 mm).
-            </li>
-          </ol>
-        </details>
+        {a5 ? (
+          <>
+            <p>
+              LX-310: kertas Half A4 2 ply 24,1×14 cm · Portrait · Skala 100% ·
+              Margins Default (konten 200×130 mm center, margin @page 5mm 20,5mm
+              otomatis).
+            </p>
+            <details className="mt-1">
+              <summary className="cursor-pointer select-none">
+                Panduan cetak LX-310
+              </summary>
+              <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+                <li>
+                  Sekali: buat form kertas Width 24,1 cm × Height 14 cm, margin
+                  0 di Print Server Properties → Forms.
+                </li>
+                <li>
+                  Printing Defaults Epson LX-310: pilih form tersebut,
+                  Orientation Portrait, Paper Source Tractor.
+                </li>
+                <li>
+                  Printer LX-310: Page length for tractor = 5.5 inch (140 mm).
+                </li>
+                <li>
+                  Chrome: pilih form tersebut, Layout Portrait, Scale 100,
+                  Margins Default. Jangan pilih None/Custom agar margin @page
+                  5mm 20,5mm dipakai.
+                </li>
+                <li>
+                  Kalau driver menukar lebar/tinggi: form 14×24,1 cm +
+                  Orientation Landscape.
+                </li>
+                <li>
+                  Lebar cetak head LX-310 sekitar 203 mm; konten 200 mm center
+                  bertepi kanan 220,5 mm. Kalau sisi kanan terpotong, pakai
+                  fallback: lebar konten ~170 mm center atau 200 mm tidak center
+                  (kiri 13,5 mm).
+                </li>
+              </ol>
+            </details>
+          </>
+        ) : (
+          <>
+            <p>
+              Thermal: roll 80 mm · Portrait · Skala 100% · Margins Default
+              (area konten 72 mm, margin @page 4 mm otomatis).
+            </p>
+            <details className="mt-1">
+              <summary className="cursor-pointer select-none">
+                Panduan cetak thermal 72 mm
+              </summary>
+              <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+                <li>
+                  Pilih printer thermal roll, paper width 80 mm / continuous
+                  roll, Orientation Portrait.
+                </li>
+                <li>
+                  Chrome: Scale 100, Margins Default. Jangan pilih None/Custom
+                  agar margin @page 4 mm dipakai.
+                </li>
+                <li>
+                  Paper length auto/continuous (bukan fixed) supaya kertas tidak
+                  terpotong di tengah.
+                </li>
+                <li>
+                  Kalau hasil bergeser atau terpotong: cek lebar roll 80 mm di
+                  driver dan pastikan driver tidak menambah margin lain.
+                </li>
+              </ol>
+            </details>
+          </>
+        )}
       </div>
 
       <div
