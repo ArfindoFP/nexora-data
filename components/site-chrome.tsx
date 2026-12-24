@@ -69,20 +69,6 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             },
           ]}
           credit={{ label: "Kembali ke atas", href: "#konten" }}
-          style={
-            {
-              "--background": "#f6f7f9",
-              "--foreground": "#0b1220",
-              "--card": "#ffffff",
-              "--primary": "#1e5eff",
-              "--muted-foreground": "#475569",
-              "--color-background": "#f6f7f9",
-              "--color-foreground": "#0b1220",
-              "--color-card": "#ffffff",
-              "--color-primary": "#1e5eff",
-              "--color-muted-foreground": "#475569",
-            } as React.CSSProperties
-          }
         />
       </div>
       <SiteNavMobile />

@@ -1,11 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import Image from "next/image"
+import { usePathname } from "next/navigation"
 import { Plus } from "lucide-react"
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -19,6 +20,8 @@ function cn(...inputs: ClassValue[]) {
 // at least 44 px tall wherever a finger taps it
 const tap = "max-md:inline-flex max-md:min-h-11 max-md:items-center pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
 const serif = "var(--font-display, var(--font-serif, ui-serif, Georgia, serif))"
+const externalProps = (href: string) =>
+  /^https?:\/\//.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {}
 
 export type FooterColumn = { title: string; links: { label: string; href: string }[] }
 
@@ -60,6 +63,12 @@ export function WordmarkFooter({
   ...props
 }: WordmarkFooterProps) {
   const wordmarkRef = useRef<HTMLParagraphElement>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
 
   useGSAP(
     () => {
@@ -86,7 +95,7 @@ export function WordmarkFooter({
   );
 
   return (
-    <footer className={cn("relative overflow-hidden bg-background text-foreground", className)} {...props}>
+    <footer className={cn("relative overflow-hidden bg-paper text-ink", className)} {...props}>
       <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-6 pt-16 pb-10 max-md:gap-6 max-md:pt-12 max-md:pb-6 md:grid-cols-12 md:px-10">
         <div className="md:col-span-5">
           {logo ? (
@@ -96,9 +105,9 @@ export function WordmarkFooter({
               {name}
             </span>
           )}
-          {description && <p className="mt-4 max-w-[300px] text-[14px] leading-[22px] text-muted-foreground">{description}</p>}
+          {description && <p className="mt-4 max-w-[300px] text-[14px] leading-[22px] text-ink-soft">{description}</p>}
           {status && (
-            <p className="mt-6 inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+            <p className="mt-6 inline-flex items-center gap-2 text-[13px] text-ink-soft">
               <span className="size-2 rounded-full bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />
               {status}
             </p>
@@ -107,11 +116,11 @@ export function WordmarkFooter({
         <nav aria-label={navLabel} className="grid grid-cols-2 gap-8 max-md:hidden md:col-span-6 md:col-start-7 lg:grid-cols-3">
           {columns.map((col) => (
             <div key={col.title}>
-              <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground/80 uppercase">{col.title}</p>
+              <p className="font-mono text-[11px] tracking-[0.14em] text-ink-soft/80 uppercase">{col.title}</p>
               <ul className="mt-4 grid gap-2.5 pointer-coarse:mt-2 pointer-coarse:gap-0">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <a href={l.href} className={cn("text-[14px] text-muted-foreground transition-colors hover:text-foreground", tap)}>
+                    <a href={l.href} {...externalProps(l.href)} className={cn("text-[14px] text-ink-soft transition-colors hover:text-ink", tap)}>
                       {l.label}
                     </a>
                   </li>
@@ -123,15 +132,15 @@ export function WordmarkFooter({
         {/* phones: each column folds away; tap a heading to open it */}
         <nav aria-label={navLabel} className="-mx-4 grid gap-1 md:hidden">
           {columns.map((col) => (
-            <details key={col.title} className="group rounded-2xl open:bg-foreground/[0.03]">
+            <details key={col.title} className="group rounded-2xl open:bg-ink/[0.03]">
               <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
-                <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground uppercase">{col.title}</span>
-                <Plus className="size-4 text-muted-foreground/80 transition-transform duration-300 ease-out-expo group-open:rotate-45 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden="true" />
+                <span className="font-mono text-[12px] tracking-[0.14em] text-ink-soft uppercase">{col.title}</span>
+                <Plus className="size-4 text-ink-soft/80 transition-transform duration-300 ease-out-expo group-open:rotate-45 motion-reduce:transition-none" strokeWidth={1.75} aria-hidden="true" />
               </summary>
               <ul className="px-4 pb-3">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <a href={l.href} className="block py-3 text-[15px] text-muted-foreground">
+                    <a href={l.href} {...externalProps(l.href)} className="block py-3 text-[15px] text-ink-soft">
                       {l.label}
                     </a>
                   </li>
@@ -141,17 +150,17 @@ export function WordmarkFooter({
           ))}
         </nav>
       </div>
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-6 pb-6 text-[13px] text-muted-foreground/80 sm:flex-row sm:items-center sm:gap-6 md:px-10">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-6 pb-6 text-[13px] text-ink-soft/80 sm:flex-row sm:items-center sm:gap-6 md:px-10">
         <p className="font-mono tabular-nums">
           © {year} {legalName ?? name}
         </p>
         {email && (
-          <a href={`mailto:${email}`} className={cn("hover:text-foreground", tap)}>
+          <a href={`mailto:${email}`} className={cn("hover:text-ink", tap)}>
             {email}
           </a>
         )}
         {credit && (
-          <a href={credit.href} className={cn("hover:text-foreground sm:ml-auto", tap)}>
+          <a href={credit.href} className={cn("hover:text-ink sm:ml-auto", tap)}>
             {credit.label}
           </a>
         )}
@@ -160,7 +169,7 @@ export function WordmarkFooter({
       <p
         ref={wordmarkRef}
         aria-hidden="true"
-        className="pointer-events-none -mb-[0.2em] text-center text-[clamp(96px,24vw,360px)] leading-[0.9] tracking-[-0.04em] text-transparent select-none [background-clip:text] [-webkit-background-clip:text] [background-image:linear-gradient(to_bottom,color-mix(in_oklab,var(--color-primary)_32%,transparent),transparent_85%))] max-md:text-[30vw]"
+        className="pointer-events-none -mb-[0.2em] text-center text-[clamp(96px,24vw,360px)] leading-[0.9] tracking-[-0.04em] text-transparent select-none [background-clip:text] [-webkit-background-clip:text] [background-image:linear-gradient(to_bottom,color-mix(in_oklab,var(--color-electric)_32%,transparent),transparent_85%))] max-md:text-[30vw]"
         style={{ fontFamily: serif, fontWeight: 340 }}
       >
         {name}
