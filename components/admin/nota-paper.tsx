@@ -79,7 +79,8 @@ export function NotaPaper({
       <div className="mx-auto mb-3 max-w-[148mm] px-2 text-[11px] text-black/60 print:hidden">
         <p>
           LX-310: kertas Half A4 2 ply 24,1×14 cm · Portrait · Skala 100% ·
-          Margin Default.
+          Margins Default (konten 200×130 mm center, margin @page 5mm 20,5mm
+          otomatis).
         </p>
         <details className="mt-1">
           <summary className="cursor-pointer select-none">
@@ -99,11 +100,18 @@ export function NotaPaper({
             </li>
             <li>
               Chrome: pilih form tersebut, Layout Portrait, Scale 100, Margins
-              Default.
+              Default. Jangan pilih None/Custom agar margin @page 5mm 20,5mm
+              dipakai.
             </li>
             <li>
               Kalau driver menukar lebar/tinggi: form 14×24,1 cm + Orientation
               Landscape.
+            </li>
+            <li>
+              Lebar cetak head LX-310 sekitar 203 mm; konten 200 mm center
+              bertepi kanan 220,5 mm. Kalau sisi kanan terpotong, pakai
+              fallback: lebar konten ~170 mm center atau 200 mm tidak center
+              (kiri 13,5 mm).
             </li>
           </ol>
         </details>
