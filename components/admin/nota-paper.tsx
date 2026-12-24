@@ -44,7 +44,7 @@ export function NotaPaper({
     <div>
       {a5 ? (
         // Ganti ukuran kertas saat dicetak ke LX 310 (form half A4 2 ply 241x140 mm landscape).
-        <style>{"@page { size: 241mm 140mm; margin: 6mm 16mm; }"}</style>
+        <style>{"@page { size: 241mm 140mm; margin: 5mm 20.5mm; }"}</style>
       ) : null}
 
       <div className="mx-auto mb-3 flex w-full max-w-[148mm] flex-wrap items-center justify-between gap-2 px-2 print:hidden">
@@ -113,7 +113,7 @@ export function NotaPaper({
         data-paper={a5 ? "a5" : "thermal"}
         className={cn(
           "group mx-auto",
-          a5 ? "w-[194mm] max-w-full" : "w-[72mm]",
+          a5 ? "w-[200mm] max-w-full" : "w-[72mm]",
         )}
       >
         {children}

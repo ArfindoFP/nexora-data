@@ -96,7 +96,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
           </Link>
         }
       >
-        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black [overflow-wrap:anywhere] group-data-[paper=a5]:w-[172mm] group-data-[paper=a5]:text-[11px] print:rounded-none print:px-0 print:py-0">
+        <article className="rounded-lg bg-white px-3 py-4 text-[10px] leading-[1.45] text-black [overflow-wrap:anywhere] group-data-[paper=a5]:text-[11px] print:rounded-none print:px-0 print:py-0">
           <header className="break-inside-avoid border-b border-black pb-2 text-center">
             <h1 className="text-[13px] font-bold tracking-[0.08em] uppercase">
               {site.name}
