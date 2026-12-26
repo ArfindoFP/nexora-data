@@ -15,6 +15,7 @@ import {
   formatRupiahInput,
   inputClass,
 } from "@/components/admin/form-controls";
+import { ListSearch, ListSelect } from "@/components/admin/list-controls";
 import {
   Badge,
   Card,
@@ -40,6 +41,7 @@ import {
   parseRibuan,
   stockMovementLabels,
 } from "@/lib/admin/format";
+import type { ListState } from "@/lib/admin/list-params";
 import type {
   OrderOption,
   Sparepart,
@@ -54,13 +56,22 @@ const MOVEMENT_TYPES = Object.keys(
   stockMovementLabels,
 ) as StockMovementType[];
 
-type ActiveFilter = "all" | "active" | "inactive";
+type SparepartStatusFilter = "all" | "active" | "inactive";
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "Semua status" },
+  { value: "active", label: "Aktif" },
+  { value: "inactive", label: "Nonaktif" },
+];
 
 export function SparepartManager({
   spareparts,
   movements,
   orders,
   categories,
+  stats,
+  state,
+  statusFilter,
   canManage,
   canDelete,
   canSeeCost,
@@ -69,14 +80,20 @@ export function SparepartManager({
   movements: StockMovement[];
   orders: OrderOption[];
   categories: SparepartCategory[];
+  stats: {
+    active: number;
+    lowStock: number;
+    totalUnits: number;
+    stockValue: number;
+  };
+  state: ListState;
+  statusFilter: SparepartStatusFilter;
   canManage: boolean;
   canDelete: boolean;
   canSeeCost: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
   const [showForm, setShowForm] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [editing, setEditing] = useState<Sparepart | null>(null);
@@ -107,19 +124,20 @@ export function SparepartManager({
     ? spareparts.find((sparepart) => sparepart.id === stockTargetId) ?? null
     : null;
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return spareparts.filter((sparepart) => {
-      if (activeFilter === "active" && !sparepart.is_active) return false;
-      if (activeFilter === "inactive" && sparepart.is_active) return false;
-      if (!term) return true;
-      return (
-        sparepart.sku.toLowerCase().includes(term) ||
-        sparepart.name.toLowerCase().includes(term) ||
-        (sparepart.category ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [spareparts, search, activeFilter]);
+  const filters = { status: statusFilter === "all" ? undefined : statusFilter };
+
+  const movementSpareparts = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const movement of movements) {
+      if (!seen.has(movement.sparepart_id)) {
+        seen.set(
+          movement.sparepart_id,
+          movement.sparepart?.name ?? movement.sparepart_id,
+        );
+      }
+    }
+    return [...seen.entries()].map(([id, name]) => ({ id, name }));
+  }, [movements]);
 
   const filteredMovements = useMemo(() => {
     if (movementFilter === "all") return movements;
@@ -332,55 +350,41 @@ export function SparepartManager({
         items={[
           {
             label: "Sparepart aktif",
-            value: spareparts.filter((item) => item.is_active).length,
+            value: stats.active,
           },
           {
             label: "Stok menipis",
-            value: spareparts.filter(
-              (item) => item.is_active && item.stock_quantity <= item.min_stock,
-            ).length,
+            value: stats.lowStock,
             tone: "danger",
           },
           {
             label: "Total unit",
-            value: spareparts.reduce(
-              (total, item) => total + item.stock_quantity,
-              0,
-            ),
+            value: stats.totalUnits,
           },
           {
             label: "Nilai jual stok",
-            value: formatRupiah(
-              spareparts.reduce(
-                (total, item) =>
-                  total + item.sell_price * item.stock_quantity,
-                0,
-              ),
-            ),
+            value: formatRupiah(stats.stockValue),
             tone: "accent",
           },
         ]}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row lg:flex-1">
-          <input
-            aria-label="Cari sparepart"
-            className={`${inputClass} sm:max-w-sm`}
+          <ListSearch
+            path="/admin/sparepart"
+            state={state}
+            filters={filters}
             placeholder="Cari SKU, nama, kategori…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
           />
-          <select
-            className={`${inputClass} sm:max-w-[10rem]`}
-            value={activeFilter}
-            onChange={(event) =>
-              setActiveFilter(event.target.value as ActiveFilter)
-            }
-          >
-            <option value="all">Semua status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Nonaktif</option>
-          </select>
+          <ListSelect
+            path="/admin/sparepart"
+            state={state}
+            filters={filters}
+            name="status"
+            label="Status sparepart"
+            value={statusFilter}
+            options={STATUS_OPTIONS}
+          />
         </div>
         {canManage ? (
           <div className="flex flex-wrap gap-2">
@@ -677,11 +681,18 @@ export function SparepartManager({
         </div>
       ) : null}
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="Belum ada sparepart"
-          description="Tambahkan sparepart agar bisa dipakai pada item invoice dan buku stok."
-        />
+      {spareparts.length === 0 ? (
+        state.search || statusFilter !== "all" ? (
+          <EmptyState
+            title="Tidak ada sparepart yang cocok"
+            description="Ubah kata kunci pencarian atau filter status untuk melihat hasil lain."
+          />
+        ) : (
+          <EmptyState
+            title="Belum ada sparepart"
+            description="Tambahkan sparepart agar bisa dipakai pada item invoice dan buku stok."
+          />
+        )
       ) : (
         <Card className="p-0">
           <div className="overflow-x-auto">
@@ -697,7 +708,7 @@ export function SparepartManager({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((sparepart) => {
+                {spareparts.map((sparepart) => {
                   const low =
                     sparepart.is_active &&
                     sparepart.stock_quantity <= sparepart.min_stock;
@@ -793,7 +804,7 @@ export function SparepartManager({
             onChange={(event) => setMovementFilter(event.target.value)}
           >
             <option value="all">Semua sparepart</option>
-            {spareparts.map((sparepart) => (
+            {movementSpareparts.map((sparepart) => (
               <option key={sparepart.id} value={sparepart.id}>
                 {sparepart.name}
               </option>

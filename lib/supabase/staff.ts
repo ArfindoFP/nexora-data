@@ -119,13 +119,42 @@ export async function replaceStaffPermissions(
   return { error };
 }
 
-export async function removeStaffPermissions(
+/** Update profil dan izin staf dalam satu transaksi RPC. */
+export async function updateStaffAccess(
   admin: ReturnType<typeof createSupabaseAdminClient>,
-  profileId: string,
-): Promise<{ error: { message: string; code?: string | null } | null }> {
-  const { error } = await admin
-    .from("staff_permissions")
-    .delete()
-    .eq("profile_id", profileId);
-  return { error };
+  input: {
+    profileId: string;
+    role: StaffRole | null;
+    isActive: boolean | null;
+    permissions: PermissionRow[] | null;
+    updatedBy: string | null;
+  },
+): Promise<{
+  profile: {
+    id: string;
+    full_name: string;
+    role: string;
+    is_active: boolean;
+    created_at: string;
+  } | null;
+  error: { message: string; code?: string | null } | null;
+}> {
+  const { data, error } = await admin.rpc("update_staff_access", {
+    p_profile_id: input.profileId,
+    p_role: input.role,
+    p_is_active: input.isActive,
+    p_permissions: input.permissions,
+    p_updated_by: input.updatedBy,
+  });
+
+  return {
+    profile: (data as {
+      id: string;
+      full_name: string;
+      role: string;
+      is_active: boolean;
+      created_at: string;
+    } | null) ?? null,
+    error,
+  };
 }
