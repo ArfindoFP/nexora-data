@@ -5,6 +5,7 @@ import {
   ORDER_STEP_FORM,
   canTransitionBooking,
   canTransitionOrder,
+  invoiceSettingsLockedError,
   orderStepError,
   pickupInvoiceBlocker,
   warrantyDaysError,
@@ -117,6 +118,27 @@ describe("penyerahan unit butuh invoice lunas", () => {
       "Invoice belum lunas. Lunasi invoice sampai status Lunas sebelum menyerahkan unit.",
     );
     expect(pickupInvoiceBlocker("lunas")).toBeNull();
+  });
+});
+
+describe("pengaturan invoice terkunci", () => {
+  it("mengizinkan semua field saat draft", () => {
+    expect(
+      invoiceSettingsLockedError("draft", ["discount_amount", "due_at"]),
+    ).toBeNull();
+  });
+
+  it("menolak diskon, PPh 21, dan jatuh tempo setelah draft", () => {
+    for (const status of ["terkirim", "lunas", "batal"] as const) {
+      expect(invoiceSettingsLockedError(status, ["discount_amount"])).not.toBeNull();
+      expect(invoiceSettingsLockedError(status, ["pph21_enabled"])).not.toBeNull();
+      expect(invoiceSettingsLockedError(status, ["due_at"])).not.toBeNull();
+    }
+  });
+
+  it("membiarkan catatan dan status berubah setelah draft", () => {
+    expect(invoiceSettingsLockedError("terkirim", ["notes"])).toBeNull();
+    expect(invoiceSettingsLockedError("terkirim", ["status"])).toBeNull();
   });
 });
 

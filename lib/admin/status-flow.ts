@@ -155,6 +155,24 @@ export function canManualInvoiceTransition(
   return MANUAL_INVOICE_FLOW[from].includes(to);
 }
 
+/** Field pengaturan yang hanya boleh diubah saat invoice masih draft. */
+export const DRAFT_ONLY_INVOICE_FIELDS = [
+  "discount_amount",
+  "pph21_enabled",
+  "due_at",
+] as const;
+
+/** Pesan kesalahan bila pengaturan invoice diubah setelah draft, atau null. */
+export function invoiceSettingsLockedError(
+  status: InvoiceStatus,
+  fields: readonly string[],
+): string | null {
+  if (status === "draft") return null;
+  const locked = DRAFT_ONLY_INVOICE_FIELDS as readonly string[];
+  if (!fields.some((field) => locked.includes(field))) return null;
+  return "Diskon, PPh 21, dan jatuh tempo hanya bisa diubah saat invoice masih draft. Batalkan invoice lalu buat invoice baru bila pengaturan harus diubah.";
+}
+
 /**
  * Alur booking: maju satu langkah, batal boleh dari status mana pun yang
  * belum final. Konversi ke tiket hanya untuk dikonfirmasi/dijadwalkan.
