@@ -15,7 +15,7 @@ import { getSiteContent } from "@/lib/site-content-data";
 export const metadata: Metadata = {
   title: "Layanan Servis HP, Laptop, PC & Printer",
   description:
-    "Rincian layanan servis HP, laptop, PC, dan printer di Nexora Data Pulo Gebang: layar, baterai, motherboard, upgrade RAM/SSD, rakit PC, servis printer, dan pemulihan data.",
+    "Servis HP, laptop, PC, dan printer di Pulo Gebang, Jakarta Timur: layar, baterai, motherboard, RAM/SSD, servis printer, pemulihan data. Diagnosa gratis.",
   alternates: { canonical: "/layanan" },
   openGraph: {
     title: "Layanan Servis HP, Laptop, PC & Printer · Nexora Data",
