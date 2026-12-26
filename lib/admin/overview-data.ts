@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { OverviewData } from "@/components/admin/overview-view";
 import type { Invoice, Order, ServiceStatus, Sparepart } from "@/lib/admin/types";
+import { dbErrorMessage } from "@/lib/supabase/http";
 
 import { fetchAll, type PagedQuery } from "./fetch-all";
 import {
@@ -234,6 +235,18 @@ export async function loadOverviewData(
       .not("cancel_requested_at", "is", null)
       .neq("status", "batal"),
   ]);
+
+  const failed =
+    testimonialCount.error ??
+    recentOrdersResult.error ??
+    recentInvoicesResult.error ??
+    pendingCancelResult.error;
+  if (failed) {
+    throw new Error(
+      dbErrorMessage({ message: failed.message, code: failed.code }) ??
+        "Ringkasan dashboard gagal dimuat dari database. Muat ulang halaman lalu coba lagi.",
+    );
+  }
 
   const names = new Map(
     profileRows.map((profile) => [profile.id, profile.full_name]),
