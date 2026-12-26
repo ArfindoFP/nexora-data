@@ -11,10 +11,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getStaffSession, ownerOnly } from "@/lib/supabase/auth";
 import { dbErrorResponse, jsonError, jsonOk, parseBody } from "@/lib/supabase/http";
 import { staffUpdateSchema, uuidParamSchema } from "@/lib/supabase/schemas";
-import {
-  removeStaffPermissions,
-  replaceStaffPermissions,
-} from "@/lib/supabase/staff";
+import { updateStaffAccess } from "@/lib/supabase/staff";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -121,73 +118,35 @@ export async function PATCH(request: Request, context: Context) {
     }
   }
 
-  const profilePatch: { role?: StaffRole; is_active?: boolean } = {};
-  if (body.data.role !== undefined) profilePatch.role = body.data.role;
-  if (body.data.is_active !== undefined) {
-    profilePatch.is_active = body.data.is_active;
-  }
-
-  let profile: {
-    id: string;
-    full_name: string;
-    role: string;
-    is_active: boolean;
-    created_at: string;
-  } | null = null;
-
-  if (Object.keys(profilePatch).length > 0) {
-    const { data, error } = await admin
-      .from("profiles")
-      .update(profilePatch)
-      .eq("id", targetId)
-      .select("id, full_name, role, is_active, created_at")
-      .maybeSingle();
-
-    const mapped = dbErrorResponse(error);
-    if (mapped) return mapped;
-    if (!data) return jsonError("Staf tidak ditemukan. Muat ulang daftar staf lalu pilih akun yang masih ada.", 404);
-    profile = data;
-  }
-
   const becomesOwner = body.data.role === "owner";
   const roleChanged =
     body.data.role !== undefined && body.data.role !== target.role;
 
+  let permissionsToWrite: PermissionRow[] | null = null;
   if (becomesOwner) {
-    const { error } = await removeStaffPermissions(admin, targetId);
-    const mapped = dbErrorResponse(error);
-    if (mapped) return mapped;
+    permissionsToWrite = [];
   } else if (roleChanged) {
     // Ganti role = reset izin ke preset role baru.
-    const { error } = await replaceStaffPermissions(
-      admin,
-      targetId,
-      permissionRowsForRole(body.data.role as StaffRole),
-      session.userId,
-    );
-    const mapped = dbErrorResponse(error);
-    if (mapped) return mapped;
+    permissionsToWrite = permissionRowsForRole(body.data.role as StaffRole);
   } else if (wantsPermissions) {
-    const rows = resolveRows(body.data);
-    const { error } = await replaceStaffPermissions(
-      admin,
-      targetId,
-      rows,
-      session.userId,
-    );
-    const mapped = dbErrorResponse(error);
-    if (mapped) return mapped;
+    permissionsToWrite = resolveRows(body.data);
   }
 
+  const { profile, error } = await updateStaffAccess(admin, {
+    profileId: targetId,
+    role: body.data.role ?? null,
+    isActive: body.data.is_active ?? null,
+    permissions: permissionsToWrite,
+    updatedBy: session.userId,
+  });
+
+  const mapped = dbErrorResponse(error);
+  if (mapped) return mapped;
   if (!profile) {
-    const { data, error } = await admin
-      .from("profiles")
-      .select("id, full_name, role, is_active, created_at")
-      .eq("id", targetId)
-      .maybeSingle();
-    const mapped = dbErrorResponse(error);
-    if (mapped) return mapped;
-    profile = data;
+    return jsonError(
+      "Staf tidak ditemukan. Muat ulang daftar staf lalu pilih akun yang masih ada.",
+      404,
+    );
   }
 
   await logAudit({
@@ -248,6 +207,13 @@ export async function DELETE(_request: Request, context: Context) {
     console.error("staff delete:", error);
     return jsonError("Gagal menghapus akun staf. Muat ulang halaman staf lalu coba lagi.", 400);
   }
+
+  await logAudit({
+    action: "staff.delete",
+    entity: "profiles",
+    entityId: targetId,
+    metadata: { role: target.role },
+  });
 
   return jsonOk({ deleted: true, id: targetId });
 }
