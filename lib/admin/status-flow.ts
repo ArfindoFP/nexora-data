@@ -69,6 +69,9 @@ export type OrderStepInput = {
   approval: boolean;
 };
 
+const AMOUNT_ERROR =
+  "Estimasi biaya wajib diisi lebih dari 0. Isi nominal biaya lalu simpan lagi.";
+
 /** Pesan kesalahan isian popup, atau null bila siap dikirim. */
 export function orderStepError(
   target: ServiceStatus,
@@ -79,7 +82,7 @@ export function orderStepError(
     return "Diagnosa wajib diisi minimal 10 karakter. Lengkapi diagnosa lalu simpan lagi.";
   }
   if (step.fields.includes("amount") && input.amount <= 0) {
-    return "Estimasi biaya wajib diisi lebih dari 0. Isi nominal biaya lalu simpan lagi.";
+    return AMOUNT_ERROR;
   }
   if (step.requiresApproval && !input.approval) {
     return "Centang persetujuan pelanggan dulu sebelum mengubah status.";
@@ -88,6 +91,41 @@ export function orderStepError(
     return "Catatan wajib diisi minimal 3 karakter. Lengkapi catatan lalu simpan lagi.";
   }
   return null;
+}
+
+/** Validasi langkah status memakai data order yang tersimpan di database. */
+export function orderStatusStepError(
+  target: ServiceStatus,
+  current: { diagnosis: string | null; totalAmount: number },
+  input: { note?: string | null; approval?: boolean },
+): string | null {
+  // Nominal kosong dilaporkan lebih dulu: diagnosa tersimpan bisa pendek dan
+  // pesan estimasi tetap harus muncul di server.
+  if (
+    ORDER_STEP_FORM[target].fields.includes("amount") &&
+    current.totalAmount <= 0
+  ) {
+    return AMOUNT_ERROR;
+  }
+  return orderStepError(target, {
+    diagnosis: current.diagnosis ?? "",
+    amount: current.totalAmount,
+    note: input.note ?? "",
+    approval: input.approval ?? false,
+  });
+}
+
+/** Gabungkan label persetujuan dan catatan, dipotong sesuai batas kolom note. */
+export function orderStatusNote(
+  note: string | null | undefined,
+  approval: boolean,
+): string | null {
+  const parts: string[] = [];
+  if (approval) parts.push("Pelanggan setuju");
+  const trimmed = (note ?? "").trim();
+  if (trimmed) parts.push(trimmed);
+  const joined = parts.join(". ").slice(0, 500);
+  return joined.length > 0 ? joined : null;
 }
 
 /** Durasi garansi opsional; kosong berarti unit diserahkan tanpa garansi. */

@@ -235,6 +235,15 @@ describe("orderStatusSchema", () => {
       orderStatusSchema.safeParse({ status: "selesai", public_note: "x".repeat(501) }).success,
     ).toBe(false);
   });
+
+  it("menerima approval boolean dan menolak tipe lain", () => {
+    expect(
+      orderStatusSchema.safeParse({ status: "dikerjakan", approval: true }).success,
+    ).toBe(true);
+    expect(
+      orderStatusSchema.safeParse({ status: "dikerjakan", approval: "ya" }).success,
+    ).toBe(false);
+  });
 });
 
 describe("referral schemas", () => {
