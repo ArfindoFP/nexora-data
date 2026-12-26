@@ -78,6 +78,53 @@ describe("buildReportLines", () => {
     expect(line.profit).toBeNull();
     expect(line.sparepartProfit).toBeNull();
   });
+
+  it("mengalokasikan diskon proporsional ke jasa dan sparepart", () => {
+    const [line] = buildReportLines([
+      { ...baseInvoice, totalAmount: 450_000 },
+    ]);
+    expect(line.serviceRevenue).toBe(180_000);
+    expect(line.sparepartRevenue).toBe(270_000);
+    expect(line.serviceProfit).toBe(180_000);
+    expect(line.sparepartProfit).toBe(70_000);
+    expect(line.profit).toBe(250_000);
+  });
+
+  it("mengalokasikan PPh 21 proporsional ke jasa dan sparepart", () => {
+    const [line] = buildReportLines([
+      { ...baseInvoice, totalAmount: 438_750 },
+    ]);
+    expect(line.serviceRevenue).toBe(175_500);
+    expect(line.sparepartRevenue).toBe(263_250);
+    expect(line.serviceProfit).toBe(175_500);
+    expect(line.sparepartProfit).toBe(63_250);
+    expect(line.profit).toBe(238_750);
+  });
+
+  it("menjaga jumlah alokasi persis totalAmount saat pembulatan", () => {
+    const [line] = buildReportLines([
+      {
+        ...baseInvoice,
+        totalAmount: 100_000,
+        items: [
+          { quantity: 1, unitPrice: 100_000, sparepartId: null, unitCost: 0 },
+          { quantity: 1, unitPrice: 200_000, sparepartId: "part-1", unitCost: 50_000 },
+        ],
+      },
+    ]);
+    expect(line.serviceRevenue).toBe(33_333);
+    expect(line.sparepartRevenue).toBe(66_667);
+    expect(line.serviceRevenue + line.sparepartRevenue).toBe(100_000);
+  });
+
+  it("jatuh kembali ke jasa bila item tidak punya harga", () => {
+    const [line] = buildReportLines([
+      { ...baseInvoice, totalAmount: 250_000, items: [] },
+    ]);
+    expect(line.serviceRevenue).toBe(250_000);
+    expect(line.sparepartRevenue).toBe(0);
+    expect(line.sparepartProfit).toBe(0);
+  });
 });
 
 describe("technicianSummary", () => {

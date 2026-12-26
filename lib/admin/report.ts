@@ -92,20 +92,24 @@ export type ReportLine = ReportInvoice & {
  * Modal dibaca dari snapshot `invoice_items.unit_cost`. Bila ada item tanpa
  * snapshot (data lama), laba baris itu dibiarkan kosong, bukan ditebak dari
  * harga modal yang berlaku sekarang.
+ *
+ * Diskon dan PPh 21 dialokasikan proporsional ke jasa dan sparepart menurut
+ * nilai bruto item, sehingga `serviceRevenue + sparepartRevenue` selalu sama
+ * persis dengan `totalAmount` (netto) untuk invoice beritem.
  */
 export function buildReportLines(invoices: ReportInvoice[]): ReportLine[] {
   return invoices.map((invoice) => {
     let cost: number | null = 0;
-    let serviceRevenue = 0;
-    let sparepartRevenue = 0;
+    let serviceGross = 0;
+    let sparepartGross = 0;
     let sparepartCost: number | null = 0;
 
     for (const item of invoice.items) {
       const lineRevenue = (item.unitPrice ?? 0) * item.quantity;
       if (item.sparepartId === null) {
-        serviceRevenue += lineRevenue;
+        serviceGross += lineRevenue;
       } else {
-        sparepartRevenue += lineRevenue;
+        sparepartGross += lineRevenue;
         if (item.unitCost === null) {
           sparepartCost = null;
         } else if (sparepartCost !== null) {
@@ -120,8 +124,17 @@ export function buildReportLines(invoices: ReportInvoice[]): ReportLine[] {
       }
     }
 
-    // Jika item tidak mencantumkan unit_price atau items kosong, gunakan totalAmount sebagai jasa
-    if (serviceRevenue === 0 && sparepartRevenue === 0 && invoice.totalAmount > 0) {
+    // Diskon, PPh 21, dan pembulatan dialokasikan proporsional ke kategori item
+    // agar Omzet Jasa + Omzet Part selalu sama dengan total invoice (netto).
+    const grossTotal = serviceGross + sparepartGross;
+    let serviceRevenue = 0;
+    let sparepartRevenue = 0;
+    if (grossTotal > 0) {
+      serviceRevenue = Math.round(
+        (invoice.totalAmount * serviceGross) / grossTotal,
+      );
+      sparepartRevenue = invoice.totalAmount - serviceRevenue;
+    } else if (invoice.totalAmount > 0) {
       serviceRevenue = invoice.totalAmount;
     }
 

@@ -1,6 +1,8 @@
 import { canAccessOrder } from "@/lib/admin/order-access";
 import {
   canTransitionOrder,
+  orderStatusNote,
+  orderStatusStepError,
   pickupInvoiceBlocker,
 } from "@/lib/admin/status-flow";
 import { serviceStatusLabels } from "@/lib/admin/format";
@@ -43,16 +45,14 @@ export async function POST(request: Request, context: Context) {
   const supabase = await createSupabaseServerClient();
   const { data: current, error: currentError } = await supabase
     .from("service_orders")
-    .select(
-      body.data.equipment_snapshot === undefined
-        ? "status, assigned_technician_id"
-        : "status, assigned_technician_id, equipment",
-    )
+    .select("status, assigned_technician_id, diagnosis, total_amount, equipment")
     .eq("id", parsedId.data)
     .maybeSingle<{
       status: string;
       assigned_technician_id: string | null;
-      equipment?: { label: string; returned: boolean }[];
+      diagnosis: string | null;
+      total_amount: number | null;
+      equipment: { label: string; returned: boolean }[] | null;
     }>();
 
   const currentMapped = dbErrorResponse(currentError);
@@ -99,10 +99,20 @@ export async function POST(request: Request, context: Context) {
     );
   }
 
+  const stepError = orderStatusStepError(
+    body.data.status,
+    {
+      diagnosis: current.diagnosis,
+      totalAmount: Number(current.total_amount ?? 0),
+    },
+    { note: body.data.note, approval: body.data.approval },
+  );
+  if (stepError) return jsonError(stepError, 422);
+
   const { data, error } = await supabase.rpc("change_order_status", {
     p_order_id: parsedId.data,
     p_new_status: body.data.status,
-    p_note: body.data.note ?? null,
+    p_note: orderStatusNote(body.data.note, body.data.approval === true),
     p_warranty_days: body.data.warranty_days ?? null,
     p_warranty_terms: body.data.warranty_terms ?? null,
     p_returned_equipment: body.data.returned_equipment ?? null,

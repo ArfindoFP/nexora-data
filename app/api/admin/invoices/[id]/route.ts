@@ -1,5 +1,9 @@
 import { logAudit } from "@/lib/admin/audit";
-import { canManualInvoiceTransition } from "@/lib/admin/status-flow";
+import {
+  DRAFT_ONLY_INVOICE_FIELDS,
+  canManualInvoiceTransition,
+  invoiceSettingsLockedError,
+} from "@/lib/admin/status-flow";
 import type { InvoiceStatus } from "@/lib/admin/types";
 import {
   getStaffSession,
@@ -56,7 +60,11 @@ export async function PATCH(request: Request, context: Context) {
 
   const supabase = await createSupabaseServerClient();
 
-  if (body.data.status !== undefined) {
+  const touchesDraftOnlyFields = Object.keys(body.data).some((key) =>
+    (DRAFT_ONLY_INVOICE_FIELDS as readonly string[]).includes(key),
+  );
+
+  if (body.data.status !== undefined || touchesDraftOnlyFields) {
     const { data: current, error: currentError } = await supabase
       .from("invoices")
       .select("status")
@@ -65,21 +73,31 @@ export async function PATCH(request: Request, context: Context) {
 
     const currentMapped = dbErrorResponse(currentError);
     if (currentMapped) return currentMapped;
-    if (!current) return jsonError("Invoice tidak ditemukan. Muat ulang daftar invoice lalu pilih invoice yang masih ada.", 404);
-
-    if (body.data.status === "batal" && !isOwner(session)) {
-      return jsonError("Hanya owner yang boleh membatalkan invoice. Minta owner membatalkan invoice ini.", 403);
+    if (!current) {
+      return jsonError("Invoice tidak ditemukan. Muat ulang daftar invoice lalu pilih invoice yang masih ada.", 404);
     }
 
-    if (
-      body.data.status !== current.status &&
-      !canManualInvoiceTransition(current.status, body.data.status)
-    ) {
-      return jsonError(
-        `Status invoice tidak bisa berpindah dari ${current.status} ke ${body.data.status}. Status lunas hanya otomatis dari pembayaran penuh.`,
-        422,
-      );
+    if (body.data.status !== undefined) {
+      if (body.data.status === "batal" && !isOwner(session)) {
+        return jsonError("Hanya owner yang boleh membatalkan invoice. Minta owner membatalkan invoice ini.", 403);
+      }
+
+      if (
+        body.data.status !== current.status &&
+        !canManualInvoiceTransition(current.status, body.data.status)
+      ) {
+        return jsonError(
+          `Status invoice tidak bisa berpindah dari ${current.status} ke ${body.data.status}. Status lunas hanya otomatis dari pembayaran penuh.`,
+          422,
+        );
+      }
     }
+
+    const lockError = invoiceSettingsLockedError(
+      current.status,
+      Object.keys(body.data),
+    );
+    if (lockError) return jsonError(lockError, 422);
   }
 
   const { data, error } = await supabase

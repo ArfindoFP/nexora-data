@@ -22,6 +22,7 @@ import {
 } from "@/components/admin/ui";
 import { apiRequest } from "@/lib/admin/client-api";
 import { emptyToNull, textValue } from "@/lib/admin/form-utils";
+import { paymentRowsError } from "@/lib/admin/payment";
 import {
   formatDateTime,
   formatRibuan,
@@ -253,6 +254,15 @@ export function InvoiceDetailManager({
 
     if (rows.some((row) => !Number.isInteger(row.amount) || row.amount < 1)) {
       setPaymentError("Setiap baris pembayaran minimal Rp1. Isi nominal pembayaran lalu coba lagi.");
+      return;
+    }
+
+    const overpayError = paymentRowsError(
+      remaining,
+      rows.map((row) => row.amount),
+    );
+    if (overpayError) {
+      setPaymentError(overpayError);
       return;
     }
 

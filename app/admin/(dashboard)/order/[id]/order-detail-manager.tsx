@@ -248,7 +248,6 @@ export function OrderDetailManager({
     }
 
     const noteParts: string[] = [];
-    if (approval) noteParts.push("Pelanggan setuju");
     if (needsQc) {
       noteParts.push(`QC: ${qcChecks.join("; ") || "-"}`);
       if (qcExtra.trim()) noteParts.push(`QC tambahan: ${qcExtra.trim()}`);
@@ -263,6 +262,7 @@ export function OrderDetailManager({
         method: "POST",
         body: JSON.stringify({
           status: target,
+          approval,
           note: note || null,
           public_note: publicNote.trim() || null,
           ...(needsWarranty

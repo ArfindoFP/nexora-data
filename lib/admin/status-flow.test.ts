@@ -5,6 +5,9 @@ import {
   ORDER_STEP_FORM,
   canTransitionBooking,
   canTransitionOrder,
+  invoiceSettingsLockedError,
+  orderStatusNote,
+  orderStatusStepError,
   orderStepError,
   pickupInvoiceBlocker,
   warrantyDaysError,
@@ -117,6 +120,91 @@ describe("penyerahan unit butuh invoice lunas", () => {
       "Invoice belum lunas. Lunasi invoice sampai status Lunas sebelum menyerahkan unit.",
     );
     expect(pickupInvoiceBlocker("lunas")).toBeNull();
+  });
+});
+
+describe("pengaturan invoice terkunci", () => {
+  it("mengizinkan semua field saat draft", () => {
+    expect(
+      invoiceSettingsLockedError("draft", ["discount_amount", "due_at"]),
+    ).toBeNull();
+  });
+
+  it("menolak diskon, PPh 21, dan jatuh tempo setelah draft", () => {
+    for (const status of ["terkirim", "lunas", "batal"] as const) {
+      expect(invoiceSettingsLockedError(status, ["discount_amount"])).not.toBeNull();
+      expect(invoiceSettingsLockedError(status, ["pph21_enabled"])).not.toBeNull();
+      expect(invoiceSettingsLockedError(status, ["due_at"])).not.toBeNull();
+    }
+  });
+
+  it("membiarkan catatan dan status berubah setelah draft", () => {
+    expect(invoiceSettingsLockedError("terkirim", ["notes"])).toBeNull();
+    expect(invoiceSettingsLockedError("terkirim", ["status"])).toBeNull();
+  });
+});
+
+describe("validasi langkah status di server", () => {
+  it("menolak dikerjakan tanpa persetujuan pelanggan", () => {
+    expect(
+      orderStatusStepError(
+        "dikerjakan",
+        { diagnosis: "LCD rusak", totalAmount: 100_000 },
+        { approval: false },
+      ),
+    ).toContain("persetujuan");
+  });
+
+  it("menerima dikerjakan dengan persetujuan", () => {
+    expect(
+      orderStatusStepError(
+        "dikerjakan",
+        { diagnosis: "LCD rusak", totalAmount: 100_000 },
+        { approval: true },
+      ),
+    ).toBeNull();
+  });
+
+  it("memakai diagnosa dan nominal tersimpan untuk menunggu_persetujuan", () => {
+    expect(
+      orderStatusStepError(
+        "menunggu_persetujuan",
+        { diagnosis: "LCD pecah", totalAmount: 0 },
+        {},
+      ),
+    ).toContain("Estimasi biaya");
+    expect(
+      orderStatusStepError(
+        "menunggu_persetujuan",
+        { diagnosis: "LCD pecah total", totalAmount: 150_000 },
+        {},
+      ),
+    ).toBeNull();
+  });
+
+  it("mewajibkan catatan untuk menunggu_sparepart", () => {
+    expect(
+      orderStatusStepError(
+        "menunggu_sparepart",
+        { diagnosis: "LCD pecah total", totalAmount: 150_000 },
+        { note: "" },
+      ),
+    ).toContain("Catatan wajib");
+  });
+});
+
+describe("orderStatusNote", () => {
+  it("menambahkan persetujuan sekali dan mengembalikan null bila kosong", () => {
+    expect(orderStatusNote(null, false)).toBeNull();
+    expect(orderStatusNote("  ", false)).toBeNull();
+    expect(orderStatusNote(null, true)).toBe("Pelanggan setuju");
+    expect(orderStatusNote("Sudah dicek", true)).toBe(
+      "Pelanggan setuju. Sudah dicek",
+    );
+  });
+
+  it("memotong catatan di 500 karakter", () => {
+    expect(orderStatusNote("x".repeat(600), true)).toHaveLength(500);
   });
 });
 
