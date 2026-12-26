@@ -1,12 +1,7 @@
 import { logAudit } from "@/lib/admin/audit";
 import { ATTACHMENT_BUCKET } from "@/lib/admin/attachments";
 import { getStaffSession, requirePermission } from "@/lib/supabase/auth";
-import {
-  dbErrorResponse,
-  jsonError,
-  jsonOk,
-  storageErrorResponse,
-} from "@/lib/supabase/http";
+import { dbErrorResponse, jsonError, jsonOk } from "@/lib/supabase/http";
 import { uuidParamSchema } from "@/lib/supabase/schemas";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -43,28 +38,32 @@ export async function DELETE(_request: Request, context: Context) {
   if (mapped) return mapped;
   if (!data) return jsonError("Foto tidak ditemukan. Muat ulang halaman order lalu pilih foto yang masih ada.", 404);
 
-  // Berkas dihapus lebih dulu supaya tidak ada objek yatim tanpa baris metadata.
+  // Metadata dihapus dulu supaya foto langsung hilang dari UI. Berkas storage
+  // dibersihkan setelahnya; bila gagal, objek yatim hanya dicatat di log.
+  const { data: deleted, error: deleteError } = await supabase
+    .from("service_attachments")
+    .delete()
+    .eq("id", data.id)
+    .eq("order_id", parsedId.data)
+    .select("id")
+    .maybeSingle();
+
+  const mappedDelete = dbErrorResponse(deleteError);
+  if (mappedDelete) return mappedDelete;
+  if (!deleted) {
+    return jsonError(
+      "Foto tidak ditemukan. Muat ulang halaman order lalu pilih foto yang masih ada.",
+      404,
+    );
+  }
+
   const { error: removeError } = await createSupabaseAdminClient()
     .storage.from(ATTACHMENT_BUCKET)
     .remove([data.storage_path]);
 
   if (removeError) {
-    return (
-      storageErrorResponse(removeError, ATTACHMENT_BUCKET) ??
-      jsonError(
-        "Gagal menghapus berkas foto dari storage. Muat ulang halaman lalu coba lagi.",
-        400,
-      )
-    );
+    console.error("attachment delete storage:", removeError);
   }
-
-  const { error: deleteError } = await supabase
-    .from("service_attachments")
-    .delete()
-    .eq("id", data.id);
-
-  const mappedDelete = dbErrorResponse(deleteError);
-  if (mappedDelete) return mappedDelete;
 
   await logAudit({
     action: "attachment.delete",
