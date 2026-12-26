@@ -269,7 +269,9 @@ export default async function ReportsPage({
             diterima dari pembayaran yang masuk — keduanya bisa berbeda bila
             invoice dibayar di bulan lain. Modal sparepart dikunci saat item
             invoice dibuat; invoice lama yang dibuat sebelum pencatatan modal
-            tampil “—” dan tidak dihitung dalam laba kotor.
+            tampil “—” dan tidak dihitung dalam laba kotor. Diskon dan PPh 21
+            dialokasikan proporsional ke omzet jasa dan sparepart, sehingga
+            Omzet Jasa + Omzet Part sama dengan Omzet invoice.
           </p>
         </div>
       )}
