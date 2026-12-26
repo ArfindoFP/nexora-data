@@ -30,6 +30,7 @@ describe("dbErrorResponse token SQL", () => {
     ["INVOICE_TERKIRIM_SUDAH_LUNAS", 422, "sudah terbayar penuh", "batalkan pembayaran"],
     ["INVOICE_LUNAS_BELUM_DIBAYAR_PENUH", 422, "belum dibayar penuh", "Catat pembayaran"],
     ["INVOICE_BELUM_TERKIRIM", 422, "hanya bisa dicatat untuk invoice berstatus terkirim", "Kirim invoice dulu"],
+    ["PEMBAYARAN_MELEBIHI_SISA", 422, "melebihi sisa tagihan", "Periksa kembali nominal"],
     ["INVOICE_BATAL_TIDAK_BOLEH_DIUBAH", 422, "Item invoice batal tidak bisa diubah", "membuat invoice baru"],
     ["STOK_TIDAK_CUKUP", 422, "Stok sparepart tidak cukup", "Tambah stok masuk"],
     ["STOCK_MUTATION_FORBIDDEN", 403, "pergerakan stok", "Catat stok"],

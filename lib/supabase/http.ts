@@ -156,6 +156,7 @@ const TOKEN_RULES: Array<[string, number, string]> = [
   ["INVOICE_TERKIRIM_SUDAH_LUNAS", 422, "Invoice terkirim sudah terbayar penuh. Jangan tambah pembayaran; batalkan pembayaran yang salah lewat menu pembayaran."],
   ["INVOICE_LUNAS_BELUM_DIBAYAR_PENUH", 422, "Invoice berstatus lunas tapi belum dibayar penuh. Catat pembayaran kekurangannya dulu."],
   ["INVOICE_BELUM_TERKIRIM", 422, "Pembayaran hanya bisa dicatat untuk invoice berstatus terkirim. Kirim invoice dulu."],
+  ["PEMBAYARAN_MELEBIHI_SISA", 422, "Total pembayaran melebihi sisa tagihan invoice. Periksa kembali nominal yang dicatat."],
   ["INVOICE_BATAL_TIDAK_BOLEH_DIUBAH", 422, "Item invoice batal tidak bisa diubah; cara melanjutkan adalah membuat invoice baru untuk order ini."],
   ["BATAL_ORDER_KHUSUS_OWNER", 403, "Hanya owner yang boleh membatalkan order. Minta owner membatalkan order ini."],
   ["BATAL_INVOICE_KHUSUS_OWNER", 403, "Hanya owner yang boleh membatalkan invoice. Minta owner membatalkan invoice ini."],
