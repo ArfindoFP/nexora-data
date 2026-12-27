@@ -28,7 +28,6 @@ type NotaWarranty = {
   duration_days: number;
   starts_at: string;
   expires_at: string;
-  terms: string | null;
 };
 
 type NotaInvoice = InvoiceDetail & {
@@ -82,7 +81,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
   const remaining = invoice.total_amount - invoice.paid_amount;
   const { data: warrantyData } = await supabase
     .from("service_warranties")
-    .select("duration_days, starts_at, expires_at, terms")
+    .select("duration_days, starts_at, expires_at")
     .eq("order_id", invoice.order_id)
     .maybeSingle();
   const warranty = warrantyData as NotaWarranty | null;
@@ -144,8 +143,8 @@ export default async function PaymentReceiptPage({ params }: Context) {
             ) : null}
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:mt-5 group-data-[paper=a5]:grid-cols-2">
-            <div className="min-w-0 space-y-3">
+          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:grid-cols-2">
+            <div className="min-w-0 space-y-3 group-data-[paper=a5]:space-y-2">
               <dl className="space-y-1 break-inside-avoid">
                 <NotaRow
                   label="Tanggal"
@@ -173,7 +172,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 />
               </dl>
 
-              <section className="border-t border-dashed border-black pt-2">
+              <section className="border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                 <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                   Rincian
                 </h2>
@@ -211,7 +210,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </table>
               </section>
 
-              <section className="break-inside-avoid space-y-0.5 border-t border-dashed border-black pt-2">
+              <section className="break-inside-avoid space-y-0.5 border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                 <div className="flex justify-between gap-2">
                   <span>Subtotal</span>
                   <span>{formatRupiah(invoice.subtotal)}</span>
@@ -257,9 +256,9 @@ export default async function PaymentReceiptPage({ params }: Context) {
               </section>
             </div>
 
-            <div className="min-w-0 space-y-3 group-data-[paper=a5]:space-y-2">
+            <div className="min-w-0 space-y-3 group-data-[paper=a5]:space-y-1.5">
               {invoice.payments.length > 0 ? (
-                <section className="border-t border-dashed border-black pt-2">
+                <section className="border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                   <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                     Pembayaran
                   </h2>
@@ -281,7 +280,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
               ) : null}
 
               {warranty ? (
-                <section className="border-t border-dashed border-black pt-2">
+                <section className="border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                   <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                     Garansi
                   </h2>
@@ -291,17 +290,12 @@ export default async function PaymentReceiptPage({ params }: Context) {
                       Berlaku: {formatDate(warranty.starts_at)} –{" "}
                       {formatDate(warranty.expires_at)}
                     </p>
-                    {warranty.terms?.trim() ? (
-                      <p className="whitespace-pre-line text-[9px] leading-snug">
-                        Syarat: {warranty.terms.trim()}
-                      </p>
-                    ) : null}
                   </div>
                 </section>
               ) : null}
 
               {invoice.notes ? (
-                <section className="border-t border-dashed border-black pt-2">
+                <section className="border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                   <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                     Catatan
                   </h2>
@@ -309,7 +303,9 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </section>
               ) : null}
 
-              {order ? <NotaQr ticketNumber={order.ticket_number} /> : null}
+              {order ? (
+                <NotaQr ticketNumber={order.ticket_number} compactA5 />
+              ) : null}
 
               {invoice.pph21_enabled ? (
                 <p className="text-[9px]">
@@ -318,7 +314,7 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 </p>
               ) : null}
 
-              <div className="break-inside-avoid space-y-4">
+              <div className="break-inside-avoid space-y-4 group-data-[paper=a5]:space-y-2">
                 <div className="text-right">
                   <p>Hormat kami,</p>
                   <p className="font-semibold">{site.name}</p>
@@ -327,16 +323,37 @@ export default async function PaymentReceiptPage({ params }: Context) {
                 <div className="grid grid-cols-2 gap-3 text-center">
                   <div>
                     <p>Pelanggan</p>
-                    <div className="h-12 group-data-[paper=a5]:h-8" />
+                    <div className="h-12 group-data-[paper=a5]:h-6" />
                   </div>
                   <div>
                     <p>Petugas</p>
-                    <div className="h-12 group-data-[paper=a5]:h-8" />
+                    <div className="h-12 group-data-[paper=a5]:h-6" />
                   </div>
                 </div>
               </div>
             </div>
           </div>
+
+          <section
+            aria-label="Syarat dan ketentuan"
+            className="mt-1.5 break-inside-avoid border-t border-dashed border-black pt-1.5 text-[8px] leading-[1.3]"
+          >
+            <p className="font-bold">S&amp;K:</p>
+            <ul className="mt-0.5 list-disc pl-3">
+              <li>
+                Bukti Sah: Nota ini merupakan bukti pembayaran yang sah
+                sekaligus kartu garansi resmi. Harap simpan dengan baik untuk
+                keperluan klaim.
+              </li>
+              <li>
+                Kami tidak dapat menerima claim garansi apabila terdapat Human
+                Error bukan dari pihak kami.
+              </li>
+              <li>
+                garansi dapat diclaim sesuai batas waktu yang sudah ditentukan.
+              </li>
+            </ul>
+          </section>
         </article>
       </NotaPaper>
     </div>
