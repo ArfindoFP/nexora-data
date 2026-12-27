@@ -14,6 +14,11 @@ describe("sitemap publik", () => {
     expect(urls).toContain("https://www.nexora-data.com/tarif");
   });
 
+  it("mendaftarkan ketentuan dan kebijakan privasi", () => {
+    expect(urls).toContain("https://www.nexora-data.com/ketentuan");
+    expect(urls).toContain("https://www.nexora-data.com/privasi");
+  });
+
   it("tidak mendaftarkan halaman form/utility", () => {
     expect(urls).not.toContain("https://www.nexora-data.com/cek-status");
   });
