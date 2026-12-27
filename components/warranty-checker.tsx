@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import ShinyText from "@/components/ShinyText";
 
 import StarBorder from "@/components/StarBorder";
@@ -182,7 +183,21 @@ export function WarrantyChecker() {
           </button>
           <p className="max-w-[40ch] text-[13px] leading-relaxed text-dim">
             Setiap pengecekan dibatasi untuk mencegah percobaan nomor tiket
-            secara acak.
+            secara acak. Baca{" "}
+            <Link
+              href="/ketentuan"
+              className="underline decoration-electric decoration-2 underline-offset-4 hover:text-chrome"
+            >
+              ketentuan layanan
+            </Link>{" "}
+            dan{" "}
+            <Link
+              href="/privasi"
+              className="underline decoration-electric decoration-2 underline-offset-4 hover:text-chrome"
+            >
+              kebijakan privasi
+            </Link>
+            .
           </p>
         </div>
       </form>

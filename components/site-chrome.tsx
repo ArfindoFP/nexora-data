@@ -56,6 +56,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 { label: "FAQ", href: "/faq" },
                 { label: "Cek status servis", href: "/cek-status" },
                 { label: "Kontak", href: "/kontak" },
+                { label: "Ketentuan layanan", href: "/ketentuan" },
+                { label: "Kebijakan privasi", href: "/privasi" },
               ],
             },
             {

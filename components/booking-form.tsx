@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 
 import { trackEvent } from "@/lib/analytics/tracking";
 import { buildBookingDays, toJakartaIso, type BookingDay } from "@/lib/booking-slots";
@@ -281,9 +282,15 @@ export function BookingForm() {
       {needsAddress ? (
         <p className="border border-white/12 bg-white/[0.04] px-4 py-3 text-[13px] leading-relaxed text-dim">
           <span className="font-semibold text-yellow-600">Catatan:</span>{" "}
-          Layanan panggil teknisi dan jemput-antar memiliki syarat &amp;
-          ketentuan (area layanan, biaya kunjungan/antar, dan jadwal) yang
-          dikonfirmasi admin lewat WhatsApp sebelum jadwal disepakati.
+          Layanan panggil teknisi dan jemput-antar memiliki{" "}
+          <Link
+            href="/ketentuan"
+            className="font-semibold text-chrome underline decoration-electric decoration-2 underline-offset-4 hover:text-electric-soft"
+          >
+            syarat &amp; ketentuan
+          </Link>{" "}
+          (area layanan, biaya kunjungan/antar, dan jadwal) yang dikonfirmasi
+          admin lewat WhatsApp sebelum jadwal disepakati.
         </p>
       ) : null}
 
