@@ -88,8 +88,8 @@ export default async function ReceiptPage({ params }: Context) {
             </p>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:mt-5 group-data-[paper=a5]:grid-cols-2">
-            <div className="order-1 min-w-0 space-y-3">
+          <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 group-data-[paper=a5]:grid-cols-2">
+            <div className="order-1 min-w-0 space-y-3 group-data-[paper=a5]:space-y-2">
               <dl className="space-y-1 break-inside-avoid">
                 <NotaRow
                   label="Tanggal masuk"
@@ -114,7 +114,7 @@ export default async function ReceiptPage({ params }: Context) {
                 />
               </dl>
 
-              <section className="break-inside-avoid border-t border-dashed border-black pt-2">
+              <section className="break-inside-avoid border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                 <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                   Kelengkapan unit
                 </h2>
@@ -129,7 +129,7 @@ export default async function ReceiptPage({ params }: Context) {
                 )}
               </section>
 
-              <section className="border-t border-dashed border-black pt-2">
+              <section className="border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
                 <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
                   Keluhan
                 </h2>
@@ -137,7 +137,16 @@ export default async function ReceiptPage({ params }: Context) {
               </section>
             </div>
 
-            <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2">
+            <div className="order-3 min-w-0 space-y-3 group-data-[paper=a5]:order-2 group-data-[paper=a5]:space-y-2">
+              <section className="break-inside-avoid border-t border-dashed border-black pt-2 group-data-[paper=a5]:pt-1.5">
+                <h2 className="text-[10px] font-semibold tracking-[0.12em] uppercase">
+                  Tindakan
+                </h2>
+                <p className="mt-1 whitespace-pre-line">
+                  {order.action_plan?.trim() || "—"}
+                </p>
+              </section>
+
               <NotaQr ticketNumber={order.ticket_number} />
 
               <div className="break-inside-avoid grid grid-cols-2 gap-3 text-center">
