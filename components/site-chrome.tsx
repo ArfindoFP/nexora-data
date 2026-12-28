@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { ScrollProgress } from "@/components/ui/scroll-progress";
 import { SiteNavMobile } from "@/components/site-nav-mobile";
 import { WhatsAppFab } from "@/components/whatsapp-fab";
+import { OpenStatus } from "@/components/home/open-status";
 import { site, waDefault } from "@/lib/site";
 import { imageCredits } from "@/lib/media";
 
@@ -43,7 +44,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           legalName={site.name}
           year={2026}
           description="Servis HP, laptop, PC, dan printer di Pulo Gebang. Diagnosa gratis, harga disepakati sebelum dikerjakan, bergaransi panjang."
-          status="Buka setiap hari 09.30–21.30"
+          status={<OpenStatus tone="light" />}
           email={site.email.address}
           navLabel="Navigasi footer"
           columns={[

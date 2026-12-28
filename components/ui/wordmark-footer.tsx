@@ -35,8 +35,8 @@ export interface WordmarkFooterProps extends React.HTMLAttributes<HTMLElement> {
   year: number
   description?: string
   email?: string
-  /** A short status line next to a green dot, such as "All systems normal". */
-  status?: string
+  /** A status line or element, such as the live opening-hours status. */
+  status?: React.ReactNode
   /** What screen readers call the footer navigation. */
   navLabel?: string
   columns: FooterColumn[]
@@ -106,12 +106,7 @@ export function WordmarkFooter({
             </span>
           )}
           {description && <p className="mt-4 max-w-[300px] text-[14px] leading-[22px] text-ink-soft">{description}</p>}
-          {status && (
-            <p className="mt-6 inline-flex items-center gap-2 text-[13px] text-ink-soft">
-              <span className="size-2 rounded-full bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />
-              {status}
-            </p>
-          )}
+          {status && <div className="mt-6">{status}</div>}
         </div>
         <nav aria-label={navLabel} className="grid grid-cols-2 gap-8 max-md:hidden md:col-span-6 md:col-start-7 lg:grid-cols-3">
           {columns.map((col) => (
