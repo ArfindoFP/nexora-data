@@ -4,9 +4,10 @@ export type EquipmentItem = { label: string; returned: boolean };
 export const EQUIPMENT_PRESETS = [
   "Charger",
   "Kabel USB",
-  "Tas/case",
+  "Tas",
   "SIM card",
   "Kartu memori",
+  "case",
 ] as const;
 
 const MAX_ITEMS = 10;
