@@ -61,6 +61,9 @@ export const ketentuanLayanan: LegalDocument = {
       paragraphs: [
         "Sebelum membongkar, kami menanyakan apakah ada data yang harus diselamatkan.",
         "Untuk drive yang rusak, pemulihan data dikerjakan terpisah dan hasilnya tidak selalu bisa 100 persen, tergantung kondisi media.",
+        "Kami menjaga kerahasiaan data di perangkatmu. Teknisi hanya mengakses data yang diperlukan untuk diagnosa, perbaikan, atau pemulihan data yang kamu minta.",
+        "Teknisi dan staf terikat perjanjian kerahasiaan. Data di dalam perangkat tidak disalin ke perangkat pribadi, tidak dibagikan, dan tidak dipakai di luar keperluan servis.",
+        "Hasil pemulihan data diserahkan ke pemilik perangkat. Salinan kerja sementara dihapus paling lama 7 hari setelah data diserahkan ke pemilik atau setelah pemulihan dinyatakan gagal.",
       ],
     },
     {
@@ -82,7 +85,13 @@ export const ketentuanLayanan: LegalDocument = {
     {
       id: "tanggung-jawab",
       title: "Batas tanggung jawab kami",
-      paragraphs: ["[isi pemilik]"],
+      paragraphs: [
+        "Kamu bertanggung jawab menyimpan cadangan data penting sebelum menyerahkan perangkat. Pemulihan data tidak selalu berhasil 100 persen dan hasilnya tergantung kondisi media, jadi kami tidak menjamin semua data bisa diselamatkan.",
+        "Kalau perangkat rusak akibat kelalaian teknisi kami selama pengerjaan, kami perbaiki ulang tanpa biaya tambahan. Tanggung jawab kami terbatas pada perbaikan ulang perangkat tersebut, kecuali ditentukan lain oleh hukum.",
+        "Kerusakan baru akibat jatuh atau cairan setelah perangkat diserahkan kembali bukan tanggung jawab kami.",
+        "Perangkat yang sudah selesai dan sudah kami kabari lewat WhatsApp disimpan di toko. Kalau lebih dari 1 tahun belum diambil, perangkat tidak lagi menjadi tanggung jawab kami.",
+        "Ketentuan ini mengikuti hukum Indonesia. Kalau ada sengketa, kita selesaikan dulu lewat musyawarah. Kalau musyawarah tidak selesai, sengketa diselesaikan di Pengadilan Negeri Jakarta Timur.",
+      ],
     },
     {
       id: "perubahan",
@@ -121,6 +130,7 @@ export const kebijakanPrivasi: LegalDocument = {
       items: [
         "Menghubungi kamu lewat WhatsApp untuk konfirmasi booking, estimasi biaya, dan kabar pengerjaan.",
         "Mencatat order, membuat nota, dan menyimpan data garansi.",
+        "Menampilkan progres servis di channel Telegram publik.",
         "Mencocokkan nomor tiket saat kamu cek status servis atau cek garansi.",
         "Menampilkan testimoni yang sudah disetujui admin.",
         "Membatasi percobaan berulang di endpoint publik dan login admin.",
@@ -132,6 +142,7 @@ export const kebijakanPrivasi: LegalDocument = {
       title: "Siapa yang bisa melihat data",
       paragraphs: [
         "Di dashboard admin, akses staf dibatasi sesuai peran. Teknisi hanya melihat order yang ditugaskan kepadanya.",
+        "Untuk menampilkan progres servis, staf bisa memposting info unit ke channel Telegram publik. Postingan memuat nama pelanggan, nomor HP yang disamarkan, jenis dan merek perangkat, keluhan, tindakan, dan foto perangkat. Isi data dari dalam perangkat pelanggan tidak ikut diposting.",
         "Di testimoni publik, nama ditampilkan disingkat dan nomor WhatsApp tidak pernah dipublikasikan. Hanya testimoni yang disetujui admin yang tampil.",
       ],
     },
@@ -141,6 +152,7 @@ export const kebijakanPrivasi: LegalDocument = {
       items: [
         "Supabase untuk database dan penyimpanan file.",
         "WhatsApp untuk komunikasi soal booking, pengerjaan, dan klaim garansi.",
+        "Telegram untuk channel publik progres servis unit.",
         "Google Maps untuk menampilkan peta lokasi toko.",
         "Google Analytics 4 untuk statistik kunjungan halaman publik. Script Analytics tidak dimuat di halaman admin dan gerbang sambutan.",
       ],
@@ -151,7 +163,18 @@ export const kebijakanPrivasi: LegalDocument = {
     {
       id: "retensi",
       title: "Berapa lama data disimpan",
-      paragraphs: ["[isi pemilik]"],
+      paragraphs: [
+        "Kami menyimpan data hanya selama diperlukan untuk layanan, garansi, dan kewajiban hukum. Setelah jangka waktu berikut, data dihapus atau dianonimkan.",
+      ],
+      items: [
+        "Booking yang dibatalkan atau tidak dikonversi menjadi order: dihapus paling lama 30 hari setelah tanggal booking.",
+        "Data pelanggan, perangkat, order, garansi, dan foto order: disimpan selama masa garansi ditambah 1 tahun.",
+        "Invoice, pembayaran, dan nota: disimpan 10 tahun sesuai ketentuan perpajakan.",
+        "Testimoni yang tayang: disimpan selama tampil di situs atau sampai kamu minta dihapus. Testimoni yang ditolak: dihapus paling lama 30 hari setelah moderasi.",
+        "Salinan kerja pemulihan data: dihapus paling lama 7 hari setelah data diserahkan atau pemulihan dinyatakan gagal.",
+        "Alamat IP untuk rate limit: dibersihkan otomatis setelah masa berlakunya habis.",
+        "Data kunjungan di Google Analytics 4 disimpan sesuai setelan retensi di properti Google Analytics kami.",
+      ],
     },
     {
       id: "keamanan",
@@ -159,6 +182,19 @@ export const kebijakanPrivasi: LegalDocument = {
       paragraphs: [
         "Akses ke dashboard admin memakai akun staf dengan sesi login dan izin per modul. Teknisi hanya bisa membuka order yang ditugaskan kepadanya.",
         "Data pelanggan, order, dan garansi disimpan di Supabase.",
+      ],
+    },
+    {
+      id: "data-perangkat",
+      title: "Data di perangkat dan pemulihan data",
+      paragraphs: [
+        "Perangkat yang kamu serahkan berisi data pribadi. Bagian ini menjelaskan cara kami menjaganya selama perangkat ada di toko.",
+        "Perangkat dikerjakan teknisi di toko, bukan dikirim ke pihak ketiga. Teknisi hanya mengakses data yang diperlukan untuk diagnosa, perbaikan, atau pemulihan data.",
+        "Teknisi dan staf terikat perjanjian kerahasiaan.",
+        "Kami tidak menyalin isi data dari perangkat pelanggan ke perangkat pribadi atau penyimpanan di luar keperluan servis. Kami juga tidak membagikan atau memakai isi data itu di luar keperluan servis.",
+        "Hasil pemulihan data diserahkan ke pemilik perangkat. Salinan kerja sementara disimpan di drive eksternal milik toko yang disimpan di toko, bukan di perangkat pribadi teknisi. Salinan dihapus paling lama 7 hari setelah data diserahkan ke pemilik atau setelah pemulihan dinyatakan gagal.",
+        "Kalau pemulihan data tidak berhasil, kami menginformasikan hasilnya ke kamu.",
+        "Pertanyaan atau permintaan soal data di perangkat bisa dikirim ke kontak di bagian Hubungi kami.",
       ],
     },
     {
@@ -176,6 +212,7 @@ export const kebijakanPrivasi: LegalDocument = {
       id: "kontak",
       title: "Hubungi kami",
       paragraphs: [
+        "Nexora Data adalah pengendali data pribadi untuk layanan ini. Alamat kami di Jl. Raya Pulo Gebang No. 8, RT.5/RW.6, Pulo Gebang, Kec. Cakung, Jakarta Timur 13950.",
         "Kirim permintaan soal data atau pertanyaan tentang kebijakan ini ke WhatsApp 0815 1616 343 atau email Nexora.dat4@gmail.com.",
       ],
     },
