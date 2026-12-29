@@ -3,6 +3,7 @@ import { dbErrorMessage } from "@/lib/supabase/http";
 
 import {
   buildReportLines,
+  jakartaMonthKey,
   monthBounds,
   technicianSummary,
   type ReportLine,
@@ -158,4 +159,40 @@ export async function loadMonthlyReport(
       ),
     },
   };
+}
+
+/** Tahun-tahun yang punya invoice terbit; tahun berjalan ditambahkan di halaman. */
+export async function loadReportYears(): Promise<number[]> {
+  const supabase = await createSupabaseServerClient();
+  const [earliest, latest] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("issued_at")
+      .in("status", ["terkirim", "lunas"])
+      .order("issued_at", { ascending: true })
+      .limit(1),
+    supabase
+      .from("invoices")
+      .select("issued_at")
+      .in("status", ["terkirim", "lunas"])
+      .order("issued_at", { ascending: false })
+      .limit(1),
+  ]);
+
+  if (earliest.error || latest.error) return [];
+
+  const firstIso = (earliest.data?.[0] as { issued_at?: string } | undefined)
+    ?.issued_at;
+  const lastIso = (latest.data?.[0] as { issued_at?: string } | undefined)
+    ?.issued_at;
+  if (!firstIso || !lastIso) return [];
+
+  const startYear = Number(jakartaMonthKey(new Date(firstIso)).slice(0, 4));
+  const endYear = Number(jakartaMonthKey(new Date(lastIso)).slice(0, 4));
+  if (!Number.isFinite(startYear) || !Number.isFinite(endYear)) return [];
+
+  return Array.from(
+    { length: endYear - startYear + 1 },
+    (_, index) => endYear - index,
+  );
 }

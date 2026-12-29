@@ -8,6 +8,20 @@ import {
   type Bucket,
   type Period,
 } from "./period";
+import type { StaffRole } from "./types";
+
+/**
+ * Pembagian data Ringkasan per role. Owner mendapat keuangan lengkap; admin
+ * hanya operasional plus ringkasan tagihan belum lunas; teknisi mengikuti RLS.
+ */
+export function overviewRoleAccess(role: StaffRole) {
+  return {
+    ownerFinance: role === "owner",
+    invoices: role === "owner" || role === "admin",
+    cancelApprovals: role === "owner",
+    technicianScope: role === "teknisi",
+  };
+}
 
 /**
  * Agregasi chart ringkasan. Semua fungsi di sini murni (tanpa Supabase)

@@ -1,8 +1,6 @@
-import {
-  buttonGhost,
-  buttonPrimary,
-  inputClass,
-} from "@/components/admin/form-controls";
+import { AreaTrend, BarSeries, Donut } from "@/components/admin/chart-recharts";
+import { ChartEmpty } from "@/components/admin/charts";
+import { ReportMonthPicker } from "@/components/admin/report-month-picker";
 import {
   Card,
   EmptyState,
@@ -13,12 +11,18 @@ import {
 import { formatRupiah } from "@/lib/admin/format";
 import { requireOwnerPage } from "@/lib/admin/guard";
 import {
-  isMonthKey,
   jakartaDateKey,
   jakartaMonthKey,
-  recentMonths,
+  reportYearOptions,
+  resolveReportMonth,
 } from "@/lib/admin/report";
-import { loadMonthlyReport } from "@/lib/admin/report-data";
+import {
+  dailyRevenueProfit,
+  invoicedVsCollected,
+  serviceSparepartMix,
+  technicianValueBars,
+} from "@/lib/admin/report-charts";
+import { loadMonthlyReport, loadReportYears } from "@/lib/admin/report-data";
 
 export const instant = false;
 
@@ -33,53 +37,71 @@ export default async function ReportsPage({
 
   const now = new Date();
   const params = await searchParams;
-  const month =
-    params.bulan && isMonthKey(params.bulan)
-      ? params.bulan
-      : jakartaMonthKey(now);
-  const months = recentMonths(12, now);
+  const month = resolveReportMonth(params.bulan, now);
+  const currentMonth = jakartaMonthKey(now);
+  const [report, dataYears] = await Promise.all([
+    loadMonthlyReport(month),
+    loadReportYears(),
+  ]);
+  const years = reportYearOptions(
+    [...dataYears, Number(month.slice(0, 4))],
+    now,
+  );
 
-  const report = await loadMonthlyReport(month);
+  const header = (
+    <PageHeader
+      eyebrow="Khusus owner"
+      title="Laporan"
+      description="Rekap omzet, laba kotor, dan performa teknisi per bulan. Ekspor CSV bisa dibuka di Excel atau Google Sheets."
+    />
+  );
+  const picker = (
+    <ReportMonthPicker
+      key={month}
+      month={month}
+      years={years}
+      maxMonth={currentMonth}
+    />
+  );
 
-  return (
-    <>
-      <PageHeader
-        eyebrow="Khusus owner"
-        title="Laporan"
-        description="Rekap omzet, laba kotor, dan performa teknisi per bulan. Ekspor CSV bisa dibuka di Excel atau Google Sheets."
-      />
-
-      <form method="get" className="mb-5 flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--bjork-text-muted)]">
-          Bulan
-          <select name="bulan" defaultValue={month} className={inputClass}>
-            {months.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={buttonPrimary}>
-          Tampilkan
-        </button>
-        <a
-          href={`/api/admin/reports/export?bulan=${month}`}
-          className={buttonGhost}
-        >
-          Unduh CSV
-        </a>
-      </form>
-
-      {"error" in report ? (
+  if ("error" in report) {
+    return (
+      <>
+        {header}
+        {picker}
         <p
           role="alert"
           className="rounded-lg border border-[var(--blk-error)]/35 bg-[var(--blk-error-soft)] px-4 py-3 text-sm text-[color:var(--blk-error)]"
         >
           Gagal memuat laporan: {report.error}
         </p>
-      ) : (
-        <div className="space-y-5">
+      </>
+    );
+  }
+
+  const daily = dailyRevenueProfit(report.data.lines, month, now);
+  const revenuePoints = daily.map((point) => ({
+    label: point.label,
+    value: point.revenue,
+  }));
+  const profitPoints = daily.map((point) => ({
+    label: point.label,
+    value: point.profit,
+  }));
+  const mix = serviceSparepartMix(report.data);
+  const cash = invoicedVsCollected(report.data);
+  const technicianBars = technicianValueBars(report.data.technicians);
+  const hasDaily = daily.some(
+    (point) => point.revenue !== 0 || point.profit !== 0,
+  );
+  const hasMix = mix.some((point) => point.value > 0);
+  const hasCash = cash.some((point) => point.value > 0);
+
+  return (
+    <>
+      {header}
+      {picker}
+      <div className="space-y-5">
           <StatStrip
             items={[
               {
@@ -136,6 +158,113 @@ export default async function ReportsPage({
               <p className="mt-1 text-xs text-[color:var(--bjork-text-muted)]">
                 Laba {formatRupiah(report.data.sparepartProfit)} · Modal {formatRupiah(report.data.cogs)}
               </p>
+            </Card>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <Card className="md:col-span-2">
+              <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
+                Omzet dan laba kotor harian
+              </h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[color:var(--bjork-text-muted)]">
+                Omzet invoice dibanding laba kotor dari modal yang tercatat.
+                Bulan berjalan berhenti di hari ini.
+              </p>
+              {hasDaily ? (
+                <div className="mt-4">
+                  <AreaTrend
+                    points={revenuePoints}
+                    secondary={profitPoints}
+                    format="currency"
+                    primaryName="Omzet"
+                    secondaryName="Laba kotor"
+                    height={220}
+                    ariaLabel="Omzet dan laba kotor harian"
+                  />
+                </div>
+              ) : (
+                <div className="mt-4">
+                  <ChartEmpty>
+                    Belum ada omzet atau laba pada bulan ini.
+                  </ChartEmpty>
+                </div>
+              )}
+              {report.data.uncosted > 0 ? (
+                <p className="mt-3 text-[11px] text-[color:var(--blk-warning)]">
+                  {report.data.uncosted} invoice belum punya data modal; laba
+                  kotor hanya menghitung invoice yang modalnya tercatat.
+                </p>
+              ) : null}
+            </Card>
+
+            <Card>
+              <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
+                Komposisi omzet
+              </h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[color:var(--bjork-text-muted)]">
+                Porsi pendapatan jasa dan sparepart setelah diskon dan PPh 21.
+              </p>
+              <div className="mt-4">
+                {hasMix ? (
+                  <Donut
+                    segments={mix}
+                    format="currency"
+                    centerLabel="omzet"
+                  />
+                ) : (
+                  <ChartEmpty>
+                    Belum ada omzet pada bulan ini.
+                  </ChartEmpty>
+                )}
+              </div>
+            </Card>
+
+            <Card>
+              <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
+                Omzet invoice vs kas diterima
+              </h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[color:var(--bjork-text-muted)]">
+                Omzet dihitung saat invoice terbit; kas diterima saat
+                pembayaran masuk.
+              </p>
+              <div className="mt-4">
+                {hasCash ? (
+                  <BarSeries
+                    points={cash}
+                    format="currency"
+                    height={200}
+                    ariaLabel="Omzet invoice dan kas diterima"
+                  />
+                ) : (
+                  <ChartEmpty>
+                    Belum ada omzet atau pembayaran pada bulan ini.
+                  </ChartEmpty>
+                )}
+              </div>
+            </Card>
+
+            <Card className="md:col-span-2">
+              <h2 className="font-display text-[15px] font-bold text-[color:var(--bjork-text)]">
+                Nilai order selesai per teknisi
+              </h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[color:var(--bjork-text-muted)]">
+                Total nilai order yang selesai pada bulan ini menurut teknisi
+                yang ditugaskan.
+              </p>
+              <div className="mt-4">
+                {technicianBars.length > 0 ? (
+                  <BarSeries
+                    points={technicianBars}
+                    format="currency"
+                    height={220}
+                    ariaLabel="Nilai order selesai per teknisi"
+                  />
+                ) : (
+                  <ChartEmpty>
+                    Belum ada order selesai yang ditugaskan ke teknisi.
+                  </ChartEmpty>
+                )}
+              </div>
             </Card>
           </div>
 
@@ -273,8 +402,7 @@ export default async function ReportsPage({
             dialokasikan proporsional ke omzet jasa dan sparepart, sehingga
             Omzet Jasa + Omzet Part sama dengan Omzet invoice.
           </p>
-        </div>
-      )}
+      </div>
     </>
   );
 }

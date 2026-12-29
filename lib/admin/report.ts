@@ -6,6 +6,29 @@ export function isMonthKey(value: string): boolean {
   return MONTH_KEY_PATTERN.test(value);
 }
 
+/**
+ * Bulan laporan yang valid: format YYYY-MM dan tidak melewati bulan berjalan.
+ * Nilai kosong, rusak, atau dari masa depan jatuh ke bulan berjalan.
+ */
+export function resolveReportMonth(value: string | undefined, now: Date): string {
+  const current = jakartaMonthKey(now);
+  if (!value || !isMonthKey(value) || value > current) return current;
+  return value;
+}
+
+/** Pilihan tahun laporan, terbaru lebih dulu, maksimal tahun berjalan. */
+export function reportYearOptions(years: number[], now: Date): number[] {
+  const currentYear = Number(jakartaMonthKey(now).slice(0, 4));
+  const valid = years.filter(
+    (year) => Number.isInteger(year) && year > 0 && year <= currentYear,
+  );
+  const oldest = Math.min(currentYear, ...valid);
+  return Array.from(
+    { length: currentYear - oldest + 1 },
+    (_, index) => currentYear - index,
+  );
+}
+
 /** Awal dan akhir bulan (zona Asia/Jakarta) sebagai ISO untuk filter query. */
 export function monthBounds(month: string): { startIso: string; endIso: string } {
   const [year, monthNumber] = month.split("-").map(Number);
@@ -30,27 +53,6 @@ export function jakartaMonthKey(date: Date): string {
   const month = parts.find((part) => part.type === "month")?.value ?? "01";
 
   return `${year}-${month}`;
-}
-
-/** Pilihan bulan terakhir untuk filter laporan, terbaru lebih dulu. */
-export function recentMonths(
-  count: number,
-  now: Date,
-): Array<{ value: string; label: string }> {
-  const [year, monthNumber] = jakartaMonthKey(now).split("-").map(Number);
-  const label = new Intl.DateTimeFormat("id-ID", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-  return Array.from({ length: count }, (_, offset) => {
-    const date = new Date(Date.UTC(year, monthNumber - 1 - offset, 1));
-    return {
-      value: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`,
-      label: label.format(date),
-    };
-  });
 }
 
 export function jakartaDateKey(iso: string): string {

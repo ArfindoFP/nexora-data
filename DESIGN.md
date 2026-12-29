@@ -86,7 +86,7 @@ Aturan tema: identitas dark SaaS di dashboard berasal dari latar zinc netral, pa
 | Shell dashboard dan navigasi | `components/admin/admin-shell.tsx`, `components/ui/app-dashboard-shell-utils/app-block-kit.tsx` |
 | Header halaman, card, panel, badge, statistik, empty state | `components/admin/ui.tsx` |
 | Input dan tombol dashboard | `components/admin/form-controls.tsx` |
-| Dialog konfirmasi, toast, tabel, dan chart admin | `components/admin/confirm-dialog.tsx`, `components/admin/toast.tsx`, `components/admin/charts.tsx` |
+| Dialog konfirmasi, toast, tabel, dan chart admin | `components/admin/confirm-dialog.tsx`, `components/admin/toast.tsx`, `components/admin/charts.tsx`, `components/admin/chart-recharts.tsx` |
 
 Gunakan komponen yang sudah ada dan pertahankan kontrak perilakunya. Jangan menambahkan dependensi UI baru untuk pola yang bisa ditangani komponen proyek.
 

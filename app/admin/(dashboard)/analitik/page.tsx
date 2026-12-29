@@ -4,10 +4,9 @@ import type { ReactNode } from "react";
 import {
   AreaTrend,
   BarSeries,
-  ChartEmpty,
   Donut,
-  RankBars,
-} from "@/components/admin/charts";
+} from "@/components/admin/chart-recharts";
+import { ChartEmpty, RankBars } from "@/components/admin/charts";
 import { buttonPrimary, inputClass } from "@/components/admin/form-controls";
 import { Card, EmptyState, PageHeader, StatStrip } from "@/components/admin/ui";
 import { requireOwnerPage } from "@/lib/admin/guard";
@@ -234,7 +233,9 @@ export default async function AnalyticsPage({
           <AreaTrend
             points={trend.users}
             secondary={trend.pageViews}
-            formatValue={formatCount}
+            format="number"
+            primaryName="Pengunjung"
+            secondaryName="Tampilan halaman"
             ariaLabel="Tren pengunjung dan tampilan halaman"
             tone="var(--bjork-chart-primary)"
             secondaryTone="var(--bjork-chart-secondary)"
@@ -295,6 +296,7 @@ export default async function AnalyticsPage({
                 label: item.label,
                 value: item.value,
               }))}
+              format="number"
               centerLabel="sesi"
             />
           )}
@@ -312,6 +314,7 @@ export default async function AnalyticsPage({
                 label: item.label,
                 value: item.value,
               }))}
+              format="number"
               centerLabel="sesi"
             />
           )}
@@ -324,7 +327,7 @@ export default async function AnalyticsPage({
           {hasHours ? (
             <BarSeries
               points={hours}
-              formatValue={formatCount}
+              format="number"
               ariaLabel="Sesi per jam"
             />
           ) : (

@@ -14,11 +14,15 @@ export async function GET(request: Request) {
   const forbidden = ownerOnly(session);
   if (forbidden) return forbidden;
 
+  const now = new Date();
+  const currentMonth = jakartaMonthKey(now);
   const bulan =
-    new URL(request.url).searchParams.get("bulan") ??
-    jakartaMonthKey(new Date());
+    new URL(request.url).searchParams.get("bulan") ?? currentMonth;
   if (!isMonthKey(bulan)) {
     return jsonError("Format bulan harus YYYY-MM. Perbaiki parameter bulan lalu coba lagi.", 422);
+  }
+  if (bulan > currentMonth) {
+    return jsonError("Bulan laporan tidak boleh melewati bulan berjalan.", 422);
   }
 
   const report = await loadMonthlyReport(bulan);

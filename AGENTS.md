@@ -38,7 +38,7 @@ Verifikasi = `npm test` + `tsc --noEmit` + `eslint` (+ `build` untuk perubahan s
 - **UI admin**: token gelap `--bjork-*`/`--blk-*` di `app/globals.css`, hanya aktif di dalam `.nx-block` (`components/ui/app-dashboard-shell-utils/app-block-kit.tsx`). Situs publik tetap terang (`--color-paper`/`--color-ink`). Sumber kebenaran visual: `DESIGN.md`. Primitive bersama ada di `components/admin/ui.tsx` (`PageHeader`, `Card`, `Panel`, `Badge`, `StatStrip`, `EmptyState`, skeleton) dan `components/admin/form-controls.tsx`.
 - **Daftar panjang**: daftar admin memakai paginasi server lewat query URL `?hal=&tampil=&cari=` (helper `lib/admin/list-params.ts`, komponen `components/admin/pager.tsx`, `ListSearch`/`ListSelect` di `components/admin/list-controls.tsx`) pada order, invoice, pelanggan, booking, perangkat, garansi, dan testimoni. Ukuran baris 25/50/100/250 (default 25); filter/sort tiap modul ikut di URL. Pencarian, filter, sort, dan `StatStrip` dihitung di server/database untuk seluruh data sesuai RLS, bukan hanya halaman aktif. Kandidat dropdown form diambil saat form dibuka lewat Route Handler (`/api/admin/customers`, `/api/admin/devices`, `/api/admin/referrals`, `/api/admin/invoices/candidates`, `/api/admin/warranties/candidates`).
 - **Realtime**: `components/admin/realtime-refresher.tsx` mendengarkan perubahan `service_orders` dan `service_bookings`, lalu memanggil `router.refresh()`.
-- **Chart**: SVG tangan di `components/admin/charts.tsx` (tanpa library chart), memakai `<title>` untuk tooltip.
+- **Chart**: Recharts untuk area/bar/donut di `components/admin/chart-recharts.tsx`; `components/admin/charts.tsx` menyimpan komponen ringan server-safe (sparkline, rank bar, progress, empty).
 
 ## Supabase
 

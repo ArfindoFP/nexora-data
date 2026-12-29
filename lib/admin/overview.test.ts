@@ -8,6 +8,7 @@ import {
   halfDelta,
   isActiveOrderStatus,
   latePercent,
+  overviewRoleAccess,
   sumByBucket,
   technicianLoad,
   topStockUsage,
@@ -146,4 +147,25 @@ it("sumByBucket menjumlah dan halfDelta membandingkan paruh", () => {
   expect(points.find((x) => x.label === "9 Des")?.value).toBe(150);
   expect(halfDelta([{ label: "a", value: 10 }, { label: "b", value: 20 }])).toBe(100);
   expect(halfDelta([{ label: "a", value: 0 }, { label: "b", value: 10 }])).toBeNull();
+});
+
+it("overviewRoleAccess memisahkan keuangan owner dari role lain", () => {
+  expect(overviewRoleAccess("owner")).toEqual({
+    ownerFinance: true,
+    invoices: true,
+    cancelApprovals: true,
+    technicianScope: false,
+  });
+  expect(overviewRoleAccess("admin")).toEqual({
+    ownerFinance: false,
+    invoices: true,
+    cancelApprovals: false,
+    technicianScope: false,
+  });
+  expect(overviewRoleAccess("teknisi")).toEqual({
+    ownerFinance: false,
+    invoices: false,
+    cancelApprovals: false,
+    technicianScope: true,
+  });
 });

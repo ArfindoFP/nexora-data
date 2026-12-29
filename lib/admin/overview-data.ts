@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { OverviewData } from "@/components/admin/overview-view";
-import type { Invoice, Order, ServiceStatus, Sparepart } from "@/lib/admin/types";
+import type { Invoice, Order, ServiceStatus, Sparepart, StaffRole } from "@/lib/admin/types";
 import { dbErrorMessage } from "@/lib/supabase/http";
 
 import { fetchAll, type PagedQuery } from "./fetch-all";
@@ -20,6 +20,7 @@ import {
   halfDelta,
   isActiveOrderStatus,
   latePercent,
+  overviewRoleAccess,
   sumByBucket,
   technicianLoad,
   topStockUsage,
@@ -110,13 +111,50 @@ function groupCount(
 export async function loadOverviewData(
   supabase: SupabaseClient,
   args: {
-    session: { fullName: string };
+    session: { fullName: string; role: StaffRole };
     period: Period;
     now: Date;
   },
 ): Promise<OverviewData> {
   const { session, period, now } = args;
+  const access = overviewRoleAccess(session.role);
   const funnelPeriod = resolvePeriod({ periode: "90" }, now);
+
+  const paymentRowsPromise = access.ownerFinance
+    ? fetchRows<PaymentRow>(
+        supabase
+          .from("payments")
+          .select("amount, method, paid_at")
+          .gte("paid_at", period.startIso)
+          .lt("paid_at", period.endIso)
+          .order("paid_at"),
+      )
+    : Promise.resolve([] as PaymentRow[]);
+  const unpaidRowsPromise = access.invoices
+    ? fetchRows<UnpaidRow>(
+        supabase
+          .from("invoices")
+          .select("issued_at, total_amount, paid_amount")
+          .eq("status", "terkirim")
+          .order("issued_at"),
+      )
+    : Promise.resolve([] as UnpaidRow[]);
+  const recentInvoicesPromise = access.invoices
+    ? supabase
+        .from("invoices")
+        .select(
+          "id, invoice_number, status, total_amount, paid_amount, issued_at, order:service_orders(ticket_number)",
+        )
+        .order("issued_at", { ascending: false })
+        .limit(5)
+    : Promise.resolve({ data: [] as unknown[], error: null });
+  const pendingCancelPromise = access.cancelApprovals
+    ? supabase
+        .from("service_orders")
+        .select("id", { count: "exact", head: true })
+        .not("cancel_requested_at", "is", null)
+        .neq("status", "batal")
+    : Promise.resolve({ count: 0, error: null });
 
   const [
     activeRows,
@@ -159,14 +197,7 @@ export async function loadOverviewData(
         .lt("completed_at", period.endIso)
         .order("completed_at"),
     ),
-    fetchRows<PaymentRow>(
-      supabase
-        .from("payments")
-        .select("amount, method, paid_at")
-        .gte("paid_at", period.startIso)
-        .lt("paid_at", period.endIso)
-        .order("paid_at"),
-    ),
+    paymentRowsPromise,
     fetchRows<BookingRow>(
       supabase
         .from("service_bookings")
@@ -197,13 +228,7 @@ export async function loadOverviewData(
     fetchRows<{ id: string; full_name: string }>(
       supabase.from("profiles").select("id, full_name"),
     ),
-    fetchRows<UnpaidRow>(
-      supabase
-        .from("invoices")
-        .select("issued_at, total_amount, paid_amount")
-        .eq("status", "terkirim")
-        .order("issued_at"),
-    ),
+    unpaidRowsPromise,
     supabase
       .from("testimonials")
       .select("id", { count: "exact", head: true })
@@ -222,18 +247,8 @@ export async function loadOverviewData(
       )
       .order("created_at", { ascending: false })
       .limit(5),
-    supabase
-      .from("invoices")
-      .select(
-        "id, invoice_number, status, total_amount, paid_amount, issued_at, order:service_orders(ticket_number)",
-      )
-      .order("issued_at", { ascending: false })
-      .limit(5),
-    supabase
-      .from("service_orders")
-      .select("id", { count: "exact", head: true })
-      .not("cancel_requested_at", "is", null)
-      .neq("status", "batal"),
+    recentInvoicesPromise,
+    pendingCancelPromise,
   ]);
 
   const failed =
@@ -351,26 +366,18 @@ export async function loadOverviewData(
     activeOrders: activeRows.length,
     waitingApproval: statusCounts.get("menunggu_persetujuan") ?? 0,
     inProgress: statusCounts.get("dikerjakan") ?? 0,
-    unpaidCount: unpaidRowsWithBalance.length,
-    unpaidTotal,
-    paidTotal,
-    paidDelta: halfDelta(revenueTrend),
     orderDelta: activeOrderDelta,
     pendingTestimonials: testimonialCount.count ?? 0,
-    pendingCancel: pendingCancelResult.count ?? 0,
     ordersTrend,
     activeOrdersTrend,
     bookingsTrend,
-    revenueTrend,
     turnaround: turnaroundDays(completedRows, period),
     latePercent: latePercent(completedRows, period),
     statusBreakdown,
     deviceMix,
-    paymentMix,
     bookingStatus,
     technicianLoad: technicianLoad(activeRows, names),
     funnel: funnelStages(historyRows, orderCreated),
-    aging: agingBuckets(unpaidRowsWithBalance, now),
     stockUsage: topStockUsage(
       stockRows.flatMap((row) => {
         const sparepart = relation(row.sparepart);
@@ -381,5 +388,25 @@ export async function loadOverviewData(
     lowStock,
     recentOrders: (recentOrdersResult.data ?? []) as unknown as Order[],
     recentInvoices: (recentInvoicesResult.data ?? []) as unknown as Invoice[],
+    ...(access.invoices
+      ? {
+          unpaid: {
+            count: unpaidRowsWithBalance.length,
+            total: unpaidTotal,
+          },
+        }
+      : {}),
+    ...(access.ownerFinance
+      ? {
+          ownerFinance: {
+            pendingCancel: pendingCancelResult.count ?? 0,
+            paidTotal,
+            paidDelta: halfDelta(revenueTrend),
+            revenueTrend,
+            paymentMix,
+            aging: agingBuckets(unpaidRowsWithBalance, now),
+          },
+        }
+      : {}),
   };
 }

@@ -19,10 +19,10 @@ export default async function AdminDashboardPage({
   const period = resolvePeriod(await searchParams, now);
   const supabase = await createSupabaseServerClient();
   const data = await loadOverviewData(supabase, {
-    session: { fullName: session.fullName },
+    session: { fullName: session.fullName, role: session.role },
     period,
     now,
   });
 
-  return <OverviewView data={data} period={period} />;
+  return <OverviewView data={data} period={period} role={session.role} />;
 }

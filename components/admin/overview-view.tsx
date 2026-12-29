@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import {
   AreaTrend,
   BarSeries,
-  ChartEmpty,
   Donut,
+} from "@/components/admin/chart-recharts";
+import {
+  ChartEmpty,
   RankBars,
   Sparkline,
   StatDelta,
@@ -19,8 +21,9 @@ import {
   ServiceStatusBadge,
 } from "@/components/admin/ui";
 import { formatDateTime, formatRupiah } from "@/lib/admin/format";
+import { overviewRoleAccess } from "@/lib/admin/overview";
 import type { Period } from "@/lib/admin/period";
-import type { Invoice, Order, Sparepart } from "@/lib/admin/types";
+import type { Invoice, Order, Sparepart, StaffRole } from "@/lib/admin/types";
 import { cn } from "@/lib/cn";
 
 export type OverviewData = {
@@ -29,31 +32,32 @@ export type OverviewData = {
   activeOrders: number;
   waitingApproval: number;
   inProgress: number;
-  unpaidCount: number;
-  unpaidTotal: number;
-  paidTotal: number;
-  paidDelta: number | null;
   orderDelta: number | null;
   pendingTestimonials: number;
-  pendingCancel: number;
   ordersTrend: Point[];
   activeOrdersTrend: Point[];
   bookingsTrend: Point[];
-  revenueTrend: Point[];
   turnaround: Point[];
   latePercent: Point[];
   statusBreakdown: { label: string; value: number; color?: string }[];
   deviceMix: Point[];
-  paymentMix: Point[];
   bookingStatus: Point[];
   technicianLoad: Point[];
   funnel: Array<{ label: string; value: number; hint: string }>;
-  aging: Array<{ label: string; value: number; hint: string }>;
   stockUsage: Array<{ label: string; value: number; hint: string }>;
   conversion: Array<{ label: string; value: number; hint: string }>;
   lowStock: Sparepart[];
   recentOrders: Order[];
   recentInvoices: Invoice[];
+  unpaid?: { count: number; total: number };
+  ownerFinance?: {
+    pendingCancel: number;
+    paidTotal: number;
+    paidDelta: number | null;
+    revenueTrend: Point[];
+    paymentMix: Point[];
+    aging: Array<{ label: string; value: number; hint: string }>;
+  };
 };
 
 const linkRing =
@@ -294,13 +298,22 @@ function Section({
 export function OverviewView({
   data,
   period,
+  role,
 }: {
   data: OverviewData;
   period: Period;
+  role: StaffRole;
 }) {
   const bucketWord = BUCKET_WORD[period.bucket];
   const showAverages = period.days >= 30;
-  const isTechnician = data.technicianLoad.length <= 1;
+  const access = overviewRoleAccess(role);
+  const ownerFinance = data.ownerFinance;
+  const isTechnician = access.technicianScope;
+  const mainGridClass = access.ownerFinance
+    ? "lg:grid-cols-4"
+    : data.unpaid
+      ? "lg:grid-cols-3"
+      : "lg:grid-cols-2";
 
   return (
     <>
@@ -323,21 +336,23 @@ export function OverviewView({
           >
             <span aria-hidden="true">+</span> Order servis
           </Link>
-          <Link
-            href="/admin/invoice"
-            className={cn(
-              "inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.04]",
-              linkRing,
-            )}
-          >
-            Invoice
-          </Link>
+          {access.invoices ? (
+            <Link
+              href="/admin/invoice"
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.04]",
+                linkRing,
+              )}
+            >
+              Invoice
+            </Link>
+          ) : null}
         </div>
       </div>
 
       <PeriodBar period={period} />
 
-      {data.pendingCancel > 0 ? (
+      {ownerFinance && ownerFinance.pendingCancel > 0 ? (
         <Link
           href="/admin/order?status=pengajuan_batal"
           className={cn(
@@ -346,8 +361,8 @@ export function OverviewView({
           )}
         >
           <span>
-            <strong>{data.pendingCancel}</strong> pengajuan pembatalan order
-            menunggu persetujuan owner.
+            <strong>{ownerFinance.pendingCancel}</strong> pengajuan pembatalan
+            order menunggu persetujuan owner.
           </span>
           <span className="font-semibold">Tinjau →</span>
         </Link>
@@ -355,7 +370,10 @@ export function OverviewView({
 
       <section
         aria-label="Angka utama"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className={cn(
+          "grid grid-cols-1 gap-4 sm:grid-cols-2",
+          mainGridClass,
+        )}
       >
         <Metric
           label="Order aktif"
@@ -375,29 +393,37 @@ export function OverviewView({
           icon={<Clock aria-hidden="true" />}
           iconClass="bg-amber-500/10 text-amber-400"
         />
-        <Metric
-          label="Belum lunas"
-          value={data.unpaidCount}
-          hint={`Sisa ${formatRupiah(data.unpaidTotal)}`}
-          href="/admin/invoice"
-          icon={<Wallet aria-hidden="true" />}
-          iconClass="bg-rose-500/10 text-rose-400"
-        />
-        <Metric
-          label="Pendapatan"
-          value={formatRupiah(data.paidTotal)}
-          hint={`Pembayaran masuk, ${period.label}`}
-          href="/admin/invoice"
-          delta={data.paidDelta}
-          series={data.revenueTrend}
-          icon={<TrendingUp aria-hidden="true" />}
-          iconClass="bg-emerald-500/10 text-emerald-400"
-        />
+        {data.unpaid ? (
+          <Metric
+            label="Belum lunas"
+            value={data.unpaid.count}
+            hint={`Sisa ${formatRupiah(data.unpaid.total)}`}
+            href="/admin/invoice"
+            icon={<Wallet aria-hidden="true" />}
+            iconClass="bg-rose-500/10 text-rose-400"
+          />
+        ) : null}
+        {ownerFinance ? (
+          <Metric
+            label="Pendapatan"
+            value={formatRupiah(ownerFinance.paidTotal)}
+            hint={`Pembayaran masuk, ${period.label}`}
+            href="/admin/invoice"
+            delta={ownerFinance.paidDelta}
+            series={ownerFinance.revenueTrend}
+            icon={<TrendingUp aria-hidden="true" />}
+            iconClass="bg-emerald-500/10 text-emerald-400"
+          />
+        ) : null}
       </section>
 
       <Section
         title="Tren"
-        description={`Arus order, booking, dan uang per ${bucketWord} pada ${period.label}.`}
+        description={
+          access.ownerFinance
+            ? `Arus order, booking, dan uang per ${bucketWord} pada ${period.label}.`
+            : `Arus order dan booking per ${bucketWord} pada ${period.label}.`
+        }
         defaultOpen
       >
         <Panel
@@ -409,7 +435,7 @@ export function OverviewView({
             {hasValue(data.ordersTrend) ? (
               <AreaTrend
                 points={data.ordersTrend}
-                formatValue={(value) => `${value} order`}
+                format="orders"
                 ariaLabel={`Order masuk per ${bucketWord} pada ${period.label}`}
               />
             ) : (
@@ -424,24 +450,14 @@ export function OverviewView({
         >
           <div className="px-6 pb-6">
             {hasValue(data.bookingsTrend) || hasValue(data.ordersTrend) ? (
-              <>
-                <AreaTrend
-                  points={data.bookingsTrend}
-                  secondary={data.ordersTrend}
-                  formatValue={(value) => `${value}`}
-                  ariaLabel={`Booking dan order per ${bucketWord} pada ${period.label}`}
-                />
-                <div className="mt-2 flex flex-wrap gap-3 text-[10.5px] text-[color:var(--bjork-text-muted)]">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-[var(--bjork-chart-primary)]" />
-                    Booking
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-0.5 w-4 bg-[var(--bjork-chart-secondary)]" />
-                    Order
-                  </span>
-                </div>
-              </>
+              <AreaTrend
+                points={data.bookingsTrend}
+                secondary={data.ordersTrend}
+                format="number"
+                primaryName="Booking"
+                secondaryName="Order"
+                ariaLabel={`Booking dan order per ${bucketWord} pada ${period.label}`}
+              />
             ) : (
               <ChartEmpty>
                 Belum ada booking atau order dalam rentang ini.
@@ -450,26 +466,28 @@ export function OverviewView({
           </div>
         </Panel>
 
-        <Panel
-          title="Pendapatan"
-          description={`Pembayaran tercatat per ${bucketWord}, dasar rekonsiliasi kas.`}
-          action={{ href: "/admin/invoice", label: "Invoice" }}
-        >
-          <div className="px-6 pb-6">
-            {hasValue(data.revenueTrend) ? (
-              <BarSeries
-                points={data.revenueTrend}
-                tone="var(--bjork-chart-secondary)"
-                formatValue={(value) => formatRupiah(value)}
-                ariaLabel={`Pendapatan per ${bucketWord} pada ${period.label}`}
-              />
-            ) : (
-              <ChartEmpty>
-                Belum ada pembayaran dalam rentang ini.
-              </ChartEmpty>
-            )}
-          </div>
-        </Panel>
+        {ownerFinance ? (
+          <Panel
+            title="Pendapatan"
+            description={`Pembayaran tercatat per ${bucketWord}, dasar rekonsiliasi kas.`}
+            action={{ href: "/admin/invoice", label: "Invoice" }}
+          >
+            <div className="px-6 pb-6">
+              {hasValue(ownerFinance.revenueTrend) ? (
+                <BarSeries
+                  points={ownerFinance.revenueTrend}
+                  tone="var(--bjork-chart-secondary)"
+                  format="currency"
+                  ariaLabel={`Pendapatan per ${bucketWord} pada ${period.label}`}
+                />
+              ) : (
+                <ChartEmpty>
+                  Belum ada pembayaran dalam rentang ini.
+                </ChartEmpty>
+              )}
+            </div>
+          </Panel>
+        ) : null}
 
         {showAverages ? (
           <Panel
@@ -480,7 +498,7 @@ export function OverviewView({
               {hasValue(data.turnaround) ? (
                 <AreaTrend
                   points={data.turnaround}
-                  formatValue={(value) => `${value} hari`}
+                  format="days"
                   ariaLabel={`Rata-rata lama servis per ${bucketWord}`}
                 />
               ) : (
@@ -502,7 +520,7 @@ export function OverviewView({
                 <BarSeries
                   points={data.latePercent}
                   tone="var(--blk-warning)"
-                  formatValue={(value) => `${value}%`}
+                  format="percent"
                   ariaLabel={`Persen order terlambat per ${bucketWord}`}
                 />
               ) : (
@@ -522,6 +540,7 @@ export function OverviewView({
             {hasValue(data.deviceMix) ? (
               <Donut
                 segments={data.deviceMix}
+                format="number"
                 centerLabel="order"
                 centerValue={data.deviceMix.reduce(
                   (total, item) => total + item.value,
@@ -536,25 +555,27 @@ export function OverviewView({
           </div>
         </Panel>
 
-        <Panel
-          title="Metode bayar"
-          description={`Total rupiah per metode pada ${period.label}. Siapkan kembalian dan QRIS sesuai porsi nyata.`}
-        >
-          <div className="px-6 pb-6">
-            {hasValue(data.paymentMix) ? (
-              <RankBars
-                items={data.paymentMix}
-                formatValue={(value) => formatRupiah(value)}
-                tone="var(--bjork-chart-secondary)"
-                ariaLabel={`Total pembayaran per metode pada ${period.label}`}
-              />
-            ) : (
-              <ChartEmpty>
-                Belum ada pembayaran di rentang ini.
-              </ChartEmpty>
-            )}
-          </div>
-        </Panel>
+        {ownerFinance ? (
+          <Panel
+            title="Metode bayar"
+            description={`Total rupiah per metode pada ${period.label}. Siapkan kembalian dan QRIS sesuai porsi nyata.`}
+          >
+            <div className="px-6 pb-6">
+              {hasValue(ownerFinance.paymentMix) ? (
+                <RankBars
+                  items={ownerFinance.paymentMix}
+                  formatValue={(value) => formatRupiah(value)}
+                  tone="var(--bjork-chart-secondary)"
+                  ariaLabel={`Total pembayaran per metode pada ${period.label}`}
+                />
+              ) : (
+                <ChartEmpty>
+                  Belum ada pembayaran di rentang ini.
+                </ChartEmpty>
+              )}
+            </div>
+          </Panel>
+        ) : null}
 
         <Panel
           title="Pemakaian sparepart"
@@ -610,6 +631,7 @@ export function OverviewView({
             {data.statusBreakdown.length > 0 ? (
               <Donut
                 segments={data.statusBreakdown}
+                format="number"
                 centerLabel="order aktif"
                 centerValue={data.activeOrders}
               />
@@ -678,34 +700,40 @@ export function OverviewView({
         </Panel>
       </Section>
 
-      <Section
-        title="Uang dan stok"
-        description="Piutang berjalan dan posisi uang saat ini."
-      >
-        <Panel
-          title="Aging piutang"
-          description="Sisa tagihan invoice terkirim menurut umur sejak terbit: 0-7, 8-14, 15-30, dan di atas 30 hari. Mulai penagihan dari bucket tertua."
-          action={{ href: "/admin/invoice", label: "Invoice" }}
-          className="@4xl/main:col-span-2"
+      {ownerFinance ? (
+        <Section
+          title="Uang dan stok"
+          description="Piutang berjalan dan posisi uang saat ini."
         >
-          <div className="px-6 pb-6">
-            {data.aging.some((bucket) => bucket.value > 0) ? (
-              <RankBars
-                items={data.aging}
-                formatValue={(value) => formatRupiah(value)}
-                tone="var(--blk-warning)"
-                ariaLabel="Sisa piutang per umur invoice"
-              />
-            ) : (
-              <ChartEmpty>Tidak ada piutang berjalan.</ChartEmpty>
-            )}
-          </div>
-        </Panel>
-      </Section>
+          <Panel
+            title="Aging piutang"
+            description="Sisa tagihan invoice terkirim menurut umur sejak terbit: 0-7, 8-14, 15-30, dan di atas 30 hari. Mulai penagihan dari bucket tertua."
+            action={{ href: "/admin/invoice", label: "Invoice" }}
+            className="@4xl/main:col-span-2"
+          >
+            <div className="px-6 pb-6">
+              {ownerFinance.aging.some((bucket) => bucket.value > 0) ? (
+                <RankBars
+                  items={ownerFinance.aging}
+                  formatValue={(value) => formatRupiah(value)}
+                  tone="var(--blk-warning)"
+                  ariaLabel="Sisa piutang per umur invoice"
+                />
+              ) : (
+                <ChartEmpty>Tidak ada piutang berjalan.</ChartEmpty>
+              )}
+            </div>
+          </Panel>
+        </Section>
+      ) : null}
 
       <Section
         title="Daftar terbaru"
-        description="Order, invoice, dan stok yang perlu dilihat hari ini."
+        description={
+          access.invoices
+            ? "Order, invoice, dan stok yang perlu dilihat hari ini."
+            : "Order dan stok yang perlu dilihat hari ini."
+        }
         defaultOpen
       >
         <Panel
@@ -799,48 +827,50 @@ export function OverviewView({
           </div>
         </Panel>
 
-        <Panel
-          title="Invoice terbaru"
-          action={{ href: "/admin/invoice", label: "Lihat" }}
-        >
-          {data.recentInvoices.length === 0 ? (
-            <p className="border-t border-[color:var(--bjork-border)] px-4 py-5 text-[13px] text-[color:var(--bjork-text-muted)]">
-              Belum ada invoice.
-            </p>
-          ) : (
-            <ul>
-              {data.recentInvoices.map((invoice) => (
-                <li
-                  key={invoice.id}
-                  className="border-t border-[color:var(--bjork-border)]"
-                >
-                  <Link
-                    href={`/admin/invoice/${invoice.id}`}
-                    className={cn(
-                      "flex items-start justify-between gap-3 px-6 py-2.5 transition-colors hover:bg-[var(--bjork-surface-hover)]",
-                      linkRing,
-                    )}
+        {access.invoices ? (
+          <Panel
+            title="Invoice terbaru"
+            action={{ href: "/admin/invoice", label: "Lihat" }}
+          >
+            {data.recentInvoices.length === 0 ? (
+              <p className="border-t border-[color:var(--bjork-border)] px-4 py-5 text-[13px] text-[color:var(--bjork-text-muted)]">
+                Belum ada invoice.
+              </p>
+            ) : (
+              <ul>
+                {data.recentInvoices.map((invoice) => (
+                  <li
+                    key={invoice.id}
+                    className="border-t border-[color:var(--bjork-border)]"
                   >
-                    <span className="min-w-0">
-                      <span className="block truncate font-mono text-[12px] text-[color:var(--blk-accent-ink)]">
-                        {invoice.invoice_number}
+                    <Link
+                      href={`/admin/invoice/${invoice.id}`}
+                      className={cn(
+                        "flex items-start justify-between gap-3 px-6 py-2.5 transition-colors hover:bg-[var(--bjork-surface-hover)]",
+                        linkRing,
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-mono text-[12px] text-[color:var(--blk-accent-ink)]">
+                          {invoice.invoice_number}
+                        </span>
+                        <span className="text-[11px] text-[color:var(--bjork-text-muted)]">
+                          {formatDateTime(invoice.issued_at)}
+                        </span>
                       </span>
-                      <span className="text-[11px] text-[color:var(--bjork-text-muted)]">
-                        {formatDateTime(invoice.issued_at)}
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="text-[13px] font-semibold tabular-nums">
+                          {formatRupiah(invoice.total_amount)}
+                        </span>
+                        <InvoiceStatusBadge status={invoice.status} />
                       </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="text-[13px] font-semibold tabular-nums">
-                        {formatRupiah(invoice.total_amount)}
-                      </span>
-                      <InvoiceStatusBadge status={invoice.status} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        ) : null}
       </Section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

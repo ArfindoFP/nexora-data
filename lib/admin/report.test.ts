@@ -4,8 +4,9 @@ import {
   buildReportLines,
   isMonthKey,
   monthBounds,
-  recentMonths,
   reportToCsv,
+  reportYearOptions,
+  resolveReportMonth,
   technicianSummary,
   type ReportInvoice,
 } from "./report";
@@ -44,15 +45,34 @@ describe("monthBounds", () => {
   });
 });
 
-describe("recentMonths", () => {
-  it("mulai dari bulan berjalan dan mundur melewati pergantian tahun", () => {
-    const months = recentMonths(3, new Date("2026-02-10T05:00:00.000Z"));
-    expect(months.map((month) => month.value)).toEqual([
-      "2026-02",
-      "2026-01",
-      "2025-12",
-    ]);
-    expect(months[0].label).toBe("Februari 2026");
+describe("resolveReportMonth", () => {
+  const now = new Date("2026-02-10T05:00:00.000Z");
+
+  it("mempertahankan bulan valid di masa lalu", () => {
+    expect(resolveReportMonth("2025-12", now)).toBe("2025-12");
+  });
+
+  it("jatuh ke bulan berjalan untuk nilai kosong, rusak, atau masa depan", () => {
+    expect(resolveReportMonth(undefined, now)).toBe("2026-02");
+    expect(resolveReportMonth("2026-13", now)).toBe("2026-02");
+    expect(resolveReportMonth("2026-03", now)).toBe("2026-02");
+  });
+});
+
+describe("reportYearOptions", () => {
+  it("mencakup tahun data sampai tahun berjalan, terbaru dulu", () => {
+    expect(
+      reportYearOptions([2024], new Date("2026-02-10T05:00:00.000Z")),
+    ).toEqual([2026, 2025, 2024]);
+  });
+
+  it("mengabaikan tahun masa depan dan menjamin tahun berjalan ada", () => {
+    expect(
+      reportYearOptions([2027, 2025], new Date("2026-02-10T05:00:00.000Z")),
+    ).toEqual([2026, 2025]);
+    expect(
+      reportYearOptions([], new Date("2026-02-10T05:00:00.000Z")),
+    ).toEqual([2026]);
   });
 });
 
