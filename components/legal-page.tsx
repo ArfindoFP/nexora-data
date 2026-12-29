@@ -45,7 +45,7 @@ export function LegalPage({ doc }: { doc: LegalDocument }) {
                     {section.paragraphs.map((paragraph) => (
                       <p
                         key={paragraph}
-                        className="text-[16px] leading-relaxed text-ink-soft"
+                        className="text-left text-[16px] leading-relaxed text-ink-soft md:text-justify"
                       >
                         {paragraph}
                       </p>
