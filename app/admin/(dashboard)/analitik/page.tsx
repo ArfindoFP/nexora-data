@@ -148,7 +148,7 @@ export default async function AnalyticsPage({
       <Card>
         <EmptyState
           title="Analitik belum dikonfigurasi"
-          description="Isi env NEXT_PUBLIC_GA_MEASUREMENT_ID, GA4_PROPERTY_ID, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REFRESH_TOKEN di .env.local atau hosting, lalu restart server."
+          description="Isi env NEXT_PUBLIC_GA_MEASUREMENT_ID, GA4_PROPERTY_ID, dan GA4_SERVICE_ACCOUNT_KEY di .env.local atau hosting, lalu restart server."
         />
       </Card>
     </>

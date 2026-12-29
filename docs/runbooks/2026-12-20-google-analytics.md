@@ -10,8 +10,9 @@ Fitur yang dipasang:
 - Halaman owner-only `/admin/analitik`: pengunjung, tampilan halaman, sesi,
   durasi, tren, halaman terpopuler, halaman masuk, sumber trafik, perangkat,
   jam ramai, aksi penting pengunjung, dan penjelasan singkat di setiap grafik.
-- Data diambil server-side lewat GA4 Data API dengan OAuth refresh token,
-  di-cache ±15 menit. Tidak ada dependency baru dan tidak ada migrasi database.
+- Data diambil server-side lewat GA4 Data API memakai **service account**
+  (JSON key di env), di-cache ±15 menit. Tidak ada dependency baru dan tidak ada
+  migrasi database.
 
 ## Event yang dilacak di situs publik
 
@@ -34,12 +35,10 @@ Fitur yang dipasang:
 |---|---|---|
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Tag gtag di browser, format `G-...` | Tidak |
 | `GA4_PROPERTY_ID` | ID properti GA4, angka saja | Server-only |
-| `GOOGLE_CLIENT_ID` | OAuth client (Web application) | Server-only |
-| `GOOGLE_CLIENT_SECRET` | Rahasia OAuth client | Server-only |
-| `GOOGLE_REFRESH_TOKEN` | Token baca GA4 dari OAuth Playground | Server-only |
+| `GA4_SERVICE_ACCOUNT_KEY` | Isi file JSON key service account (satu baris utuh) | Server-only |
 
-Jangan pernah memberi prefix `NEXT_PUBLIC_` pada empat variabel server di atas,
-dan jangan commit `.env.local`.
+Jangan pernah memberi prefix `NEXT_PUBLIC_` pada dua variabel server di atas, dan
+jangan commit `.env.local`.
 
 ## A. Siapkan properti GA4 (±10 menit, sekali saja)
 
@@ -54,71 +53,78 @@ dan jangan commit `.env.local`.
    settings**, atau dari URL browser `.../a123456789p123456789` (ambil angka
    setelah huruf `p`).
 
-## B. Buat OAuth client di Google Cloud (±10 menit, sekali saja)
+## B. Buat service account di Google Cloud (±10 menit, sekali saja)
 
-Akun Gmail yang dipakai di Google Cloud harus punya akses **Viewer** (atau
-lebih) ke properti GA4. Kalau Gmail developer berbeda dari pemilik GA4:
+Dulu kode memakai OAuth refresh token. Token itu kedaluwarsa setelah ±7 hari
+selama OAuth consent screen masih **Testing** dan muncul sebagai
+`invalid_grant`. Sekarang kode memakai **service account**, yang tidak punya
+masa berlaku.
 
-1. Di GA4 buka **Admin → Property access management → + Add users**.
-2. Masukkan Gmail developer, pilih role **Viewer**, simpan.
+Di https://console.cloud.google.com:
 
-Lalu di https://console.cloud.google.com:
-
-1. Buat project baru (mis. `nexora-analytics`).
+1. Buat/pilih project (mis. `nexora-analytics`).
 2. Buka **APIs & Services → Library**, cari **Google Analytics Data API**, klik
-   **Enable**. Pastikan API ini aktif di project yang sama dengan OAuth client.
-3. Buka **APIs & Services → OAuth consent screen**:
-   - User type **External** (untuk Gmail pribadi) atau **Internal** (Google
-     Workspace).
-   - Isi nama aplikasi, email dukungan, dan email developer. Simpan.
-   - Bila status masih **Testing**, tambahkan Gmail yang akan dipakai di
-     **Test users**.
-   - Untuk produksi jangka panjang, publikasikan aplikasi (**Publish app**).
-     Selama masih **Testing**, refresh token kedaluwarsa setelah 7 hari.
-4. Buka **APIs & Services → Credentials → Create credentials → OAuth client
-   ID**.
-   - Application type: **Web application**.
-   - Name: `Nexora Analytics Admin`.
-   - **Authorized redirect URIs**: tambahkan
-     `https://developers.google.com/oauthplayground`.
-5. Simpan, lalu catat **Client ID** dan **Client Secret**.
+   **Enable**.
+3. Buka **IAM & Admin → Service Accounts → Create service account**.
+   - Name: `nexora-ga4-reader`.
+   - Role: tidak perlu role Google Cloud apa pun (akses diberikan di GA4).
+4. Buka service account tersebut → **Keys → Add key → Create new key → JSON**.
+   File JSON otomatis terunduh.
+   - Bila tombol key nonaktif karena org policy, ubah constraint
+     `iam.disableServiceAccountKeyCreation` menjadi **Not enforced** di project
+     tersebut, buat key, lalu kembalikan sesuai kebijakan organisasi.
+5. Catat email service account
+   (`nexora-ga4-reader@<project>.iam.gserviceaccount.com`).
 
-## C. Ambil refresh token lewat OAuth Playground (±5 menit)
+Jangan simpan file JSON di dalam repo. Setelah env hosting terisi, hapus file
+tersebut dari komputer.
 
-1. Buka https://developers.google.com/oauthplayground.
-2. Klik ikon gerigi di kanan atas, centang **Use your own OAuth credentials**,
-   lalu tempel **Client ID** dan **Client Secret** dari langkah B.5.
-3. Di **Step 1**, masukkan scope berikut lalu klik **Authorize APIs**:
+## C. Beri service account akses Viewer ke properti GA4 (±5 menit)
+
+Opsi 1 — lewat UI:
+
+1. GA4 → **Admin → Property access management → + Add users**.
+2. Masukkan email service account, pilih role **Viewer**, simpan.
+
+UI GA4 menolak email service account untuk sebagian properti
+("*Email ini tidak cocok dengan Akun Google*"). Bila itu terjadi, pakai opsi 2.
+
+Opsi 2 — lewat Analytics Admin API (butuh akun yang sudah jadi Administrator
+properti):
+
+1. Ambil access token OAuth dengan scope
+   `https://www.googleapis.com/auth/analytics.manage.users`. Cara cepat: OAuth
+   Playground, centang **Use your own OAuth credentials**, isi Client ID/Secret
+   milik Anda, lalu authorize dengan akun Administrator GA4.
+2. Kirim permintaan berikut (pakai `v1alpha`, bukan `v1beta`):
+
+   ```bash
+   curl -sS -X POST \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"user":"nexora-ga4-reader@<project>.iam.gserviceaccount.com","roles":["predefinedRoles/viewer"]}' \
+     "https://analyticsadmin.googleapis.com/v1alpha/properties/<PROPERTY_ID>/accessBindings"
    ```
-   https://www.googleapis.com/auth/analytics.readonly
-   ```
-4. Pilih Gmail yang sudah punya akses Viewer ke properti GA4 dan setujui izin.
-   Jika muncul peringatan aplikasi belum diverifikasi, lanjutkan lewat
-   **Advanced → Go to ...** hanya untuk aplikasi milik Anda sendiri.
-5. Di **Step 2**, klik **Exchange authorization code for tokens**. Salin nilai
-   **Refresh token** (biasanya diawali `1//`).
 
-Jangan bagikan refresh token, Client Secret, atau file `.env.local` ke siapa
-pun. Kalau tidak sengaja bocor, hapus OAuth client di Google Cloud lalu buat
-ulang.
+3. Balasan `200` berisi `predefinedRoles/viewer` berarti akses sudah aktif.
 
 ## D. Isi `.env.local` dan hosting
 
-Tambahkan/ubah baris berikut di `.env.local` (nilai contoh, ganti dengan milik
-Anda):
+Tempel seluruh isi file JSON key sebagai **satu baris** di satu variabel:
 
 ```env
 NEXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX
 GA4_PROPERTY_ID=123456789
-GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxx
-GOOGLE_REFRESH_TOKEN=1//xxxxxxxx
+GA4_SERVICE_ACCOUNT_KEY={"type":"service_account","project_id":"nexora-analytics","private_key_id":"...","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n","client_email":"nexora-ga4-reader@nexora-analytics-518408.iam.gserviceaccount.com",...}
 ```
 
-- Hapus variabel lama `GA4_CLIENT_EMAIL` dan `GA4_PRIVATE_KEY` bila masih ada;
-  keduanya tidak dipakai lagi.
+- `private_key` harus tetap memakai escape `\n` seperti di file JSON; jangan
+  diubah menjadi baris baru sungguhan. Bila ditempel lewat UI hosting, gunakan
+  mode teks biasa (bukan editor yang mengubah tanda kutip).
+- Hapus variabel lama `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan
+  `GOOGLE_REFRESH_TOKEN`.
 - Restart `npm run dev`. Env baru hanya terbaca saat server start.
-- Untuk hosting (mis. Vercel), tambahkan kelima variabel yang sama di
+- Untuk hosting (mis. Vercel), tambahkan kedua variabel server yang sama di
   Environment Variables, lalu deploy ulang. `NEXT_PUBLIC_GA_MEASUREMENT_ID`
   harus sudah ada saat build karena ditanam ke HTML.
 
@@ -139,12 +145,13 @@ GOOGLE_REFRESH_TOKEN=1//xxxxxxxx
 
 | Gejala | Penyebab umum | Solusi |
 |---|---|---|
-| Halaman menampilkan **Analitik belum dikonfigurasi** | Salah satu dari lima env kosong, `GA4_PROPERTY_ID` bukan angka, atau `NEXT_PUBLIC_GA_MEASUREMENT_ID` tidak berformat `G-...` | Periksa `.env.local`/hosting, pastikan tidak ada spasi/baris terpotong, restart server atau deploy ulang |
-| **Kredensial Google Analytics ditolak** | Refresh token kedaluwarsa/dicabut, Client ID/Secret salah, atau OAuth client bukan tipe Web application | Ulangi bagian C (ambil refresh token baru). Pastikan redirect URI persis `https://developers.google.com/oauthplayground` |
-| **Akun Google belum diberi akses Viewer... atau Data API belum diaktifkan** | Gmail yang dipakai saat OAuth belum menjadi Viewer di properti GA4, atau Google Analytics Data API belum di-Enable | Tambahkan Gmail tersebut sebagai Viewer di GA4, lalu aktifkan Google Analytics Data API di project Google Cloud yang sama dengan OAuth client |
+| Halaman menampilkan **Analitik belum dikonfigurasi** | Salah satu env kosong, `GA4_SERVICE_ACCOUNT_KEY` bukan JSON valid/terpotong, `GA4_PROPERTY_ID` bukan angka, atau `NEXT_PUBLIC_GA_MEASUREMENT_ID` tidak berformat `G-...` | Periksa `.env.local`/hosting, pastikan JSON key utuh satu baris, restart server atau deploy ulang |
+| **Kredensial service account Google Analytics ditolak** | Key sudah dihapus/dinonaktifkan, atau `private_key` rusak (escape `\n` berubah jadi baris baru) | Buat key baru di bagian B.4, ganti nilai `GA4_SERVICE_ACCOUNT_KEY`, lalu restart/deploy |
+| **Service account belum diberi akses Viewer... atau Data API belum diaktifkan** | Service account belum jadi Viewer di properti GA4, atau Google Analytics Data API belum di-Enable | Ulangi bagian C (UI atau Admin API), lalu pastikan Data API aktif di project yang sama |
+| **Kunci service account Google Analytics tidak valid** | `private_key` bukan PEM atau isinya terpotong | Salin ulang seluruh isi file JSON key; jangan edit manual |
 | **Kuota Google Analytics sedang penuh** | Batas request GA4 Data API sementara tercapai | Tunggu beberapa menit, lalu muat ulang halaman |
 | Data selalu 0 padahal Realtime ada isinya | Laporan standar GA4 belum selesai diproses, atau Measurement ID tidak cocok dengan stream | Tunggu 24–48 jam; cocokkan `NEXT_PUBLIC_GA_MEASUREMENT_ID` dengan Data Stream |
-| Analitik berhenti bekerja setelah ±7 hari | OAuth app masih berstatus **Testing** sehingga refresh token kedaluwarsa | Publikasikan app di OAuth consent screen, atau ulangi bagian C untuk mengambil token baru |
+| GA4 menolak email service account saat **Add users** | Sebagian properti hanya menerima akun Google biasa lewat UI | Pakai Analytics Admin API (`v1alpha`, scope `analytics.manage.users`) seperti bagian C opsi 2 |
 | Request gtag tidak muncul di `/` | `NEXT_PUBLIC_GA_MEASUREMENT_ID` belum ada saat build/restart | Isi env lalu restart `npm run dev` atau deploy ulang |
 | Kartu **Aksi penting pengunjung** masih kosong | Belum ada klik/form sejak versi ini deploy, atau pengunjung memakai pemblokir iklan | Tunggu 24–48 jam setelah deploy; cek cepat lewat GA4 DebugView/Realtime |
 | Jam di **Jam ramai (WIB)** bergeser | Zona waktu properti GA4 bukan Asia/Jakarta | GA4 → Admin → Property settings → Time zone: Indonesia (Jakarta) |

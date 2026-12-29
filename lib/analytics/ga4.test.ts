@@ -1,6 +1,11 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Ga4Error, getAccessToken, runReport } from "./ga4";
+
+const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const PRIVATE_KEY_PEM = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -11,10 +16,13 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 function uniqueAuth(suffix: string) {
   return {
-    clientId: `client-${suffix}.apps.googleusercontent.com`,
-    clientSecret: `secret-${suffix}`,
-    refreshToken: `refresh-${suffix}`,
+    clientEmail: `sa-${suffix}@proyek.iam.gserviceaccount.com`,
+    privateKey: PRIVATE_KEY_PEM,
   };
+}
+
+function decodeAssertion(value: string): Record<string, unknown> {
+  return JSON.parse(Buffer.from(value.split(".")[1], "base64url").toString());
 }
 
 afterEach(() => {
@@ -23,7 +31,7 @@ afterEach(() => {
 });
 
 describe("getAccessToken", () => {
-  it("menukar refresh token lewat endpoint OAuth dan meng-cache hasilnya", async () => {
+  it("menukar JWT service account lewat endpoint OAuth dan meng-cache hasilnya", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
       jsonResponse({ access_token: "token-cache-1", expires_in: 3600 }),
     );
@@ -39,10 +47,16 @@ describe("getAccessToken", () => {
     expect(init.method).toBe("POST");
     expect(init.cache).toBe("no-store");
     const body = init.body as URLSearchParams;
-    expect(body.get("grant_type")).toBe("refresh_token");
-    expect(body.get("client_id")).toBe(auth.clientId);
-    expect(body.get("client_secret")).toBe(auth.clientSecret);
-    expect(body.get("refresh_token")).toBe(auth.refreshToken);
+    expect(body.get("grant_type")).toBe(
+      "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    );
+
+    const claims = decodeAssertion(String(body.get("assertion")));
+    expect(claims).toMatchObject({
+      iss: auth.clientEmail,
+      scope: "https://www.googleapis.com/auth/analytics.readonly",
+      aud: "https://oauth2.googleapis.com/token",
+    });
   });
 
   it("memetakan penolakan OAuth menjadi pesan aman berbahasa Indonesia", async () => {
@@ -57,7 +71,16 @@ describe("getAccessToken", () => {
 
     const error = await getAccessToken(uniqueAuth("reject")).catch((e) => e);
     expect(error).toBeInstanceOf(Ga4Error);
-    expect(error.message).toMatch(/Kredensial Google Analytics ditolak/);
+    expect(error.message).toMatch(/Kredensial service account/);
+  });
+
+  it("memetakan kunci rusak ke pesan kunci tidak valid", async () => {
+    const error = await getAccessToken({
+      clientEmail: "sa-rusak@proyek.iam.gserviceaccount.com",
+      privateKey: "bukan-kunci",
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(Ga4Error);
+    expect(error.message).toMatch(/Kunci service account/);
   });
 
   it("memetakan gangguan jaringan ke pesan koneksi", async () => {

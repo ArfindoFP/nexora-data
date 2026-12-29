@@ -9,29 +9,33 @@ export function getGaMeasurementId(): string | null {
 
 export type Ga4Config = {
   propertyId: string;
-  clientId: string;
-  clientSecret: string;
-  refreshToken: string;
+  clientEmail: string;
+  privateKey: string;
 };
 
 /**
- * Kredensial server GA4 Data API lewat OAuth refresh token. Null bila ada
- * env yang kosong atau property ID bukan angka. Tidak pernah melempar.
+ * Kredensial server GA4 Data API dari service account: isi JSON key utuh
+ * disimpan di env `GA4_SERVICE_ACCOUNT_KEY`. Null bila env kosong/tidak valid
+ * atau property ID bukan angka. Tidak pernah melempar.
  */
 export function getGa4Config(): Ga4Config | null {
   const propertyId = process.env.GA4_PROPERTY_ID?.trim() ?? "";
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() ?? "";
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "";
-  const refreshToken = process.env.GOOGLE_REFRESH_TOKEN?.trim() ?? "";
+  const raw = process.env.GA4_SERVICE_ACCOUNT_KEY?.trim() ?? "";
+  if (!PROPERTY_ID.test(propertyId) || !raw) return null;
 
-  if (
-    !PROPERTY_ID.test(propertyId) ||
-    !clientId ||
-    !clientSecret ||
-    !refreshToken
-  ) {
+  try {
+    const key = JSON.parse(raw) as {
+      client_email?: unknown;
+      private_key?: unknown;
+    };
+    if (typeof key.client_email !== "string") return null;
+    if (typeof key.private_key !== "string") return null;
+
+    const clientEmail = key.client_email.trim();
+    if (!clientEmail || !key.private_key.includes("PRIVATE KEY")) return null;
+
+    return { propertyId, clientEmail, privateKey: key.private_key };
+  } catch {
     return null;
   }
-
-  return { propertyId, clientId, clientSecret, refreshToken };
 }

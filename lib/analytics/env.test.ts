@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getGa4Config, getGaMeasurementId } from "./env";
 
-const GA4_ENV_KEYS = [
-  "GA4_PROPERTY_ID",
-  "GOOGLE_CLIENT_ID",
-  "GOOGLE_CLIENT_SECRET",
-  "GOOGLE_REFRESH_TOKEN",
-] as const;
+const GA4_ENV_KEYS = ["GA4_PROPERTY_ID", "GA4_SERVICE_ACCOUNT_KEY"] as const;
+
+const VALID_KEY = JSON.stringify({
+  client_email: "nexora-ga4-reader@proyek.iam.gserviceaccount.com",
+  private_key: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
+});
 
 function stubGa4Env(
   values: Partial<Record<(typeof GA4_ENV_KEYS)[number], string>>,
@@ -35,38 +35,38 @@ describe("getGaMeasurementId", () => {
 });
 
 describe("getGa4Config", () => {
-  it("mengembalikan kredensial OAuth lengkap", () => {
+  it("mengembalikan kredensial service account lengkap", () => {
     stubGa4Env({
       GA4_PROPERTY_ID: " 123456789 ",
-      GOOGLE_CLIENT_ID: "client.apps.googleusercontent.com",
-      GOOGLE_CLIENT_SECRET: "secret",
-      GOOGLE_REFRESH_TOKEN: "refresh",
+      GA4_SERVICE_ACCOUNT_KEY: VALID_KEY,
     });
     expect(getGa4Config()).toEqual({
       propertyId: "123456789",
-      clientId: "client.apps.googleusercontent.com",
-      clientSecret: "secret",
-      refreshToken: "refresh",
+      clientEmail: "nexora-ga4-reader@proyek.iam.gserviceaccount.com",
+      privateKey: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
     });
   });
 
   it("mengembalikan null bila ada env kosong", () => {
-    stubGa4Env({
-      GA4_PROPERTY_ID: "123456789",
-      GOOGLE_CLIENT_ID: "client",
-      GOOGLE_CLIENT_SECRET: "",
-      GOOGLE_REFRESH_TOKEN: "refresh",
-    });
+    stubGa4Env({ GA4_PROPERTY_ID: "123456789", GA4_SERVICE_ACCOUNT_KEY: "" });
     expect(getGa4Config()).toBeNull();
   });
 
   it("mengembalikan null bila property ID bukan angka", () => {
     stubGa4Env({
       GA4_PROPERTY_ID: "abc123",
-      GOOGLE_CLIENT_ID: "client",
-      GOOGLE_CLIENT_SECRET: "secret",
-      GOOGLE_REFRESH_TOKEN: "refresh",
+      GA4_SERVICE_ACCOUNT_KEY: VALID_KEY,
     });
+    expect(getGa4Config()).toBeNull();
+  });
+
+  it.each([
+    ["JSON rusak", "{bukan json"],
+    ["tanpa client_email", JSON.stringify({ private_key: "-----BEGIN PRIVATE KEY-----" })],
+    ["tanpa private_key", JSON.stringify({ client_email: "a@b.c" })],
+    ["private_key bukan PEM", JSON.stringify({ client_email: "a@b.c", private_key: "abc" })],
+  ])("mengembalikan null untuk kunci %s", (_label, raw) => {
+    stubGa4Env({ GA4_PROPERTY_ID: "123456789", GA4_SERVICE_ACCOUNT_KEY: raw });
     expect(getGa4Config()).toBeNull();
   });
 });

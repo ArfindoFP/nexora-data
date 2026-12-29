@@ -1,11 +1,13 @@
-import { createHash } from "node:crypto";
+import { createHash, createSign } from "node:crypto";
 
 import type { Ga4Config } from "./env";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REPORT_URL = "https://analyticsdata.googleapis.com/v1beta/properties";
+const SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 const TIMEOUT_MS = 10_000;
 const EXPIRY_SKEW_MS = 60_000;
+const ASSERTION_TTL_SECONDS = 3600;
 
 /** Error GA4 dengan pesan aman untuk ditampilkan ke pengguna. */
 export class Ga4Error extends Error {
@@ -40,7 +42,7 @@ export type GaReportResponse = {
   }>;
 };
 
-type GaAuth = Pick<Ga4Config, "clientId" | "clientSecret" | "refreshToken">;
+type GaAuth = Pick<Ga4Config, "clientEmail" | "privateKey">;
 
 type CachedToken = { token: string; expiresAt: number };
 
@@ -48,8 +50,26 @@ const tokenCache = new Map<string, CachedToken>();
 
 function authCacheKey(auth: GaAuth): string {
   return createHash("sha256")
-    .update(`${auth.clientId}\n${auth.clientSecret}\n${auth.refreshToken}`)
+    .update(`${auth.clientEmail}\n${auth.privateKey}`)
     .digest("hex");
+}
+
+/** JWT service account (RS256) untuk ditukar jadi access token GA4. */
+function signAssertion(auth: GaAuth, nowMs: number): string {
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const issuedAt = Math.floor(nowMs / 1000);
+  const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
+    iss: auth.clientEmail,
+    scope: SCOPE,
+    aud: TOKEN_URL,
+    iat: issuedAt,
+    exp: issuedAt + ASSERTION_TTL_SECONDS,
+  })}`;
+  const signature = createSign("RSA-SHA256")
+    .update(unsigned)
+    .sign(auth.privateKey, "base64url");
+  return `${unsigned}.${signature}`;
 }
 
 async function errorDetail(response: Response): Promise<string> {
@@ -65,8 +85,8 @@ function logFailure(context: string, status: number, detail: string): void {
 }
 
 /**
- * Tukar OAuth refresh token menjadi access token, lalu cache di memori sampai
- * mendekati kedaluwarsa. Kunci cache ikut berubah bila kredensial diganti.
+ * Tukar JWT service account menjadi access token GA4, lalu cache di memori
+ * sampai mendekati kedaluwarsa. Kunci cache ikut berubah bila kunci diganti.
  */
 export async function getAccessToken(
   auth: GaAuth,
@@ -76,11 +96,18 @@ export async function getAccessToken(
   const cached = tokenCache.get(key);
   if (cached && cached.expiresAt > nowMs) return cached.token;
 
+  let assertion: string;
+  try {
+    assertion = signAssertion(auth, nowMs);
+  } catch {
+    throw new Ga4Error(
+      "Kunci service account Google Analytics tidak valid. Periksa GA4_SERVICE_ACCOUNT_KEY.",
+    );
+  }
+
   const body = new URLSearchParams({
-    grant_type: "refresh_token",
-    client_id: auth.clientId,
-    client_secret: auth.clientSecret,
-    refresh_token: auth.refreshToken,
+    grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    assertion,
   });
 
   let response: Response;
@@ -106,7 +133,7 @@ export async function getAccessToken(
     }
     if ([400, 401, 403].includes(response.status)) {
       throw new Ga4Error(
-        "Kredensial Google Analytics ditolak. Periksa Client ID, Client Secret, dan Refresh Token.",
+        "Kredensial service account Google Analytics ditolak. Periksa GA4_SERVICE_ACCOUNT_KEY.",
       );
     }
     throw new Ga4Error(
@@ -123,7 +150,7 @@ export async function getAccessToken(
 
   if (!payload.access_token) {
     throw new Ga4Error(
-      "Kredensial Google Analytics ditolak. Periksa Client ID, Client Secret, dan Refresh Token.",
+      "Kredensial service account Google Analytics ditolak. Periksa GA4_SERVICE_ACCOUNT_KEY.",
     );
   }
 
@@ -139,7 +166,7 @@ export async function getAccessToken(
   return payload.access_token;
 }
 
-/** Jalankan satu laporan GA4 Data API dengan access token OAuth. */
+/** Jalankan satu laporan GA4 Data API dengan access token service account. */
 export async function runReport(
   config: Ga4Config,
   body: GaReportRequest,
@@ -167,7 +194,7 @@ export async function runReport(
     logFailure("report", response.status, detail);
     if (response.status === 401 || response.status === 403) {
       throw new Ga4Error(
-        "Akun Google belum diberi akses Viewer ke properti Google Analytics, atau Google Analytics Data API belum diaktifkan.",
+        "Service account belum diberi akses Viewer ke properti Google Analytics, atau Google Analytics Data API belum diaktifkan.",
       );
     }
     if (response.status === 429) {
