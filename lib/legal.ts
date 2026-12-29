@@ -27,6 +27,7 @@ export const ketentuanLayanan: LegalDocument = {
       paragraphs: [
         "Nexora Data melayani perbaikan HP, laptop, PC, dan printer di toko Jl. Raya Pulo Gebang No. 8, Pulo Gebang, Cakung, Jakarta Timur. Perangkat dikerjakan di toko, bukan dikirim ke pihak ketiga.",
         "Kamu bisa datang langsung, minta teknisi datang, atau minta perangkat dijemput. Toko buka setiap hari mulai 09.30 sampai 21.30.",
+        "Kami berhak menolak atau menghentikan pengerjaan kalau ada indikasi kuat perangkat atau data berasal dari pencurian, penipuan, peretasan, kejahatan digital, atau pelanggaran hukum lain.",
       ],
     },
     {
@@ -34,8 +35,19 @@ export const ketentuanLayanan: LegalDocument = {
       title: "Diagnosa dan persetujuan harga",
       paragraphs: [
         "Pemeriksaan awal tidak dikenakan biaya, termasuk kalau kamu memutuskan tidak melanjutkan perbaikan.",
-        "Kami menyebutkan kerusakan, pilihan part original atau OEM, dan rincian biaya sebelum mulai mengerjakan. Pengerjaan baru dimulai setelah kamu setuju.",
+        "Kami menyebutkan kerusakan, pilihan part original atau OEM, risiko pengerjaan, perkiraan waktu selesai, dan rincian biaya sebelum mulai mengerjakan. Pengerjaan baru dimulai setelah kamu setuju.",
         "Kalau di tengah pengerjaan ditemukan kerusakan lain, kami menghubungimu dulu untuk menyepakati biaya tambahan.",
+        "Supaya diagnosa akurat, sampaikan riwayat perangkat: pernah jatuh, terkena air, dibongkar, atau dipulihkan datanya sebelumnya.",
+        "Kamu bisa menolak tindakan tertentu atau membatalkan pengerjaan sebelum tahap lanjutan. Biaya untuk pekerjaan yang sudah dikerjakan mengikuti kesepakatan sebelumnya.",
+      ],
+    },
+    {
+      id: "kewajiban",
+      title: "Kewajibanmu",
+      items: [
+        "Kamu menyatakan perangkat yang diserahkan milikmu sendiri atau kamu punya izin dari pemiliknya. Kami bisa meminta bukti kepemilikan.",
+        "Kami berharap kamu aktif merespons WhatsApp selama pengerjaan supaya persetujuan biaya tambahan dan pengambilan perangkat tidak tertunda.",
+        "Kalau kamu meminta pemulihan data, siapkan media penyimpanan untuk hasilnya, misalnya HDD eksternal, SSD, atau flashdisk.",
       ],
     },
     {
@@ -63,7 +75,7 @@ export const ketentuanLayanan: LegalDocument = {
         "Untuk drive yang rusak, pemulihan data dikerjakan terpisah dan hasilnya tidak selalu bisa 100 persen, tergantung kondisi media.",
         "Kami menjaga kerahasiaan data di perangkatmu. Teknisi hanya mengakses data yang diperlukan untuk diagnosa, perbaikan, atau pemulihan data yang kamu minta.",
         "Teknisi dan staf terikat perjanjian kerahasiaan. Data di dalam perangkat tidak disalin ke perangkat pribadi, tidak dibagikan, dan tidak dipakai di luar keperluan servis.",
-        "Hasil pemulihan data diserahkan ke pemilik perangkat. Salinan kerja sementara dihapus paling lama 7 hari setelah data diserahkan ke pemilik atau setelah pemulihan dinyatakan gagal.",
+        "Hasil pemulihan data diserahkan ke pemilik perangkat, disertai informasi file yang berhasil dipulihkan dan penjelasan untuk data yang gagal diselamatkan. Salinan kerja sementara dihapus paling lama 7 hari setelah data diserahkan ke pemilik atau setelah pemulihan dinyatakan gagal.",
       ],
     },
     {
@@ -86,7 +98,7 @@ export const ketentuanLayanan: LegalDocument = {
       id: "tanggung-jawab",
       title: "Batas tanggung jawab kami",
       paragraphs: [
-        "Kamu bertanggung jawab menyimpan cadangan data penting sebelum menyerahkan perangkat. Pemulihan data tidak selalu berhasil 100 persen dan hasilnya tergantung kondisi media, jadi kami tidak menjamin semua data bisa diselamatkan.",
+        "Kamu bertanggung jawab menyimpan cadangan data penting sebelum menyerahkan perangkat.",
         "Kalau perangkat rusak akibat kelalaian teknisi kami selama pengerjaan, kami perbaiki ulang tanpa biaya tambahan. Tanggung jawab kami terbatas pada perbaikan ulang perangkat tersebut, kecuali ditentukan lain oleh hukum.",
         "Kerusakan baru akibat jatuh atau cairan setelah perangkat diserahkan kembali bukan tanggung jawab kami.",
         "Perangkat yang sudah selesai dan sudah kami kabari lewat WhatsApp disimpan di toko. Kalau lebih dari 1 tahun belum diambil, perangkat tidak lagi menjadi tanggung jawab kami.",
