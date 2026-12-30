@@ -1,13 +1,13 @@
 # Arsitektur Nexora Data
 
-## Ringkasan
+## Stack
 
-Situs publik dan dashboard operasional layanan servis HP, laptop, PC, dan printer di Pulo Gebang, Cakung, Jakarta Timur.
+Situs publik + dashboard servis HP/laptop/PC/printer di Pulo Gebang, Cakung, Jakarta Timur.
 
-- **Aplikasi:** Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 melalui Turbopack.
-- **Data dan autentikasi:** Supabase PostgreSQL, Auth, Realtime, dan Storage.
-- **Validasi:** Zod di batas API.
-- **Pola halaman:** Server Component untuk halaman dan pengambilan data awal; Client Component untuk interaksi dashboard dan formulir.
+- **Framework:** Next.js 16.4, React 19, TypeScript, Tailwind v4 (Turbopack), zod
+- **Data:** Supabase (PostgreSQL, Auth, Realtime, Storage)
+- **Pola:** Server Component ambil data; Client Component interaksi/form
+- **Lib:** GSAP, Motion, Recharts, Radix UI, Lucide/Hugeicons
 
 ## Struktur kode
 

@@ -2,9 +2,9 @@
 
 ## Identitas
 
-Nexora Data melayani servis HP, laptop, PC, dan printer di Pulo Gebang, Cakung, Jakarta Timur. Bahasa antarmuka dan komentar kode: Bahasa Indonesia. Nada: teknis, jujur, langsung, dan ramah.
+Nexora Data: servis HP/laptop/PC/printer di Pulo Gebang, Cakung, Jakarta Timur. UI dan kode Bahasa Indonesia. Nada teknis, jujur, langsung, ramah.
 
-Situs publik membangun kepercayaan dan memudahkan pelanggan menghubungi toko atau memeriksa layanan. Dashboard admin mendukung pekerjaan operasional yang padat: menemukan order, membaca status, memproses data, dan menjalankan aksi dengan cepat.
+Situs publik bangun kepercayaan dan mudahkan pelanggan kontak atau cek layanan. Dashboard admin dukung operasional padat: cari order, baca status, proses data, jalankan aksi cepat.
 
 ## Dua konteks visual
 
