@@ -67,7 +67,8 @@ describe("orderStatusMessage", () => {
     const message = orderStatusMessage(order, "batal");
 
     expect(message).toContain("Status: Batal");
-    expect(message).toContain("Servis dibatalkan");
+    expect(message).toContain("Mohon maaf atas ketidaknyamanannya");
+    expect(message).toContain("Servis unit Anda sudah kami batalkan");
   });
 
   it("mengajak ulasan hanya setelah unit diambil", () => {

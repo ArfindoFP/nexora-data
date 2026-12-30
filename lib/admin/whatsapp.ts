@@ -53,7 +53,7 @@ const STATUS_MESSAGES: Record<ServiceStatus, string> = {
   menunggu_sparepart: "Pengerjaan tertunda karena menunggu sparepart.",
   selesai: "Unit sudah selesai dan siap diambil pada jam operasional.",
   diambil: "Unit sudah diserahkan kembali. Garansi mengikuti kesepakatan saat pengambilan.",
-  batal: "Servis dibatalkan. Hubungi kami kalau ingin mengambil unit.",
+  batal: "Mohon maaf atas ketidaknyamanannya. Servis unit Anda sudah kami batalkan. Unit bisa diambil kembali di toko pada jam operasional. Terima kasih sudah memercayakan perangkat Anda kepada kami. Kalau ingin menjadwalkan servis ulang, cukup balas pesan ini.",
 };
 
 export function orderStatusMessage(
