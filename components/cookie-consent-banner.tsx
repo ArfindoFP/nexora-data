@@ -1,0 +1,108 @@
+/**
+ * Banner cookie consent untuk Google Analytics.
+ * Muncul first visit, opt-out pattern.
+ */
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useCookieConsent } from "@/lib/analytics/consent";
+import Link from "next/link";
+
+export function CookieConsentBanner() {
+  const pathname = usePathname();
+  const { consent, setConsent } = useCookieConsent();
+  const [show, setShow] = useState(false);
+  const [exiting, setExiting] = useState(false);
+
+  useEffect(() => {
+    // Skip admin routes
+    if (pathname.startsWith("/admin")) return;
+    // Show banner kalau belum ada consent
+    if (consent === null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- consent null berarti belum pilih, show banner
+      setShow(true);
+    }
+  }, [consent, pathname]);
+
+  const handleAccept = () => {
+    setExiting(true);
+    setTimeout(() => {
+      setConsent("granted");
+      setShow(false);
+    }, 300);
+  };
+
+  const handleDeny = () => {
+    setExiting(true);
+    setTimeout(() => {
+      setConsent("denied");
+      setShow(false);
+    }, 300);
+  };
+
+  if (!show) return null;
+
+  return (
+    <div
+      className={`fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.08] shadow-[0_-4px_24px_rgba(0,0,0,0.3)] backdrop-blur-lg transition-opacity duration-300 motion-reduce:transition-none ${
+        exiting ? "opacity-0" : "opacity-100 animate-slide-up"
+      }`}
+      style={{ backgroundColor: "rgba(6, 16, 36, 0.85)" }}
+    >
+      <div className="container-page py-4 md:py-5">
+        <div className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="flex-1">
+            <p className="text-[14px] leading-relaxed text-dim">
+              Kami menggunakan Google Analytics untuk meningkatkan layanan. Data
+              hanya untuk statistik, tidak dijual.{" "}
+              <Link
+                href="/kebijakan-privasi"
+                className="underline decoration-dim/40 underline-offset-2 transition-colors hover:text-electric-soft hover:decoration-electric-soft/60"
+              >
+                Kebijakan Privasi
+              </Link>
+            </p>
+          </div>
+
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <button
+              onClick={handleDeny}
+              className="rounded-md border border-white/20 px-5 py-2.5 text-[14px] font-medium text-dim transition-colors hover:border-white/30 hover:bg-white/5"
+              type="button"
+            >
+              Tolak
+            </button>
+            <button
+              onClick={handleAccept}
+              className="rounded-md bg-electric px-5 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-electric-soft"
+              type="button"
+            >
+              Setuju
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes slide-up {
+          from {
+            transform: translateY(100%);
+          }
+          to {
+            transform: translateY(0);
+          }
+        }
+        .animate-slide-up {
+          animation: slide-up 400ms ease-out;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-slide-up {
+            animation: none;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
