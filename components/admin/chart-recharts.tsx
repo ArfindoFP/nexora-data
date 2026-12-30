@@ -162,7 +162,7 @@ export function AreaTrend({
               dot={false}
               activeDot={{ r: 4, strokeWidth: 0 }}
               isAnimationActive="auto"
-              animationDuration={300}
+              animationDuration={800}
             />
             {secondary ? (
               <Area
@@ -176,7 +176,7 @@ export function AreaTrend({
                 dot={false}
                 activeDot={{ r: 4, strokeWidth: 0 }}
                 isAnimationActive="auto"
-                animationDuration={300}
+                animationDuration={800}
               />
             ) : null}
           </AreaChart>
@@ -278,7 +278,7 @@ export function BarSeries({
               radius={[4, 4, 0, 0]}
               maxBarSize={48}
               isAnimationActive="auto"
-              animationDuration={300}
+              animationDuration={800}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -336,7 +336,7 @@ export function Donut({
               paddingAngle={segments.length > 1 ? 2 : 0}
               stroke="none"
               isAnimationActive="auto"
-              animationDuration={300}
+              animationDuration={800}
             >
               {segments.map((segment, index) => (
                 <Cell
