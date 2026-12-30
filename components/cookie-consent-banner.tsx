@@ -27,17 +27,17 @@ export function CookieConsentBanner() {
   }, [consent, pathname]);
 
   const handleAccept = () => {
+    setConsent("granted"); // Save dulu ke localStorage sebelum animasi
     setExiting(true);
     setTimeout(() => {
-      setConsent("granted");
       setShow(false);
     }, 300);
   };
 
   const handleDeny = () => {
+    setConsent("denied"); // Save dulu ke localStorage sebelum animasi
     setExiting(true);
     setTimeout(() => {
-      setConsent("denied");
       setShow(false);
     }, 300);
   };
