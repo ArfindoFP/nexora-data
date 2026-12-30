@@ -3,6 +3,7 @@ import { Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteChrome } from "@/components/site-chrome";
 import { getGaMeasurementId } from "@/lib/analytics/env";
@@ -118,6 +119,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <SiteChrome>{children}</SiteChrome>
         </MotionProvider>
+        <CookieConsentBanner />
         <GoogleAnalytics measurementId={getGaMeasurementId()} />
       </body>
     </html>

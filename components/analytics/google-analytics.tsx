@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { isTrackedPath, eventNameFromHref, trackEvent } from "@/lib/analytics/tracking";
+import { getConsentStatus } from "@/lib/analytics/consent";
 
 declare global {
   interface Window {
@@ -25,11 +26,28 @@ export function GoogleAnalytics({
   const pathname = usePathname();
   const allowed = measurementId !== null && isTrackedPath(pathname);
   const [enabled, setEnabled] = useState(false);
+  const [consentGranted, setConsentGranted] = useState(false);
   const initialized = useRef(false);
   const lastPathname = useRef<string | null>(null);
 
+  // Cek consent status saat mount dan listen event consent-granted
   useEffect(() => {
-    if (!allowed || !measurementId) return;
+    const status = getConsentStatus();
+    if (status === "granted") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- initial consent state dari localStorage
+      setConsentGranted(true);
+    }
+
+    const handleConsentGranted = () => {
+      setConsentGranted(true);
+    };
+
+    window.addEventListener("nexora-consent-granted", handleConsentGranted);
+    return () => window.removeEventListener("nexora-consent-granted", handleConsentGranted);
+  }, []);
+
+  useEffect(() => {
+    if (!allowed || !measurementId || !consentGranted) return;
 
     if (!enabled) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- script dimuat sekali saat pertama kali path publik dibuka
@@ -61,7 +79,7 @@ export function GoogleAnalytics({
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [allowed, enabled, measurementId, pathname]);
+  }, [allowed, enabled, measurementId, pathname, consentGranted]);
 
   useEffect(() => {
     if (!allowed || !enabled) return;
