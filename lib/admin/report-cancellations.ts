@@ -54,8 +54,7 @@ export async function loadCancellationReport(
     .eq("status", "batal")
     .eq("service_status_history.to_status", "batal")
     .gte("service_status_history.created_at", monthStart)
-    .lt("service_status_history.created_at", monthEnd)
-    .order("service_status_history.created_at", { ascending: false });
+    .lt("service_status_history.created_at", monthEnd);
 
   if (cancelledError) {
     return { ok: false, error: cancelledError.message };
@@ -104,9 +103,13 @@ export async function loadCancellationReport(
 
   // List order batal
   const orders = cancelledOrders.map((order) => {
-    const history = Array.isArray(order.service_status_history)
-      ? order.service_status_history[0]
-      : order.service_status_history;
+    const historyArray = Array.isArray(order.service_status_history)
+      ? order.service_status_history
+      : [order.service_status_history];
+    // Ambil riwayat to_status='batal' terbaru kalau ada lebih dari satu
+    const history = historyArray
+      .filter((h) => h.to_status === "batal")
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
     const customer = Array.isArray(order.customers) ? order.customers[0] : order.customers;
     const technician = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
     return {
@@ -118,6 +121,9 @@ export async function loadCancellationReport(
       cancelledAt: history?.created_at ?? order.updated_at,
     };
   });
+
+  // Urutkan menurun berdasarkan tanggal pembatalan
+  orders.sort((a, b) => new Date(b.cancelledAt).getTime() - new Date(a.cancelledAt).getTime());
 
   return {
     ok: true,
