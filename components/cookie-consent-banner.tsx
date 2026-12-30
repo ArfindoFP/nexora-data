@@ -46,14 +46,14 @@ export function CookieConsentBanner() {
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.08] shadow-[0_-4px_24px_rgba(0,0,0,0.3)] backdrop-blur-lg transition-opacity duration-300 motion-reduce:transition-none ${
+      className={`fixed z-50 border backdrop-blur-lg transition-opacity duration-300 motion-reduce:transition-none max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-x-0 max-md:border-b-0 max-md:shadow-[0_-4px_24px_rgba(0,0,0,0.3)] md:bottom-8 md:right-8 md:w-[420px] md:rounded-2xl md:border-white/[0.08] md:shadow-[0_8px_32px_rgba(0,0,0,0.4)] ${
         exiting ? "opacity-0" : "opacity-100 animate-slide-up"
       }`}
       style={{ backgroundColor: "rgba(6, 16, 36, 0.85)" }}
     >
-      <div className="container-page py-4 md:py-5">
-        <div className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
-          <div className="flex-1">
+      <div className="px-6 py-4 max-md:container-page md:px-5 md:py-5">
+        <div className="flex flex-col gap-4">
+          <div>
             <p className="text-[14px] leading-relaxed text-dim">
               Kami menggunakan Google Analytics untuk meningkatkan layanan. Data
               hanya untuk statistik, tidak dijual.{" "}
@@ -66,7 +66,7 @@ export function CookieConsentBanner() {
             </p>
           </div>
 
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 max-md:w-full md:flex-row md:items-center md:gap-3">
             <button
               onClick={handleDeny}
               className="rounded-md border border-white/20 px-5 py-2.5 text-[14px] font-medium text-dim transition-colors hover:border-white/30 hover:bg-white/5"
@@ -94,8 +94,21 @@ export function CookieConsentBanner() {
             transform: translateY(0);
           }
         }
+        @keyframes slide-up-corner {
+          from {
+            transform: translate(100%, 100%);
+          }
+          to {
+            transform: translate(0, 0);
+          }
+        }
         .animate-slide-up {
           animation: slide-up 400ms ease-out;
+        }
+        @media (min-width: 768px) {
+          .animate-slide-up {
+            animation: slide-up-corner 400ms ease-out;
+          }
         }
         @media (prefers-reduced-motion: reduce) {
           .animate-slide-up {
