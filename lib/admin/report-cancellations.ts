@@ -46,7 +46,7 @@ export async function loadCancellationReport(
       cancellation_reason,
       cancellation_note,
       updated_at,
-      customers!inner(name),
+      customers!inner(full_name),
       profiles!assigned_technician_id(full_name),
       service_status_history!inner(created_at, from_status, to_status)
     `,
@@ -114,7 +114,7 @@ export async function loadCancellationReport(
     const technician = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
     return {
       ticketNumber: order.ticket_number,
-      customerName: customer?.name ?? null,
+      customerName: customer?.full_name ?? null,
       technicianName: technician?.full_name ?? null,
       cancellationReason: order.cancellation_reason as CancellationReason | null,
       cancellationNote: order.cancellation_note,
