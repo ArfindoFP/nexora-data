@@ -107,10 +107,12 @@ export async function loadCancellationReport(
     const history = Array.isArray(order.service_status_history)
       ? order.service_status_history[0]
       : order.service_status_history;
+    const customer = Array.isArray(order.customers) ? order.customers[0] : order.customers;
+    const technician = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
     return {
       ticketNumber: order.ticket_number,
-      customerName: order.customers?.name ?? null,
-      technicianName: order.profiles?.full_name ?? null,
+      customerName: customer?.name ?? null,
+      technicianName: technician?.full_name ?? null,
       cancellationReason: order.cancellation_reason as CancellationReason | null,
       cancellationNote: order.cancellation_note,
       cancelledAt: history?.created_at ?? order.updated_at,
