@@ -32,8 +32,13 @@ export async function POST(request: Request, context: Context) {
   const body = await parseBody(request, orderStatusSchema);
   if ("error" in body) return body.error;
 
-  if (body.data.status === "batal" && !isOwner(session)) {
-    return jsonError("Hanya owner yang boleh membatalkan order. Minta owner membatalkan order ini.", 403);
+  if (body.data.status === "batal") {
+    if (!isOwner(session)) {
+      return jsonError("Hanya owner yang boleh membatalkan order. Minta owner membatalkan order ini.", 403);
+    }
+    if (!body.data.cancellation_reason) {
+      return jsonError("Alasan pembatalan wajib diisi saat membatalkan order.", 422);
+    }
   }
 
   if (body.data.status === "diambil") {
@@ -118,6 +123,8 @@ export async function POST(request: Request, context: Context) {
     p_returned_equipment: body.data.returned_equipment ?? null,
     p_equipment_snapshot: body.data.equipment_snapshot ?? null,
     p_public_note: body.data.public_note ?? null,
+    p_cancellation_reason: body.data.cancellation_reason ?? null,
+    p_cancellation_note: body.data.cancellation_note ?? null,
   });
 
   const mapped = dbErrorResponse(error);

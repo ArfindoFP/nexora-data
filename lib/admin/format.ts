@@ -1,5 +1,6 @@
 import type {
   BookingStatus,
+  CancellationReason,
   DeviceType,
   InvoiceStatus,
   PaymentMethod,
@@ -58,6 +59,16 @@ export const testimonialStatusLabels: Record<TestimonialStatus, string> = {
   menunggu: "Menunggu",
   disetujui: "Disetujui",
   ditolak: "Ditolak",
+};
+
+export const cancellationReasonLabels: Record<CancellationReason, string> = {
+  customer_cancelled: "Pelanggan membatalkan / tidak jadi",
+  cost_too_high: "Biaya terlalu tinggi / pelanggan tidak setuju",
+  part_unavailable: "Sparepart tidak tersedia / terlalu lama",
+  unrepairable: "Kerusakan tidak bisa diperbaiki",
+  unit_not_picked_up: "Unit tidak diambil dalam waktu lama",
+  input_error: "Kesalahan input / duplikat",
+  other: "Lainnya",
 };
 
 const rupiah = new Intl.NumberFormat("id-ID", {

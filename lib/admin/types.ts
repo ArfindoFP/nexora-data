@@ -15,6 +15,15 @@ export type ServiceStatus =
   | "diambil"
   | "batal";
 
+export type CancellationReason =
+  | "customer_cancelled"
+  | "cost_too_high"
+  | "part_unavailable"
+  | "unrepairable"
+  | "unit_not_picked_up"
+  | "input_error"
+  | "other";
+
 export type InvoiceStatus = "draft" | "terkirim" | "lunas" | "batal";
 
 export type PaymentMethod = "tunai" | "transfer" | "qris" | "kartu" | "lainnya";
@@ -98,6 +107,8 @@ export type Order = {
   cancel_requested_at: string | null;
   cancel_requested_by: string | null;
   cancel_request_reason: string | null;
+  cancellation_reason: CancellationReason | null;
+  cancellation_note: string | null;
   created_at: string;
   customer?: {
     full_name: string;

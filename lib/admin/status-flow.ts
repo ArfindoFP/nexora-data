@@ -3,7 +3,8 @@ import type { BookingStatus, InvoiceStatus, ServiceStatus } from "./types";
 /**
  * Alur status order. Hanya transisi di daftar ini yang diizinkan, sehingga
  * status tidak bisa meloncat atau dikarang. Disimpan sebagai satu sumber
- * kebenaran untuk UI, API, dan referensi migrasi SQL.
+ * kebenaran untuk UI, API, dan referensi migrasi SQL. Status `batal` memerlukan
+ * popup pilih alasan pembatalan (hanya owner).
  */
 export const ORDER_FLOW: Record<ServiceStatus, readonly ServiceStatus[]> = {
   masuk: ["diagnosa", "batal"],
@@ -49,7 +50,8 @@ export type OrderStepForm = {
 /**
  * Isi popup per status tujuan, mengikuti ORDER_FLOW. Setiap langkah hanya
  * meminta data yang relevan dengan statusnya; QC dan garansi ditangani
- * terpisah di dialog.
+ * terpisah di dialog. Status `batal` memerlukan popup khusus pilih alasan
+ * dan catatan opsional (wajib bila alasan "Lainnya").
  */
 export const ORDER_STEP_FORM: Record<ServiceStatus, OrderStepForm> = {
   masuk: { fields: [] },

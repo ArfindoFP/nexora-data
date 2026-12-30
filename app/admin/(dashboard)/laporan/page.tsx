@@ -8,7 +8,11 @@ import {
   PageHeader,
   StatStrip,
 } from "@/components/admin/ui";
-import { formatRupiah } from "@/lib/admin/format";
+import {
+  cancellationReasonLabels,
+  formatRupiah,
+  serviceStatusLabels,
+} from "@/lib/admin/format";
 import { requireOwnerPage } from "@/lib/admin/guard";
 import {
   jakartaDateKey,
@@ -22,6 +26,10 @@ import {
   serviceSparepartMix,
   technicianValueBars,
 } from "@/lib/admin/report-charts";
+import {
+  loadCancellationReport,
+  loadCancellationTrend,
+} from "@/lib/admin/report-cancellations";
 import { loadMonthlyReport, loadReportYears } from "@/lib/admin/report-data";
 
 export const instant = false;
@@ -39,10 +47,13 @@ export default async function ReportsPage({
   const params = await searchParams;
   const month = resolveReportMonth(params.bulan, now);
   const currentMonth = jakartaMonthKey(now);
-  const [report, dataYears] = await Promise.all([
-    loadMonthlyReport(month),
-    loadReportYears(),
-  ]);
+  const [report, dataYears, cancellationReport, cancellationTrend] =
+    await Promise.all([
+      loadMonthlyReport(month),
+      loadReportYears(),
+      loadCancellationReport(month),
+      loadCancellationTrend(),
+    ]);
   const years = reportYearOptions(
     [...dataYears, Number(month.slice(0, 4))],
     now,
@@ -398,10 +409,190 @@ export default async function ReportsPage({
             diterima dari pembayaran yang masuk — keduanya bisa berbeda bila
             invoice dibayar di bulan lain. Modal sparepart dikunci saat item
             invoice dibuat; invoice lama yang dibuat sebelum pencatatan modal
-            tampil “—” dan tidak dihitung dalam laba kotor. Diskon dan PPh 21
+            tampil "—" dan tidak dihitung dalam laba kotor. Diskon dan PPh 21
             dialokasikan proporsional ke omzet jasa dan sparepart, sehingga
             Omzet Jasa + Omzet Part sama dengan Omzet invoice.
           </p>
+
+          {/* Bagian Pembatalan Order */}
+          <div className="mt-6">
+            <h2 className="mb-4 text-lg font-semibold text-[color:var(--bjork-text)]">
+              Pembatalan order
+            </h2>
+            {!cancellationReport.ok ? (
+              <EmptyState
+                title="Gagal memuat data pembatalan"
+                description={cancellationReport.error}
+              />
+            ) : cancellationReport.data.total === 0 ? (
+              <EmptyState
+                title="Tidak ada order batal"
+                description={`Tidak ada order yang dibatalkan pada ${month}.`}
+              />
+            ) : (
+              <>
+                <StatStrip
+                  items={[
+                    {
+                      label: "Order batal",
+                      value: String(cancellationReport.data.total),
+                      tone: "danger",
+                    },
+                    {
+                      label: "Porsi dari total order",
+                      value:
+                        cancellationReport.data.totalOrders > 0
+                          ? `${((cancellationReport.data.total / cancellationReport.data.totalOrders) * 100).toFixed(1)}%`
+                          : "—",
+                      tone: "danger",
+                    },
+                  ]}
+                />
+
+                {cancellationReport.data.untracked > 0 ? (
+                  <p className="mt-3 text-xs text-[color:var(--bjork-warning)]">
+                    {cancellationReport.data.untracked} order batal di bulan ini
+                    tidak memiliki alasan terstruktur karena dibatalkan sebelum
+                    sistem tracking alasan aktif (Desember 2026).
+                  </p>
+                ) : null}
+
+                {cancellationTrend.ok && cancellationTrend.data.length > 0 ? (
+                  <div className="mt-4">
+                    <h3 className="text-sm font-medium text-[color:var(--bjork-text)]">
+                      Tren 12 bulan terakhir
+                    </h3>
+                    <AreaTrend
+                      points={cancellationTrend.data.map((point) => ({
+                        label: point.month,
+                        value: point.count,
+                      }))}
+                      primaryName="Order batal"
+                      tone="var(--blk-error)"
+                    />
+                  </div>
+                ) : null}
+
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  {cancellationReport.data.byReason.length > 0 ? (
+                    <div>
+                      <h3 className="mb-2 text-sm font-medium text-[color:var(--bjork-text)]">
+                        Alasan pembatalan
+                      </h3>
+                      {cancellationReport.data.byReason.every(
+                        (item) => item.reason === null,
+                      ) ? (
+                        <ChartEmpty>
+                          <p>Semua order batal belum tercatat alasannya</p>
+                        </ChartEmpty>
+                      ) : (
+                        <Donut
+                          segments={cancellationReport.data.byReason.map((item) => ({
+                            label:
+                              item.reason === null
+                                ? "Alasan tidak tercatat"
+                                : cancellationReasonLabels[item.reason],
+                            value: item.count,
+                          }))}
+                        />
+                      )}
+                    </div>
+                  ) : null}
+
+                  {cancellationReport.data.byStage.length > 0 ? (
+                    <div>
+                      <h3 className="mb-2 text-sm font-medium text-[color:var(--bjork-text)]">
+                        Tahap saat dibatalkan
+                      </h3>
+                      <BarSeries
+                        points={cancellationReport.data.byStage.map((item) => ({
+                          label:
+                            item.stage === "unknown" || !item.stage
+                              ? "Tidak diketahui"
+                              : serviceStatusLabels[
+                                  item.stage as keyof typeof serviceStatusLabels
+                                ] ?? item.stage,
+                          value: item.count,
+                        }))}
+                        tone="var(--blk-error)"
+                      />
+                    </div>
+                  ) : null}
+                </div>
+
+                {cancellationReport.data.orders.length > 0 ? (
+                  <div className="mt-6">
+                    <h3 className="mb-3 text-sm font-medium text-[color:var(--bjork-text)]">
+                      Daftar order batal bulan ini
+                    </h3>
+                    <div className="overflow-x-auto rounded border border-[color:var(--bjork-border)]">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-[color:var(--bjork-border)] bg-[color:var(--bjork-bg-subtle)]">
+                            <th className="px-3 py-2 text-left font-medium">
+                              Tiket
+                            </th>
+                            <th className="px-3 py-2 text-left font-medium">
+                              Pelanggan
+                            </th>
+                            <th className="px-3 py-2 text-left font-medium">
+                              Teknisi
+                            </th>
+                            <th className="px-3 py-2 text-left font-medium">
+                              Alasan
+                            </th>
+                            <th className="px-3 py-2 text-left font-medium">
+                              Catatan
+                            </th>
+                            <th className="px-3 py-2 text-left font-medium">
+                              Tanggal batal
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {cancellationReport.data.orders.map((order, idx) => (
+                            <tr
+                              key={idx}
+                              className="border-b border-[color:var(--bjork-border)] last:border-b-0"
+                            >
+                              <td className="px-3 py-2 font-mono text-[color:var(--bjork-text)]">
+                                {order.ticketNumber}
+                              </td>
+                              <td className="px-3 py-2 text-[color:var(--bjork-text)]">
+                                {order.customerName ?? "—"}
+                              </td>
+                              <td className="px-3 py-2 text-[color:var(--bjork-text-muted)]">
+                                {order.technicianName ?? "—"}
+                              </td>
+                              <td className="px-3 py-2 text-[color:var(--bjork-text)]">
+                                {order.cancellationReason
+                                  ? cancellationReasonLabels[
+                                      order.cancellationReason
+                                    ]
+                                  : "—"}
+                              </td>
+                              <td className="px-3 py-2 text-[color:var(--bjork-text-muted)]">
+                                {order.cancellationNote ?? "—"}
+                              </td>
+                              <td className="px-3 py-2 text-[color:var(--bjork-text-muted)]">
+                                {new Date(
+                                  order.cancelledAt,
+                                ).toLocaleDateString("id-ID", {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
       </div>
     </>
   );

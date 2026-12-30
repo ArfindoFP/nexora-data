@@ -26,6 +26,7 @@ import {
   fromJakartaInput,
   parseRibuan,
   serviceStatusLabels,
+  cancellationReasonLabels,
   toJakartaInput,
 } from "@/lib/admin/format";
 import {
@@ -107,6 +108,8 @@ export function OrderDetailManager({
   const [warrantyTerms, setWarrantyTerms] = useState("");
   const [returnedEquipment, setReturnedEquipment] = useState<string[]>([]);
   const [equipmentSnapshot, setEquipmentSnapshot] = useState<string[]>([]);
+  const [cancellationReason, setCancellationReason] = useState<string>("");
+  const [cancellationNote, setCancellationNote] = useState("");
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [waFollowUp, setWaFollowUp] = useState<string | null>(null);
@@ -142,6 +145,7 @@ export function OrderDetailManager({
 
   const needsQc = target === "selesai";
   const needsWarranty = target === "diambil";
+  const needsCancellation = target === "batal";
   const step = target ? ORDER_STEP_FORM[target] : null;
   // Teknisi tidak boleh menyentuh biaya; pakai nilai yang sudah tersimpan.
   const stepAmount = canAssign ? parseRibuan(amountInput) : order.total_amount;
@@ -160,8 +164,20 @@ export function OrderDetailManager({
   const qcReady = qcChecks.length > 0 || qcExtra.trim() !== "";
   const warrantyDaysErrorText = warrantyDaysError(warrantyDays);
   const warrantyReady = !needsWarranty || warrantyDaysErrorText === null;
+  const cancellationError =
+    needsCancellation && !cancellationReason
+      ? "Alasan pembatalan wajib dipilih"
+      : needsCancellation &&
+          cancellationReason === "other" &&
+          cancellationNote.trim().length < 10
+        ? "Catatan wajib diisi minimal 10 karakter untuk alasan Lainnya"
+        : null;
   const statusReady =
-    (!needsQc || qcReady) && warrantyReady && !stepError && !invoiceBlocked;
+    (!needsQc || qcReady) &&
+    warrantyReady &&
+    !stepError &&
+    !invoiceBlocked &&
+    !cancellationError;
 
   function openStatusDialog(status: ServiceStatus) {
     setStatusError(null);
@@ -179,6 +195,10 @@ export function OrderDetailManager({
       setReturnedEquipment(
         equipment.filter((item) => item.returned).map((item) => item.label),
       );
+    }
+    if (status === "batal") {
+      setCancellationReason("");
+      setCancellationNote("");
     }
     setTarget(status);
   }
@@ -265,6 +285,12 @@ export function OrderDetailManager({
           approval,
           note: note || null,
           public_note: publicNote.trim() || null,
+          ...(target === "batal"
+            ? {
+                cancellation_reason: cancellationReason || null,
+                cancellation_note: cancellationNote.trim() || null,
+              }
+            : {}),
           ...(needsWarranty
             ? {
                 ...(warrantyDays.trim()
@@ -1156,6 +1182,52 @@ export function OrderDetailManager({
             />
           </Field>
         ) : null}
+
+        {needsCancellation ? (
+          <div className="space-y-3">
+            <Field label="Alasan pembatalan" hint="Wajib dipilih">
+              <select
+                className={inputClass}
+                value={cancellationReason}
+                onChange={(event) => setCancellationReason(event.target.value)}
+              >
+                <option value="">— Pilih alasan —</option>
+                {Object.entries(cancellationReasonLabels).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label={
+                cancellationReason === "other"
+                  ? "Catatan pembatalan (wajib, minimal 10 karakter)"
+                  : "Catatan pembatalan (opsional)"
+              }
+              hint="Hanya internal — tidak dikirim ke pelanggan atau channel."
+            >
+              <textarea
+                className={inputClass}
+                rows={3}
+                maxLength={500}
+                value={cancellationNote}
+                onChange={(event) => setCancellationNote(event.target.value)}
+                placeholder={
+                  cancellationReason === "other"
+                    ? "Jelaskan alasan pembatalan (minimal 10 karakter)"
+                    : "Contoh: pelanggan tidak bisa dihubungi setelah 2 minggu"
+                }
+              />
+            </Field>
+            {cancellationError ? (
+              <p className="text-[11px] text-[color:var(--blk-warning)]">
+                {cancellationError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-3">
           <Field
             label="Catatan publik (opsional)"

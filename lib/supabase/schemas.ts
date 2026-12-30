@@ -40,6 +40,16 @@ export const serviceStatusSchema = z.enum([
   "batal",
 ]);
 
+export const cancellationReasonSchema = z.enum([
+  "customer_cancelled",
+  "cost_too_high",
+  "part_unavailable",
+  "unrepairable",
+  "unit_not_picked_up",
+  "input_error",
+  "other",
+]);
+
 export const invoiceStatusSchema = z.enum([
   "draft",
   "terkirim",
@@ -174,6 +184,8 @@ export const orderStatusSchema = z
     warranty_terms: z.string().trim().max(1000).nullish(),
     equipment_snapshot: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
     returned_equipment: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+    cancellation_reason: cancellationReasonSchema.optional(),
+    cancellation_note: z.string().trim().max(500).nullish(),
   })
   .refine(
     ({ status, returned_equipment, equipment_snapshot }) =>
@@ -183,6 +195,22 @@ export const orderStatusSchema = z
         equipment_snapshot !== undefined &&
         returned_equipment.every((label) => equipment_snapshot.includes(label))),
     { path: ["returned_equipment"], message: "Checklist harus sesuai snapshot perlengkapan Diambil" },
+  )
+  .refine(
+    ({ status, cancellation_reason }) =>
+      status !== "batal" || cancellation_reason !== undefined,
+    { path: ["cancellation_reason"], message: "Alasan pembatalan wajib diisi" },
+  )
+  .refine(
+    ({ cancellation_reason, cancellation_note }) =>
+      cancellation_reason !== "other" ||
+      (cancellation_note !== null &&
+        cancellation_note !== undefined &&
+        cancellation_note.trim().length >= 10),
+    {
+      path: ["cancellation_note"],
+      message: 'Catatan wajib diisi minimal 10 karakter untuk alasan "Lainnya"',
+    },
   );
 
 export const orderCancelRequestSchema = z.strictObject({
