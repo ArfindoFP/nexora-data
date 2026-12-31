@@ -10,6 +10,7 @@ import { WhatsAppFab } from "@/components/whatsapp-fab";
 import { OpenStatus } from "@/components/home/open-status";
 import { site, waDefault } from "@/lib/site";
 import { imageCredits } from "@/lib/media";
+import { CONSENT_OPEN_EVENT } from "@/lib/analytics/consent";
 
 /** Header, footer, and mobile tabs do not render inside the admin panel or the welcome gate. */
 export function SiteChrome({ children }: { children: ReactNode }) {
@@ -59,6 +60,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 { label: "Kontak", href: "/kontak" },
                 { label: "Ketentuan layanan", href: "/ketentuan" },
                 { label: "Kebijakan privasi", href: "/kebijakan-privasi" },
+                {
+                  label: "Pengaturan cookie",
+                  onClick: () =>
+                    window.dispatchEvent(new Event(CONSENT_OPEN_EVENT)),
+                },
               ],
             },
             {

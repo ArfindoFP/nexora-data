@@ -23,7 +23,10 @@ const serif = "var(--font-display, var(--font-serif, ui-serif, Georgia, serif))"
 const externalProps = (href: string) =>
   /^https?:\/\//.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {}
 
-export type FooterColumn = { title: string; links: { label: string; href: string }[] }
+export type FooterColumn = {
+  title: string;
+  links: { label: string; href?: string; onClick?: () => void }[];
+}
 
 export interface WordmarkFooterProps extends React.HTMLAttributes<HTMLElement> {
   /** The product name: the wordmark top left and the large name at the bottom. */
@@ -115,9 +118,19 @@ export function WordmarkFooter({
               <ul className="mt-4 grid gap-2.5 pointer-coarse:mt-2 pointer-coarse:gap-0">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <a href={l.href} {...externalProps(l.href)} className={cn("text-[14px] text-ink-soft transition-colors hover:text-ink", tap)}>
-                      {l.label}
-                    </a>
+                    {l.onClick ? (
+                      <button
+                        type="button"
+                        onClick={l.onClick}
+                        className={cn("text-left text-[14px] text-ink-soft transition-colors hover:text-ink", tap)}
+                      >
+                        {l.label}
+                      </button>
+                    ) : (
+                      <a href={l.href ?? "#"} {...externalProps(l.href ?? "#")} className={cn("text-[14px] text-ink-soft transition-colors hover:text-ink", tap)}>
+                        {l.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -135,9 +148,19 @@ export function WordmarkFooter({
               <ul className="px-4 pb-3">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <a href={l.href} {...externalProps(l.href)} className="block py-3 text-[15px] text-ink-soft">
-                      {l.label}
-                    </a>
+                    {l.onClick ? (
+                      <button
+                        type="button"
+                        onClick={l.onClick}
+                        className="block w-full py-3 text-left text-[15px] text-ink-soft"
+                      >
+                        {l.label}
+                      </button>
+                    ) : (
+                      <a href={l.href ?? "#"} {...externalProps(l.href ?? "#")} className="block py-3 text-[15px] text-ink-soft">
+                        {l.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
