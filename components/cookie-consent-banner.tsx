@@ -7,24 +7,37 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useCookieConsent } from "@/lib/analytics/consent";
+import {
+  CONSENT_OPEN_EVENT,
+  getConsentStatus,
+  useCookieConsent,
+} from "@/lib/analytics/consent";
 import Link from "next/link";
 
 export function CookieConsentBanner() {
   const pathname = usePathname();
-  const { consent, setConsent } = useCookieConsent();
+  const isAdmin = pathname.startsWith("/admin");
+  const { ready, setConsent } = useCookieConsent();
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
 
   useEffect(() => {
-    // Skip admin routes
-    if (pathname.startsWith("/admin")) return;
-    // Show banner kalau belum ada consent
-    if (consent === null) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- consent null berarti belum pilih, show banner
+    if (!ready || isAdmin) return;
+    // Inisialisasi hanya saat status storage siap; perubahan consent dari klik
+    // ditangani tombol supaya animasi keluar tetap jalan.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkronisasi status awal consent
+    setShow(getConsentStatus() === null);
+  }, [ready, isAdmin]);
+
+  useEffect(() => {
+    const handleOpen = () => {
+      if (isAdmin) return;
+      setExiting(false);
       setShow(true);
-    }
-  }, [consent, pathname]);
+    };
+    window.addEventListener(CONSENT_OPEN_EVENT, handleOpen);
+    return () => window.removeEventListener(CONSENT_OPEN_EVENT, handleOpen);
+  }, [isAdmin]);
 
   const handleAccept = () => {
     setConsent("granted"); // Save dulu ke localStorage sebelum animasi
@@ -42,10 +55,12 @@ export function CookieConsentBanner() {
     }, 300);
   };
 
-  if (!show) return null;
+  if (isAdmin || !show) return null;
 
   return (
     <div
+      role="region"
+      aria-label="Persetujuan cookie"
       className={`fixed z-50 border backdrop-blur-lg transition-opacity duration-300 motion-reduce:transition-none max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-x-0 max-md:border-b-0 max-md:shadow-[0_-4px_24px_rgba(0,0,0,0.3)] md:bottom-8 md:right-8 md:w-[420px] md:rounded-2xl md:border-white/[0.08] md:shadow-[0_8px_32px_rgba(0,0,0,0.4)] ${
         exiting ? "opacity-0" : "opacity-100 animate-slide-up"
       }`}

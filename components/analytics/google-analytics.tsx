@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { isTrackedPath, eventNameFromHref, trackEvent } from "@/lib/analytics/tracking";
-import { getConsentStatus } from "@/lib/analytics/consent";
+import { CONSENT_CHANGED_EVENT, getConsentStatus } from "@/lib/analytics/consent";
 
 declare global {
   interface Window {
@@ -30,7 +30,7 @@ export function GoogleAnalytics({
   const initialized = useRef(false);
   const lastPathname = useRef<string | null>(null);
 
-  // Cek consent status saat mount dan listen event consent-granted
+  // Cek consent status saat mount dan listen perubahan consent (grant/deny)
   useEffect(() => {
     const status = getConsentStatus();
     if (status === "granted") {
@@ -38,13 +38,21 @@ export function GoogleAnalytics({
       setConsentGranted(true);
     }
 
-    const handleConsentGranted = () => {
-      setConsentGranted(true);
+    const handleConsentChanged = (event: Event) => {
+      const status = (event as CustomEvent<"granted" | "denied">).detail;
+      setConsentGranted(status === "granted");
     };
 
-    window.addEventListener("nexora-consent-granted", handleConsentGranted);
-    return () => window.removeEventListener("nexora-consent-granted", handleConsentGranted);
+    window.addEventListener(CONSENT_CHANGED_EVENT, handleConsentChanged);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, handleConsentChanged);
   }, []);
+
+  // Flag resmi GA untuk menghentikan pengukuran saat consent ditolak/ditarik.
+  useEffect(() => {
+    if (!measurementId) return;
+    const disableKey = `ga-disable-${measurementId}`;
+    (window as unknown as Record<string, unknown>)[disableKey] = !consentGranted;
+  }, [consentGranted, measurementId]);
 
   useEffect(() => {
     if (!allowed || !measurementId || !consentGranted) return;
@@ -82,7 +90,7 @@ export function GoogleAnalytics({
   }, [allowed, enabled, measurementId, pathname, consentGranted]);
 
   useEffect(() => {
-    if (!allowed || !enabled) return;
+    if (!allowed || !enabled || !consentGranted) return;
 
     function handleClick(event: MouseEvent) {
       const target = event.target;
@@ -95,7 +103,7 @@ export function GoogleAnalytics({
 
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, [allowed, enabled]);
+  }, [allowed, enabled, consentGranted]);
 
   if (!enabled || !measurementId) return null;
 
