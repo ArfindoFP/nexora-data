@@ -1,6 +1,6 @@
 /**
  * Cron endpoint: pantau rate_limits, insert alert ke audit_logs, kirim email.
- * Jadwal: tiap 15 menit (vercel.json).
+ * Jadwal: tiap 15 menit (GitHub Actions: .github/workflows/security-monitor.yml).
  * Proteksi: CRON_SECRET (generate di env: node -e "console.log('nx_cron_'+require('crypto').randomBytes(32).toString('base64url'))").
  */
 

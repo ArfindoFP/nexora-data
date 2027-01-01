@@ -64,14 +64,14 @@ Kalau terdeteksi, sistem otomatis:
 **Kapan selesai:** 1 Januari 2027, 20:35 WIB
 
 **Cara cek log (untuk owner/admin):**
-1. Dashboard admin → Laporan → filter "security.alert". Kalau kosong = tidak ada serangan.
+1. Dashboard admin → Keamanan (khusus owner). Kalau kosong = tidak ada serangan.
 2. Cek email inbox — alert otomatis masuk kalau ada aktivitas mencurigakan.
 3. Aksi: blokir IP di Vercel Firewall atau biarkan (sistem sudah batasi otomatis via rate limit).
 
 **Catatan teknis (untuk developer):** Sistem monitoring butuh 3 langkah setup saat deploy production:
 1. Push migrasi database baru (migrasi 054)
 2. Tambah environment variable `CRON_SECRET`, `RESEND_API_KEY`, `ALERT_EMAIL_TO` di Vercel
-3. Cron job `/api/cron/security-monitor` otomatis jalan tiap 15 menit setelah deploy
+3. Cron job `/api/cron/security-monitor` jalan tiap 15 menit lewat GitHub Actions (`.github/workflows/security-monitor.yml`; secret `CRON_SECRET` di repo GitHub → Settings → Secrets → Actions)
 
 Detail lengkap ada di bagian "Langkah Deploy" di bawah.
 
@@ -182,9 +182,9 @@ Vercel otomatis deploy setelah push. Tunggu ~2 menit sampai build selesai.
 ### 4. Verifikasi Cron Job Aktif
 
 **Cara cek:**
-1. Buka **Vercel Dashboard** → Project Nexora Data → **Settings** → **Cron Jobs**
-2. Harus ada 1 cron job: `/api/cron/security-monitor` dengan schedule `*/15 * * * *` (setiap 15 menit)
-3. Kalau tidak ada, berarti setup `CRON_SECRET` belum beres atau deploy gagal
+1. Buka repo GitHub `ArfindoFP/nexora-data` → tab **Actions** → workflow **Security Monitor**
+2. Klik **Run workflow** untuk test manual — harus hijau dan log-nya menampilkan `{"data":{"message":"Tidak ada aktivitas mencurigakan","checked":...}}` (atau jumlah alert baru)
+3. Kalau merah, cek secret `CRON_SECRET` di Settings → Secrets and variables → Actions (harus sama dengan env `CRON_SECRET` di Vercel)
 
 **Test manual (opsional):**
 ```bash
@@ -228,7 +228,7 @@ Kemungkinan besar aman karena CSP sudah ditest lokal dan whitelist-nya sudah men
 - [ ] Push migrasi Supabase `053_monitor_ticket_enumerate.sql`
 - [ ] Add `CRON_SECRET` env var Vercel production
 - [ ] Deploy: `git push origin main`
-- [ ] Verify Vercel Cron job aktif (Settings → Cron Jobs)
+- [ ] Isi secret `CRON_SECRET` di GitHub Actions, test manual workflow **Security Monitor**
 - [ ] (Opsional) Test CSP di staging — cek console browser tidak ada CSP violation
 
 **Post-deployment (owner/admin):**
@@ -237,7 +237,7 @@ Kemungkinan besar aman karena CSP sudah ditest lokal dan whitelist-nya sudah men
 
 **Monitoring 48 jam pertama (developer):**
 - [ ] Cek audit logs — apakah ada enumerate alert false positive (seharusnya tidak ada)
-- [ ] Cek Vercel dashboard — apakah cron job jalan setiap jam tanpa error
+- [ ] Cek tab Actions GitHub — apakah workflow Security Monitor jalan tanpa error
 
 ---
 

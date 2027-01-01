@@ -22,7 +22,7 @@ Deteksi percobaan serangan (brute force login, spam form, prober tiket/garansi, 
 
 ## Cara Kerja
 
-1. Cron jalan tiap 15 menit (Vercel Cron).
+1. Cron jalan tiap 15 menit (GitHub Actions `.github/workflows/security-monitor.yml`, karena Vercel paket Hobby tidak boleh cron 15 menit).
 2. Baca `rate_limits` yang `reset_at > now`.
 3. Deteksi key mencurigakan lewat `lib/admin/security-monitor.ts` (`detectSuspicious`).
 4. Cek duplikat: apakah alert type + key sudah tercatat dalam 15 menit terakhir di `audit_logs.action='security.alert'`.
@@ -50,7 +50,7 @@ ALERT_EMAIL_FROM=alert@nexora-data.com  # opsional, default onboarding@resend.de
 
 ## Cek Alert di Dashboard Admin
 
-1. Buka `/admin/analitik` atau query langsung:
+1. Buka `/admin/keamanan` (khusus owner) atau query langsung:
    ```sql
    SELECT * FROM audit_logs
    WHERE action = 'security.alert'
@@ -141,7 +141,7 @@ Body:
 - `lib/admin/security-monitor.ts` + `.test.ts`
 - `lib/admin/security-alert-email.ts`
 - `app/api/cron/security-monitor/route.ts`
-- `vercel.json` (`crons` array)
+- `.github/workflows/security-monitor.yml` (cron 15 menit; secret `CRON_SECRET` di Settings → Secrets → Actions)
 - `app/api/admin/auth/login/route.ts` (counter fail)
 
 ## Changelog

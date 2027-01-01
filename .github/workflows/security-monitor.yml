@@ -1,0 +1,19 @@
+name: Security Monitor
+
+# Pengganti Vercel Cron (paket Hobby tidak izinkan cron 15 menit).
+# Catatan: schedule GitHub Actions bisa telat beberapa menit dan nonaktif
+# setelah 60 hari tanpa commit di repo ini.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Panggil endpoint security monitor
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 30 -H "Authorization: Bearer $CRON_SECRET" https://www.nexora-data.com/api/cron/security-monitor
