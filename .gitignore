@@ -42,3 +42,9 @@ next-env.d.ts
 
 # taste-skill working files
 /.taste-skill/
+
+# audit/pentest engagement data (contains sensitive target data)
+/engagements/
+
+# playwright test results
+/test-results/
