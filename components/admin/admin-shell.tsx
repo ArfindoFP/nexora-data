@@ -123,6 +123,13 @@ const NAV: NavGroup[] = [
         ownerOnly: true,
       },
       {
+        href: "/admin/keamanan",
+        label: "Keamanan",
+        icon: ShieldCheck,
+        module: "staff",
+        ownerOnly: true,
+      },
+      {
         href: "/admin/staf",
         label: "Staf",
         icon: UsersRound,
