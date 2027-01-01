@@ -46,5 +46,9 @@ next-env.d.ts
 # audit/pentest engagement data (contains sensitive target data)
 /engagements/
 
+# test/debug SQL scripts
+test-*.sql
+check-*.sql
+
 # playwright test results
 /test-results/
