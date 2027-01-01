@@ -48,16 +48,30 @@ Dari 4 hal yang kami temukan saat audit:
 
 **Masalah:** Orang jahil bisa coba-coba nomor tiket pelanggan lain satu per satu (butuh 233 hari non-stop tapi tetap secara teori mungkin).
 
-**Perbaikan:** Sistem monitoring dipasang — seperti pasang CCTV di pagar rumah. Kalau ada orang coba >20 tiket berbeda dalam 1 jam, sistem otomatis catat ke log. Owner bisa review dan blokir IP kalau perlu.
+**Perbaikan:** Sistem monitoring CCTV dipasang — pantau 7 titik rawan penyalahgunaan:
+1. Brute force login admin (≥8 percobaan gagal)
+2. Login admin gagal berulang dari 1 IP (≥5 kali)
+3. Spam form booking (≥6 kali/jam)
+4. Spam testimoni (≥6 kali/jam)
+5. Coba-coba nomor tiket cek status (≥50 tiket berbeda/10 menit)
+6. Coba-coba kode garansi (≥30 kode berbeda/10 menit)
+7. Abuse klaim Telegram (≥6 kode salah/15 menit)
 
-**Kapan selesai:** 1 Januari 2027, 18:45 WIB
+Kalau terdeteksi, sistem otomatis:
+- Catat ke audit log (dashboard admin)
+- Kirim email alert ke owner (via Resend)
+
+**Kapan selesai:** 1 Januari 2027, 20:35 WIB
 
 **Cara cek log (untuk owner/admin):**
-Buka dashboard admin → Laporan → filter "enumerate_detected". Kalau kosong = tidak ada serangan. Kalau ada isi = review IP dan blokir kalau mencurigakan.
+1. Dashboard admin → Laporan → filter "security.alert". Kalau kosong = tidak ada serangan.
+2. Cek email inbox — alert otomatis masuk kalau ada aktivitas mencurigakan.
+3. Aksi: blokir IP di Vercel Firewall atau biarkan (sistem sudah batasi otomatis via rate limit).
 
-**Catatan teknis (untuk developer):** Sistem monitoring butuh 2 langkah setup saat deploy production:
-1. Push migrasi database baru (migrasi 053)
-2. Tambah environment variable `CRON_SECRET` di Vercel
+**Catatan teknis (untuk developer):** Sistem monitoring butuh 3 langkah setup saat deploy production:
+1. Push migrasi database baru (migrasi 054)
+2. Tambah environment variable `CRON_SECRET`, `RESEND_API_KEY`, `ALERT_EMAIL_TO` di Vercel
+3. Cron job `/api/cron/security-monitor` otomatis jalan tiap 15 menit setelah deploy
 
 Detail lengkap ada di bagian "Langkah Deploy" di bawah.
 
@@ -114,14 +128,14 @@ Perbaikan sudah di-commit di Git (4 commit), siap di-push ke production. Tapi ad
 
 ### 1. Push Migrasi Database Baru
 
-**File:** `supabase/migrations/053_monitor_ticket_enumerate.sql`
+**File:** `supabase/migrations/054_fix_security_monitor.sql`
 
 **Cara push:**
 ```bash
 supabase db push
 ```
 
-**Fungsi:** Migrasi ini buat SQL function untuk monitoring enumerate. Tanpa ini, sistem monitoring tidak jalan.
+**Fungsi:** Migrasi ini hapus fungsi lama enumerate-only, buat view baru `security_monitor_summary` untuk 7 jenis alert, dan counter `failed_logins`. Tanpa ini, sistem monitoring tidak jalan.
 
 ---
 
@@ -145,7 +159,12 @@ supabase db push
 
 4. Save
 
-**Fungsi:** Password ini untuk proteksi cron job monitoring. Tanpa ini, cron job tidak jalan dan monitoring enumerate tidak aktif.
+**Fungsi:** Password ini untuk proteksi cron job monitoring. Tanpa ini, cron job tidak jalan dan monitoring tidak aktif.
+
+**Tambahan (wajib untuk email alert):**
+- `RESEND_API_KEY` = API key dari Resend (daftar di https://resend.com, verifikasi domain)
+- `ALERT_EMAIL_TO` = Email owner yang terima alert (contoh: `owner@nexora-data.com`)
+- `ALERT_EMAIL_FROM` = (opsional) Email pengirim, default `onboarding@resend.dev`
 
 ---
 
@@ -164,8 +183,19 @@ Vercel otomatis deploy setelah push. Tunggu ~2 menit sampai build selesai.
 
 **Cara cek:**
 1. Buka **Vercel Dashboard** → Project Nexora Data → **Settings** → **Cron Jobs**
-2. Harus ada 1 cron job: `/api/cron/enumerate-monitor` dengan schedule `0 * * * *` (setiap jam)
+2. Harus ada 1 cron job: `/api/cron/security-monitor` dengan schedule `*/15 * * * *` (setiap 15 menit)
 3. Kalau tidak ada, berarti setup `CRON_SECRET` belum beres atau deploy gagal
+
+**Test manual (opsional):**
+```bash
+curl -H "Authorization: Bearer <CRON_SECRET>" https://www.nexora-data.com/api/cron/security-monitor
+```
+Expected: `{"newAlerts":0,"emailSent":0}` (kalau tidak ada aktivitas mencurigakan).
+
+**Verifikasi email alert:**
+- Cek email inbox owner (`ALERT_EMAIL_TO`) setelah 1-2 hari
+- Kalau ada alert masuk = sistem jalan
+- Kalau tidak ada = tidak ada serangan (bagus!) atau env Resend belum diisi
 
 ---
 
@@ -234,8 +264,8 @@ A: Ya, sudah aman. 3 perbaikan sudah selesai, 1 bukan masalah. Tidak ada celah b
 **Q: Kenapa cleanup data uji harus manual, tidak otomatis?**  
 A: Karena hapus data dari database production butuh konfirmasi manual supaya tidak salah hapus data pelanggan asli. SQL yang kami sediakan sudah aman (cuma hapus marker `AUDIT-E2E-2027-01-01`), tapi tetap perlu owner jalankan sendiri untuk safety.
 
-**Q: Kalau lupa setup `CRON_SECRET`, apa yang terjadi?**  
-A: Sistem monitoring enumerate tidak jalan. Aplikasi tetap aman (protection lain masih aktif), tapi tidak ada deteksi otomatis kalau ada orang coba enumerate tiket. Jadi sebaiknya di-setup supaya monitoring jalan.
+**Q: Kalau lupa setup env Resend atau `CRON_SECRET`, apa yang terjadi?**  
+A: Sistem monitoring tidak jalan penuh. Aplikasi tetap aman (protection lain masih aktif), tapi tidak ada deteksi otomatis + email alert kalau ada orang coba penyalahgunaan. Jadi sebaiknya di-setup supaya monitoring jalan.
 
 **Q: Apa perlu audit lagi nanti?**  
 A: Direkomendasikan audit rutin 6-12 bulan sekali atau saat ada perubahan besar (tambah fitur payment gateway, integrasi baru, dll).

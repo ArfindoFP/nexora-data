@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   });
 
   if (error || !data.user) {
-    supabase.rpc("increment_counter", { counter_name: "failed_logins" });
+    // Catat login gagal untuk security monitoring
+    rateLimit(`admin-login-fail:${getClientIp(request)}`, 1000, 5 * 60_000);
     return jsonError(
       "Email atau password salah. Periksa kembali lalu coba login lagi.",
       401,
