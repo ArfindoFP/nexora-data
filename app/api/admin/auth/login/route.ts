@@ -23,6 +23,7 @@ export async function POST(request: Request) {
   });
 
   if (error || !data.user) {
+    supabase.rpc("increment_counter", { counter_name: "failed_logins" });
     return jsonError(
       "Email atau password salah. Periksa kembali lalu coba login lagi.",
       401,
