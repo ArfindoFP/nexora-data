@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/enumerate-monitor",
+      "schedule": "0 * * * *"
+    }
+  ]
+}
