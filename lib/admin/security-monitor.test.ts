@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { alertLabel, detectSuspicious } from "./security-monitor";
+import { alertLabel, alertDescription, detectSuspicious } from "./security-monitor";
 
 describe("security-monitor", () => {
+  describe("alertLabel", () => {
+    it("return label Indonesia per jenis", () => {
+      expect(alertLabel("brute_force_login")).toBe("Brute force login admin");
+      expect(alertLabel("booking_spam")).toBe("Spam form booking");
+    });
+  });
+
+  describe("alertDescription", () => {
+    it("return deskripsi singkat per jenis", () => {
+      expect(alertDescription("brute_force_login")).toContain("menebak password");
+      expect(alertDescription("status_probe")).toContain("mencari nomor tiket");
+      expect(alertDescription("booking_spam")).toContain("mengirim form booking");
+    });
+  });
+
   it("deteksi brute force login admin (≥8)", () => {
     const rows = [
       { key: "admin-login:1.2.3.4", count: 9, reset_at: new Date() },

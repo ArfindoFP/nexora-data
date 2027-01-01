@@ -4,7 +4,7 @@
  * Proteksi: CRON_SECRET (generate di env: node -e "console.log('nx_cron_'+require('crypto').randomBytes(32).toString('base64url'))").
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 
 import { sendSecurityAlertEmail } from "@/lib/admin/security-alert-email";
 import { alertLabel, detectSuspicious } from "@/lib/admin/security-monitor";

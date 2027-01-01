@@ -81,3 +81,17 @@ export function alertLabel(type: AlertType): string {
   };
   return labels[type];
 }
+
+/** Deskripsi singkat per jenis alert. */
+export function alertDescription(type: AlertType): string {
+  const descriptions: Record<AlertType, string> = {
+    brute_force_login: "Seseorang mencoba menebak password login admin berkali-kali.",
+    failed_login_spike: "Banyak percobaan login admin gagal dari IP yang sama dalam waktu singkat.",
+    booking_spam: "IP ini mengirim form booking berulang kali melebihi batas wajar.",
+    testimonial_spam: "IP ini mengirim testimoni berulang kali melebihi batas wajar.",
+    status_probe: "IP ini mencoba mencari nomor tiket valid dengan menebak-nebak berulang kali.",
+    warranty_probe: "IP ini mencoba mencari kode garansi valid dengan menebak-nebak berulang kali.",
+    telegram_claim_abuse: "Seseorang mencoba klaim binding Telegram berulang kali dengan kode yang salah.",
+  };
+  return descriptions[type];
+}
